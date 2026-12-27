@@ -35,6 +35,9 @@ export function createEditor(svg, app) {
     show();
   }
 
+  let lastFit = null;
+  /** Is the view as fit() left it, not moved by hand? */
+  const fitted = () => Boolean(lastFit) && ['x', 'y', 'k'].every((name) => view[name] === lastFit[name]);
   function fit() {
     const b = app.doc.comps.length || app.doc.wires.length ? circuit.getBBox() : null, w = svg.clientWidth, h = svg.clientHeight;
     if (!w || !h) return;
@@ -43,6 +46,7 @@ export function createEditor(svg, app) {
     const width = b.width + 40, height = b.height + 10;
     view.k = Math.min(1.6, Math.max(0.3, Math.min(w / width, (h - 100) / height)));
     view.x = w / 2 - (b.x + b.width / 2) * view.k; view.y = h / 2 - (b.y + b.height / 2) * view.k;
+    lastFit = { ...view };
     show();
   }
 
@@ -294,7 +298,7 @@ export function createEditor(svg, app) {
   }, { passive: false });
 
   return {
-    draw, fit, sees, arm,
+    draw, fit, fitted, sees, arm,
     get busy() { return Boolean(action && action.kind !== 'pan' && action.kind !== 'box'); },
     get wiring() { return Boolean(wiring); },
     endWire,

@@ -152,13 +152,3 @@ export function createInspector(root, app) {
     },
   };
 }
-
-/** Opens FuzzPlot in a new tab. The tab must be opened before the link is ready, or the browser would block it. */
-export async function openPlot(link, say) {
-  const tab = window.open('about:blank', '_blank');
-  try {
-    const url = await link();
-    if (!tab) throw new Error('No tab');
-    tab.opener = null; tab.location.href = url;
-  } catch { tab?.close(); say('say.plotFailed'); }
-}

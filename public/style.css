@@ -90,7 +90,12 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #grid-style[data-lines] .points { display: inline; }
 #warning { position: absolute; z-index: 1; top: 54px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; transform: translateX(-50%); border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
-#scope { flex: 0 0 clamp(170px, 34%, 300px); display: flex; flex-direction: column; padding: 4px 8px 4px 12px; }
+/* Lies in the gap, and is easier to hit than it looks. */
+#sizer { position: relative; z-index: 2; flex: none; height: 10px; margin-block: -10px; touch-action: none; cursor: ns-resize; }
+#sizer::before { content: ""; position: absolute; inset: -5px 0; }
+#sizer::after { content: ""; position: absolute; top: 3px; left: calc(50% - 22px); width: 44px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .6; }
+#sizer:is(:hover, :active, :focus-visible)::after { background: var(--accent); opacity: 1; }
+#scope { flex: 0 0 clamp(130px, var(--scope-height, clamp(170px, 34%, 300px)), max(130px, 100% - 210px)); display: flex; flex-direction: column; padding: 4px 8px 4px 12px; }
 .scope-head { display: flex; align-items: center; gap: 12px; }
 .scope-head label { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .scope-head select { width: auto; height: 32px; }
@@ -100,7 +105,6 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .graphs { flex: 1; min-height: 0; display: flex; gap: 12px; }
 figure { position: relative; flex: 1; margin: 0; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.plot { position: absolute; top: 1px; right: 10px; min-height: 26px; padding: 2px 8px; color: var(--accent); font-size: 12px; }
 
 aside { display: flex; flex-direction: column; overflow-y: auto; }
 aside > section { padding: 12px; }
@@ -147,6 +151,7 @@ aside > section { padding: 12px; }
   #palette .options button { min-width: 48px; }
   #board { flex: none; height: 62vh; }
   #scope { flex: none; height: 230px; }
+  #sizer { display: none; }
   #examples { width: 84px; }
   .bar { gap: 3px; }
   .bar button { padding-inline: 5px; }

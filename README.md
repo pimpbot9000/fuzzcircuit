@@ -13,7 +13,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
   Yksittäisen komponentin nimen ja arvon voi valita komponentti-ikkunasta.
 - **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
 - **Oskilloskooppi:** valitse komponentti ja rastita jännite tai virta. Valinta näkyy, kun piirissä on kondensaattori, käämi tai vaihtojännite.
-  Käyrät voi avata [FuzzPlotissa](https://fuzzplot.app).
+  Korkeutta säädetään vetämällä kahvasta kaavion ja oskilloskoopin välissä, ja kaksoisklikkaus palauttaa sen.
 - **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.
 - **Jakaminen:** kuva leikepöydälle, PNG tai SVG. Linkki sisältää koko piirin #-osassaan, joten se ei mene palvelimelle.
 
@@ -38,7 +38,6 @@ Pelkkiä staattisia tiedostoja: ei palvelinkoodia, käännösvaihetta eikä kirj
 | `public/panel.js` | Komponentin arvot ja lukemat |
 | `public/scope.js` | Oskilloskooppi |
 | `public/examples.js` | Valmiit esimerkkipiirit |
-| `public/fuzzplot.js` | Linkki FuzzPlotiin (sama muoto kuin FuzzMotionissa) |
 | `public/i18n.js`, `format.js` | Tekstit suomeksi ja englanniksi, lukujen esitys |
 | `public/app.js` | Yhdistää osat: historia, tallennus, animaatio, jakaminen |
 

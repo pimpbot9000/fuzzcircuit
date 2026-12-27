@@ -4,14 +4,13 @@ import { TYPES, validate, normalize, newComponent, transform, terminals, connect
 import { Simulation } from './solver.js';
 import { PALETTES, LED, symbol, drawCircuit, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
-import { createInspector, openPlot } from './panel.js';
-import { Scope, WINDOWS } from './scope.js';
-import { COLORS, fuzzPlotUrl } from './fuzzplot.js';
+import { createInspector } from './panel.js';
+import { Scope, WINDOWS, COLORS } from './scope.js';
 import { measured } from './format.js';
 import { EXAMPLES, example } from './examples.js';
 
 const $ = (id) => document.getElementById(id);
-const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show';
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope';
 const SPEEDS = [1, 0.1, 0.01, 0.001];
 const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
@@ -100,9 +99,9 @@ function changed() {
     if (scope.window > 1) setWindow(0.1);
   }
   scope.setTraces(sim.dynamic ? app.doc.comps : []);
-  const seen = editor.sees(), closed = $('scope').hidden;
+  const seen = editor.sees(), closed = $('scope').hidden, fitted = editor.fitted();
   save(); showParts(); editor.draw();
-  if (closed && !$('scope').hidden && seen && !editor.sees()) editor.fit(); // the graphs took room from the drawing
+  if (closed ? !$('scope').hidden && seen && !editor.sees() : $('scope').hidden && fitted) editor.fit(); // the graphs took room from the drawing, or gave it back
   peak = 0; lastCurrent = null;
 }
 const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed }));
@@ -116,7 +115,7 @@ function showParts() {
   showOptions();
   $('grid-style').toggleAttribute('data-lines', gridLines);
   $('grid-style').ariaLabel = $('grid-style').title = t(gridLines ? 'grid.points' : 'grid.lines');
-  $('scope').hidden = !scope.traces.length;
+  $('scope').hidden = $('sizer').hidden = !scope.traces.length;
   $('graph-u').hidden = !scope.traces.some((x) => x.kind === 'u'); $('graph-i').hidden = !scope.traces.some((x) => x.kind === 'i');
   $('play').toggleAttribute('data-running', state === 'run');
   $('play').ariaLabel = $('play').title = t(state === 'run' ? 'time.pause' : 'time.play');
@@ -400,26 +399,36 @@ $('stop').onclick = () => { sim.reset(); scope.clear(); restartFlow(); setState(
 $('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); live(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
 $('scope-close').onclick = () => { keep(); for (const c of app.doc.comps) c.scopeU = c.scopeI = false; changed(); inspect(); };
-for (const button of document.querySelectorAll('[data-plot]')) button.onclick = () => {
-  const kind = button.dataset.plot, milli = scope.window < 1;
-  const traces = scope.points(kind, scope.visible(sim.t, sim.period, speed)).filter((x) => x.list.length > 1);
-  if (!traces.length) return;
-  openPlot(async () => {
-    const start = traces[0].list[0][0];
-    for (let count = 160; ; count = Math.floor(count * 0.7)) { // fewer points until they fit in a link
-      const each = Math.floor(count / traces.length);
-      const length = Math.min(...traces.map((x) => x.list.length)), n = Math.min(each, length);
-      const text = (v) => localNumber(Number(v.toPrecision(4)));
-      const rows = Array.from({ length: n }, (_, r) => {
-        const at = n > 1 ? Math.round(r * (length - 1) / (n - 1)) : 0;
-        return [text((traces[0].list[at][0] - start) * (milli ? 1000 : 1)), ...traces.map((x) => text(Math.abs(x.list[at][1]) < 1e-9 ? 0 : x.list[at][1]))];
-      });
-      try {
-        return await fuzzPlotUrl({ rows, names: traces.map((x) => x.name), xTitle: `${t('data.time')} (${milli ? 'ms' : 's'})`, yTitle: kind === 'u' ? `${t(scope.symbol() === 'V' ? 'quantity.potential' : 'quantity.voltage')} (V)` : `${t('quantity.current')} (A)` });
-      } catch (error) { if (error.code !== 'too_long' || n < 5) throw error; }
-    }
-  }, say);
+
+// The handle between the drawing and the oscilloscope
+const setScopeHeight = (height) => height ? $('middle').style.setProperty('--scope-height', `${height}px`) : $('middle').style.removeProperty('--scope-height');
+/** Returns a function that changes the height. A circuit that was wholly in view stays so, and it grows back if the view was not moved by hand. */
+function scopeSizer() {
+  const seen = editor.sees();
+  let fitted = editor.fitted();
+  return (height) => {
+    setScopeHeight(height && Math.max(1, Math.round(height)));
+    if (fitted || seen && !editor.sees()) { editor.fit(); fitted = true; }
+  };
+}
+const keepScopeHeight = () => { const height = $('scope').offsetHeight; setScopeHeight(height); remember(SCOPE_HEIGHT, height); }; // the height that it really got
+$('sizer').onpointerdown = (event) => {
+  if (event.button) return;
+  const sizer = $('sizer'), start = event.clientY, height = $('scope').offsetHeight, resize = scopeSizer();
+  let moved = false;
+  sizer.setPointerCapture(event.pointerId);
+  sizer.onpointermove = (e) => { moved ||= Math.abs(e.clientY - start) > 2; if (moved) resize(height + start - e.clientY); };
+  sizer.onlostpointercapture = () => { sizer.onpointermove = sizer.onlostpointercapture = null; if (moved) keepScopeHeight(); };
 };
+$('sizer').ondblclick = () => { scopeSizer()(0); remember(SCOPE_HEIGHT, ''); };
+$('sizer').onkeydown = (event) => {
+  const step = { ArrowUp: 20, ArrowDown: -20 }[event.key];
+  if (!step) return;
+  event.preventDefault(); event.stopPropagation(); // the arrows also move components
+  scopeSizer()($('scope').offsetHeight + step); keepScopeHeight();
+};
+setScopeHeight(Number(recall(SCOPE_HEIGHT)) || 0);
+
 $('copy').onclick = async () => {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); say('say.copied'); } catch { say('say.failed'); }
 };

@@ -1,7 +1,7 @@
 // The oscilloscope: voltages in one graph and currents in another, on the same time axis.
 import { t, localNumber } from './i18n.js';
-import { COLORS } from './fuzzplot.js';
 
+export const COLORS = ['#2563eb', '#ff0000', '#059669', '#9333ea', '#0891b2', '#b45309'];
 export const WINDOWS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60];
 const SAMPLES = 1500; // in one window
 
@@ -88,7 +88,7 @@ export class Scope {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const lists = this.points(kind, time), [low, high] = this.#range(kind, lists);
-      const left = 46, right = w - 12, top = 32, bottom = h - 26;
+      const left = 46, right = w - 12, top = 26, bottom = h - 26;
       const X = (v) => left + (v - time[0]) / this.window * (right - left), Y = (v) => bottom - (v - low) / (high - low) * (bottom - top);
       ctx.font = '12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       ctx.lineWidth = 1; ctx.strokeStyle = p.dots; ctx.fillStyle = p.muted;
@@ -112,7 +112,7 @@ export class Scope {
       }
       ctx.textAlign = 'right'; ctx.fillText(`t (${milli > 1 ? 'ms' : 's'})`, right, bottom + 9);
       ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 ${ctx.font}`;
-      ctx.fillStyle = p.ink; ctx.fillText(kind === 'u' ? `${this.symbol()} (V)` : `I (${small > 1 ? 'mA' : 'A'})`, 6, 6);
+      ctx.fillStyle = p.ink; ctx.fillText(kind === 'u' ? `${this.symbol()} (V)` : `I (${small > 1 ? 'mA' : 'A'})`, 6, 2);
       ctx.save(); ctx.beginPath(); ctx.rect(left, 0, right - left, h); ctx.clip();
       ctx.lineWidth = 2; ctx.lineJoin = 'round';
       for (const { list, color } of lists) {

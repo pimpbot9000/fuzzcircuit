@@ -53,15 +53,13 @@ const texts = {
     'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
 
-    'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi',
+    'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi', 'scope.resize': 'Säädä korkeutta vetämällä',
 
-    'data.time': 'aika',
-    'quantity.voltage': 'jännite', 'quantity.potential': 'potentiaali', 'quantity.current': 'virta',
 
     'warn.short': 'Oikosulku! Jännitelähteen navat on yhdistetty ilman vastusta.',
     'say.wire': 'Enter: valmis, Esc: peruuta',
     'say.copied': 'Kopioitu', 'say.linkCopied': 'Linkki kopioitu', 'say.failed': 'Kopiointi ei onnistunut', 'say.badLink': 'Linkin piiriä ei voitu avata',
-    'say.tooLong': 'Piiri on liian suuri linkkiin', 'say.plotFailed': 'FuzzPlotin avaaminen ei onnistunut', 'say.cleared': 'Tyhjennetty. Kumoa: Ctrl+Z',
+    'say.tooLong': 'Piiri on liian suuri linkkiin', 'say.cleared': 'Tyhjennetty. Kumoa: Ctrl+Z',
   },
   en: {
     decimal: '.',
@@ -112,15 +110,13 @@ const texts = {
     'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
     'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
 
-    'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope',
+    'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope', 'scope.resize': 'Drag to change the height',
 
-    'data.time': 'time',
-    'quantity.voltage': 'voltage', 'quantity.potential': 'potential', 'quantity.current': 'current',
 
     'warn.short': 'Short circuit! The poles of a source are joined without any resistance.',
     'say.wire': 'Enter: done, Esc: cancel',
     'say.copied': 'Copied', 'say.linkCopied': 'Link copied', 'say.failed': 'Copying failed', 'say.badLink': 'The circuit in the link could not be opened',
-    'say.tooLong': 'The circuit is too large for a link', 'say.plotFailed': 'Could not open FuzzPlot', 'say.cleared': 'Cleared. Undo: Ctrl+Z',
+    'say.tooLong': 'The circuit is too large for a link', 'say.cleared': 'Cleared. Undo: Ctrl+Z',
   },
 };
 
