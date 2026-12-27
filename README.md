@@ -61,4 +61,4 @@ npm run dev
 npm run deploy
 ```
 
-Julkaisu tarvitsee Cloudflare-tilin. Oma osoite (fuzzcircuit.app) liitetään Workeriin Cloudflaren asetuksista.
+Cloudflare julkaisee jokaisen `main`-haaraan viedyn muutoksen osoitteeseen fuzzcircuit.app. Komentoa `npm run deploy` tarvitaan vain, jos haluaa julkaista käsin.
