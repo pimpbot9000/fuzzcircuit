@@ -114,3 +114,50 @@ test('an adjustable source is an ideal battery', () => {
   near(s.reading(2).i, 0.5); near(s.reading(2).v, 6); assert.deepEqual(s.zeros, [{ source: 1 }]);
   assert.deepEqual(sim(supply, { id: 2, type: 'ammeter', a: 1, b: 0 }).shorted(), [1]);
 });
+
+// ---- Transistor ----
+const npnSim = (elements) => { const s = new Simulation(); s.load(elements); return s; };
+const drive = (rb, rc, beta = 100, u = 9) => npnSim([
+  { id: 1, type: 'battery', a: 1, b: 0, u, r: 0 }, { id: 2, type: 'resistor', a: 1, b: 2, r: rb },
+  { id: 3, type: 'resistor', a: 1, b: 3, r: rc }, { id: 4, type: 'npn', a: 3, b: 0, base: 2, beta }]);
+test('a transistor multiplies the base current until it saturates', () => {
+  for (const beta of [50, 100, 300]) {
+    const s = drive(1e6, 1000, beta), c = s.reading(4), b = s.reading(-4);
+    assert.ok(Math.abs(c.i / b.i - beta) < beta * 1e-3, `${c.i / b.i}`);
+    assert.ok(b.v > 0.55 && b.v < 0.75, String(b.v));
+    assert.ok(Math.abs(b.i - (9 - b.v) / 1e6) < 1e-10 && Math.abs(c.i - (9 - c.v) / 1000) < 1e-9);
+  }
+  const s = drive(1e4, 1000);
+  assert.ok(s.reading(4).v < 0.2 && s.reading(4).v > 0, String(s.reading(4).v));
+  assert.ok(s.reading(4).i < 0.009 && s.reading(4).i > 0.0087);
+});
+test('without a base current a transistor is off, and nothing breaks when a terminal is loose', () => {
+  const off = npnSim([{ id: 1, type: 'battery', a: 1, b: 0, u: 9, r: 0 }, { id: 3, type: 'resistor', a: 1, b: 3, r: 1000 }, { id: 4, type: 'npn', a: 3, b: 0, base: 2, beta: 100 }]);
+  assert.ok(Math.abs(off.reading(4).i) < 1e-8 && Math.abs(off.reading(4).v - 9) < 1e-3);
+  for (const [a, b, base] of [[5, 0, 1], [1, 5, 2], [5, 6, 7], [1, 0, 1], [0, 1, 1], [1, 1, 0], [1, 0, 0], [0, 1, 0]]) {
+    const s = npnSim([{ id: 1, type: 'battery', a: 1, b: 0, u: 9, r: 0 }, { id: 4, type: 'npn', a, b, base, beta: 100 }]);
+    for (const id of [1, 4, -4]) assert.ok(Number.isFinite(s.reading(id).i) && Number.isFinite(s.reading(id).v), `${a},${b},${base}`);
+  }
+});
+test('currents add up in every node of random transistor circuits', () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (n) => Math.floor(random() * n);
+  for (let round = 0; round < 400; round++) {
+    const elements = [{ id: 1, type: 'battery', a: 1, b: 0, u: 1 + 20 * random(), r: 0 }], nodes = 4 + pick(4);
+    for (let id = 2; id < 6 + pick(6); id++) { const a = pick(nodes); elements.push({ id, type: 'resistor', a, b: (a + 1 + pick(nodes - 1)) % nodes, r: 10 ** (1 + 5 * random()) }); }
+    for (let id = 20; id < 21 + pick(4); id++) elements.push({ id, type: 'npn', a: pick(nodes), b: pick(nodes), base: pick(nodes), beta: 20 + 300 * random() });
+    const s = npnSim(elements), sum = new Array(nodes).fill(0);
+    let most = 0;
+    for (const e of elements) {
+      const { i } = s.reading(e.id); most = Math.max(most, Math.abs(i));
+      sum[e.a] -= i; sum[e.b] += i;
+      if (e.type !== 'npn') continue;
+      const c = s.reading(e.id), b = s.reading(-e.id), state = s.states.get(e.id);
+      sum[e.base] -= b.i; sum[e.b] += b.i; most = Math.max(most, Math.abs(b.i));
+      // The junctions really have the currents that Ebers and Moll give
+      const f = 1e-14 * (Math.exp(state.be / 0.02585) - 1), r = 1e-14 * (Math.exp(state.bc / 0.02585) - 1);
+      assert.ok(Math.abs(c.i - (f - 2 * r)) < 1e-4 * (Math.abs(f) + Math.abs(r)) + 1e-9, `round ${round}: ${c.i} is not ${f - 2 * r}`);
+    }
+    for (const left of sum) assert.ok(Math.abs(left) < 1e-6 * most + 1e-9, `round ${round}: ${left} of ${most}`);
+  }
+});

@@ -17,6 +17,7 @@ const FIELDS = {
   ammeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   voltmeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   capacitor: [['c', 'field.capacitance', 'F']],
+  npn: [['beta', 'field.beta', '']],
   probe: [['potential', 'reading.potential', 'check'], ['current', 'reading.i', 'check']],
   inductor: [['l', 'field.inductance', 'H'], ['r', 'field.resistance', 'Ω']],
 };
@@ -32,9 +33,12 @@ const make = (tag, props = {}, ...children) => {
   element.append(...children.filter((c) => c !== null));
   return element;
 };
+/** U_CE with CE as a subscript */
+const quantity = (text) => text.split(/_(\w+)/).map((part, i) => i % 2 ? make('sub', { textContent: part }) : part);
 const icon = (path) => { const s = document.createElement('span'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`; return s.firstChild; };
 const ICONS = {
   rotate: '<path d="M19 12a7 7 0 1 1-2.500-5.400M17 2.500v4.500h-4.500"/>', flip: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  mirror: '<path d="M12 3v18M9 7v10H3zM15 7v10h6z"/>',
   duplicate: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/>', remove: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
 };
 
@@ -55,10 +59,11 @@ export function createInspector(root, app) {
     const input = make('input', { id, inputMode: 'decimal', autocomplete: 'off' });
     const [first] = unitFor(c[name], unit);
     const select = UNITS[unit].length > 1 && make('select', { id: `${id}-unit`, ariaLabel: `${t(label)}, ${unit}` }, ...UNITS[unit].map(([u, f]) => make('option', { value: f, textContent: u, selected: u === first })));
-    const write = (value) => { input.value = localNumber(Number((value / Number(select.value)).toPrecision(6))); };
+    const factor = () => select ? Number(select.value) : 1;
+    const write = (value) => { input.value = localNumber(Number((value / factor()).toPrecision(6))); };
     write(c[name]);
     const read = (last) => {
-      const value = parse(input.value) * Number(select.value);
+      const value = parse(input.value) * factor();
       const good = value >= limits[0] * 0.999999 && value <= limits[1] * 1.000001;
       input.ariaInvalid = String(!good); problem.hidden = good;
       if (!good) { problem.textContent = t('invalid', { min: given(limits[0], unit), max: given(limits[1], unit) }); return; }
@@ -66,12 +71,12 @@ export function createInspector(root, app) {
       if (range) range.value = clean;
       app.set(c.id, name, clean, last);
     };
-    input.oninput = () => read(false); input.onchange = () => read(true); select.onchange = () => read(true);
+    input.oninput = () => read(false); input.onchange = () => read(true); if (select) select.onchange = () => read(true);
     if (range) {
       const follow = (last) => { const value = Number(range.value); select.value = String(UNITS[unit].find(([, f]) => f === 1)[1]); write(value); input.ariaInvalid = 'false'; problem.hidden = true; app.set(c.id, name, value, last); };
       range.oninput = () => follow(false); range.onchange = () => follow(true);
     }
-    return make('div', { className: 'field' }, make('span', {}, make('label', { htmlFor: id, textContent: t(label) })), make('div', { className: 'with-unit' }, input, select), range || null, problem);
+    return make('div', { className: 'field' }, make('span', {}, make('label', { htmlFor: id, textContent: t(label) })), make('div', { className: 'with-unit' }, input, select || null), range || null, problem);
   }
 
   function field(c, spec) {
@@ -103,7 +108,7 @@ export function createInspector(root, app) {
   function checkbox(c, name, label) {
     const box = make('input', { type: 'checkbox', checked: c[name] });
     box.onchange = () => app.set(c.id, name, box.checked, true);
-    return make('label', { className: 'check' }, box, make('span', { textContent: t(label) }));
+    return make('label', { className: 'check' }, box, make('span', {}, ...quantity(t(label))));
   }
 
   /** Boxes for the name and the value in the drawing, for one or many components. */
@@ -142,20 +147,20 @@ export function createInspector(root, app) {
       name.oninput = () => app.set(c.id, 'name', name.value, false);
       name.onchange = () => app.set(c.id, 'name', name.value, true);
       const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'capacitor', 'inductor', 'ac'].includes(c.type);
-      const parts = [make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
+      const parts = [make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', c.type === 'npn' ? 'mirror' : poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
       if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t('burnt', { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t('led.replace'), onclick: () => app.replace(c.id) }));
       parts.push(labelChoices([c]));
       const fields = (FIELDS[c.type] || []).map((spec) => field(c, spec));
       if (c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('probe.measures') }), make('div', { className: 'choices' }, ...fields)));
       else parts.push(...fields);
-      cells = Object.fromEntries(['u', 'i', 'p'].map((k) => [k, make('dd')]));
-      const effective = make('small', { textContent: t('reading.effective'), hidden: true });
+      cells = Object.fromEntries(['u', 'i', 'p', 'ube', 'uce', 'ib', 'ic'].map((k) => [k, make('dd')]));
+      const effective = make('small', { textContent: t(c.type === 'npn' ? 'reading.mean' : 'reading.effective'), hidden: true });
       cells.effective = effective;
-      const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'] }[c.type] || ['u', 'i', 'p'];
-      parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', { textContent: t(c.type === 'probe' && k === 'u' ? 'reading.potential' : `reading.${k}`) }), cells[k]]), effective));
+      const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'], npn: ['ube', 'uce', 'ib', 'ic', 'p'] }[c.type] || ['u', 'i', 'p'];
+      parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', {}, ...quantity(t(c.type === 'probe' && k === 'u' ? 'reading.potential' : `reading.${k}`))), cells[k]]), effective));
       if (c.type === 'probe') parts.push(make('p', { className: 'note', textContent: t('probe.note') }));
-      if (dynamic || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t(c.type === 'probe' ? 'probe.graph' : 'scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : 'scope.u'), checkbox(c, 'scopeI', 'scope.i'))));
+      if (dynamic || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t(c.type === 'probe' ? 'probe.graph' : 'scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : c.type === 'npn' ? 'reading.uce' : 'scope.u'), checkbox(c, 'scopeI', c.type === 'npn' ? 'reading.ic' : 'scope.i'))));
       if (RATINGS[c.type]) {
         const fold = make('details', { open: unfolded }, make('summary', { textContent: t('ratings') }), ...RATINGS[c.type].map((spec) => field(c, spec)));
         fold.ontoggle = () => { if (fold.isConnected) unfolded = fold.open; };
@@ -171,6 +176,12 @@ export function createInspector(root, app) {
       cells.u.textContent = measured(r.v, 'V');
       cells.i.textContent = measured(delivers && !alternating ? -r.i || 0 : r.i, 'A');
       cells.p.textContent = measured(delivers ? -r.p || 0 : r.p, 'W');
+      if (shown.type === 'npn') {
+        const base = reading({ ...shown, id: -shown.id });
+        cells.ube.textContent = measured(base.v, 'V'); cells.uce.textContent = measured(r.v, 'V');
+        cells.ib.textContent = measured(base.i, 'A'); cells.ic.textContent = measured(r.i, 'A');
+        cells.p.textContent = measured(r.p + base.p, 'W');
+      }
       cells.effective.hidden = !alternating || ['ammeter', 'voltmeter', 'probe'].includes(shown.type);
     },
   };

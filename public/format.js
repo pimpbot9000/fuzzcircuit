@@ -9,6 +9,7 @@ export const UNITS = {
   F: [['pF', 1e-12], ['nF', 1e-9], ['µF', 1e-6], ['mF', 1e-3], ['F', 1]],
   H: [['µH', 1e-6], ['mH', 1e-3], ['H', 1]],
   Hz: [['Hz', 1], ['kHz', 1e3]],
+  '': [['', 1]], // a plain number
   s: [['µs', 1e-6], ['ms', 1e-3], ['s', 1]],
 };
 
@@ -17,14 +18,14 @@ export function unitFor(value, unit) {
   const list = UNITS[unit], size = Math.abs(value) * 1.0000001;
   const base = list.find(([, f]) => f === 1);
   if (!size) return base;
-  if ('VAW'.includes(unit) && size >= 0.0995 && size < 1) return base;
+  if (unit && 'VAW'.includes(unit) && size >= 0.0995 && size < 1) return base;
   return [...list].reverse().find(([, f]) => size >= f) || list[0];
 }
 
 /** A value that the user has given, without extra zeros: 4,7 kΩ */
 export function given(value, unit) {
   const [name, factor] = unitFor(value, unit);
-  return `${localNumber(Number((value / factor).toPrecision(6)))} ${name}`;
+  return `${localNumber(Number((value / factor).toPrecision(6)))} ${name}`.trim();
 }
 
 const digits = (value) => {

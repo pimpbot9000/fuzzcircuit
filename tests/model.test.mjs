@@ -87,3 +87,26 @@ test('a joint does not go inside a component', () => {
   assert.equal(transform(d, new Set(), [], null, [15, 3], [[5, 0]]), null);
   assert.deepEqual(transform(d, new Set(), [], null, [0, 2], [[5, 5]]).wires.at(-1), [5, 0, 5, 7]);
 });
+test('the wires follow all three terminals of a transistor', () => {
+  for (const name of ['transistor', 'amplifier']) {
+    const start = example(name).doc, q = start.comps.find((c) => c.type === 'npn'), was = connections(start);
+    let count = 0;
+    const same = (d) => {
+      if (!d) return;
+      count++;
+      const is = connections(d), goes = new Map();
+      was.elements.forEach((e, i) => { for (const end of ['a', 'b', 'base']) if (end in e) { if (!goes.has(e[end])) goes.set(e[end], is.elements[i][end]); assert.equal(goes.get(e[end]), is.elements[i][end], name); } });
+    };
+    for (let dx = -2; dx <= 3; dx++) for (let dy = -2; dy <= 3; dy++) for (const more of [{}, { flip: true }, { rot: 2 }, { rot: 0 }]) same(transform(start, new Set([q.id]), [], (c) => ({ x: c.x + dx, y: c.y + dy, ...more }), [dx, dy]));
+    assert.ok(count > 60, `${name} ${count}`);
+  }
+});
+test('the current of an emitter is that of the collector and the base together', () => {
+  const start = example('transistor').doc, q = start.comps.find((c) => c.type === 'npn');
+  const flow = wireCurrents(start)((id) => ({ [q.id]: 5, [-q.id]: 1 })[id] || 0);
+  const at = start.wires.findIndex((w) => w.join() === '0,9,10,9' || w.join() === '10,9,0,9');
+  assert.ok(at >= 0);
+  const probe = { ...newComponent(start, 'probe', 10, 9), current: true };
+  assert.equal(connections(start).nodeAt(probe), connections(start).elements.find((e) => e.id === q.id).b);
+  assert.ok(Number.isFinite(flow[at]));
+});

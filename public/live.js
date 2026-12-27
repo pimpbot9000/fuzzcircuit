@@ -1,7 +1,7 @@
 // What moves in the drawing while time passes: the dots of the current, the readings, the glow and the smoke.
 // The circuit is drawn once, and this changes only these parts of it. It calculates no physics.
 import { LED } from './symbols.js';
-import { isProbe } from './model.js';
+import { currentsOf } from './model.js';
 
 const DOT_GAP = 20; // pixels from dot to dot, as in the dashes of the drawing
 
@@ -17,7 +17,7 @@ export function createLive(drawing) {
       parts = {
         readings: all('data-label').map((g) => [Number(g.dataset.label), g.querySelector('.reading')]).filter(([, text]) => text),
         glows: all('data-glow').map((g) => [Number(g.dataset.glow), g, drawing.querySelector(`#circuit [data-comp="${g.dataset.glow}"] .bulb`)]),
-        wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [Number(g.dataset.flowComp), g]),
+        wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [g.dataset.flowComp.split(',').map(Number), g]),
       };
       wireDots.length = parts.wires.length;
     },
@@ -51,7 +51,7 @@ export function createLive(drawing) {
      */
     flow(seconds, [currentOf, moments], { comps, flowOf, shorted, patience }) {
       if (!(parts.wires.length + parts.comps.length)) return;
-      const time = performance.now(), ids = comps.filter((c) => !isProbe(c)).map((c) => c.id);
+      const time = performance.now(), ids = comps.flatMap(currentsOf);
       peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
       const scale = peak > 1e-7 && !shorted ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
       const move = (element, i, most, before) => {
@@ -65,8 +65,11 @@ export function createLive(drawing) {
       const wires = flowOf(currentOf), now = moments.map(flowOf);
       const most = (list) => Math.max(0, ...list.map((i) => Math.abs(i || 0)));
       parts.wires.forEach((element, n) => { wireDots[n] = move(element, wires[n] || 0, most(now.map((of) => of[n])), wireDots[n]); });
-      for (const [id, element] of parts.comps) compDots.set(id, move(element, currentOf(id), most(moments.map((of) => of(id))), compDots.get(id)));
-      const keep = (of) => { const kept = new Map(comps.map((c) => [c.id, of(c.id)])); return (id) => kept.get(id) ?? 0; };
+      for (const [list, element] of parts.comps) { // through the emitter of a transistor go two currents
+        const through = (of) => list.reduce((sum, id) => sum + of(id), 0), name = list.join();
+        compDots.set(name, move(element, through(currentOf), most(moments.map(through)), compDots.get(name)));
+      }
+      const keep = (of) => { const kept = new Map(ids.map((id) => [id, of(id)])); return (id) => kept.get(id) ?? 0; };
       last = [keep(currentOf), moments.map(keep)];
     },
 

@@ -4,6 +4,8 @@
 //
 // An element is { id, type, a, b, ...values }, where a and b are node numbers.
 // Voltage is V(a) - V(b), and current is positive from a to b through the element.
+// A transistor goes from its collector a to its emitter b and has a third node, base. The voltage and the current from
+// the base to the emitter are in the results with its id negated.
 
 const GAMMA = 2 - Math.SQRT2;
 const D = GAMMA / 2; // both stages weigh the new derivative with D * h
@@ -24,6 +26,8 @@ const DIODES = {
   ...Object.fromEntries(Object.entries({ red: 1.8, yellow: 2.0, green: 2.2, blue: 2.9, white: 2.9 })
     .map(([color, vf]) => [color, { nVt: 0.05, is: 0.02 / Math.exp(vf / 0.05), rs: 5 }])),
 };
+// Ebers and Moll: two junctions, and the current of one of them drives the current of the collector
+const NPN = { nVt: 0.02585, is: 1e-14, reverse: 1, rb: 10 };
 const LED_TAU = 0.5;       // s, how fast a LED warms up
 /** The voltage that a LED needs to shine properly, at 20 mA. */
 export const thresholdOf = (color) => DIODES[color].nVt * Math.log(0.02 / DIODES[color].is);
@@ -33,6 +37,23 @@ const isSource = (type) => ['battery', 'supply', 'ac'].includes(type);
 const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'capacitor'].includes(type);
 const conducts = (e) => !(e.type === 'switch' && !e.closed);
 export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac'].includes(e.type));
+
+const nodesOf = (e) => e.type === 'npn' ? [e.a, e.b, e.base] : [e.a, e.b];
+const fresh = { v: 0, i: 0, heat: 0, vd: 0, be: 0, bc: 0 };
+
+/** SPICE's limit on how far the exponential of a junction may jump from one round to the next. */
+function limited(v, old, { nVt, is }) {
+  const critical = nVt * Math.log(nVt / (Math.SQRT2 * is));
+  if (v <= critical || Math.abs(v - old) <= 2 * nVt) return v;
+  if (old <= 0) return nVt * Math.log(Math.max(v / nVt, 1));
+  const arg = 1 + (v - old) / nVt;
+  return arg > 0 ? old + nVt * Math.log(arg) : critical;
+}
+/** The current of a junction and how fast it grows with the voltage. */
+function junction(v, { nVt, is }) {
+  const grow = Math.exp(Math.min(v / nVt, 200));
+  return { g: is / nVt * grow, i: is * (grow - 1) };
+}
 
 /** Solves the dense system in place. A row without a pivot gets the value 0. */
 function gauss(m, rhs, n) {
@@ -84,10 +105,12 @@ export class Simulation {
     this.elements = elements.map((e) => ({ ...e }));
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
-      ? old.get(e.id) : { type: e.type, v: 0, i: 0, heat: 0, vd: 0 }]));
+      ? old.get(e.id) : { type: e.type, ...fresh }]));
+    this.ids = [...this.elements.flatMap((e) => e.type === 'npn' ? [e.id, -e.id] : [e.id]), ...probes.map((e) => e.id)];
     this.burnt = [];
     this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
-    this.results = new Map([...this.elements.map((e) => [e.id, { v: 0, i: 0 }]), ...probes.map((e) => [e.id, { v: NaN, i: NaN }])]);
+    this.results = new Map(this.ids.map((id) => [id, { v: 0, i: 0 }]));
+    for (const e of probes) this.results.set(e.id, { v: NaN, i: NaN });
     this.#index();
     this.period = Math.max(0, ...this.elements.filter((e) => e.type === 'ac').map((e) => 1 / e.freq));
     this.#clearMeans();
@@ -96,7 +119,7 @@ export class Simulation {
 
   reset() {
     this.t = 0; this.carry = 0;
-    for (const s of this.states.values()) Object.assign(s, { v: 0, i: 0, heat: 0, vd: 0 });
+    for (const s of this.states.values()) Object.assign(s, fresh);
     this.#clearMeans();
     this.settle();
   }
@@ -104,7 +127,7 @@ export class Simulation {
   /** Numbers the unknowns and grounds one node in every separate part of the circuit. */
   #index() {
     const parts = unionFind();
-    for (const e of this.elements) { parts.find(e.a); parts.find(e.b); if (conducts(e)) parts.join(e.a, e.b); }
+    for (const e of this.elements) for (const node of nodesOf(e)) { parts.find(node); if (conducts(e)) parts.join(e.a, node); }
     const grounded = new Map();
     const zeros = new Map(); // for every part with a source: { source: its id } if the negative pole is at zero, or { chosen: number in the list of wanted ones }
     for (const e of this.elements) if (isSource(e.type) && !grounded.has(parts.find(e.b))) { grounded.set(parts.find(e.b), e.b); zeros.set(parts.find(e.b), { source: e.id }); }
@@ -112,10 +135,10 @@ export class Simulation {
     const powered = new Set(grounded.keys());
     this.wantedZeros.forEach((node, chosen) => { const part = parts.find(node); if (zeros.get(part)?.source) { grounded.set(part, node); zeros.set(part, { chosen }); } });
     this.zeros = [...zeros.values()];
-    this.known = new Set(this.elements.flatMap((e) => [e.a, e.b]).filter((node) => powered.has(parts.find(node))));
+    this.known = new Set(this.elements.flatMap(nodesOf).filter((node) => powered.has(parts.find(node))));
     this.unknown = new Map();
     let n = 0;
-    for (const e of this.elements) for (const node of [e.a, e.b]) {
+    for (const e of this.elements) for (const node of nodesOf(e)) {
       const part = parts.find(node);
       if (!grounded.has(part)) grounded.set(part, node);
       if (!this.unknown.has(node)) this.unknown.set(node, grounded.get(part) === node ? -1 : n++);
@@ -124,6 +147,7 @@ export class Simulation {
       e.na = this.unknown.get(e.a); e.nb = this.unknown.get(e.b);
       if (isStiff(e.type) && conducts(e)) e.row = n++;
       if (e.type === 'diode' || e.type === 'led') e.row = n++; // the node between the junction and its resistance
+      if (e.type === 'npn') { e.nbase = this.unknown.get(e.base); e.row = n++; } // the same inside the base
     }
     this.n = n;
   }
@@ -132,6 +156,7 @@ export class Simulation {
   #solve(mode, t, k, history) {
     const { n, elements } = this;
     const diodes = elements.filter((e) => e.type === 'diode' || (e.type === 'led' && !e.burnt));
+    const transistors = elements.filter((e) => e.type === 'npn');
     const lamps = mode === 'dc' ? elements.filter((e) => e.type === 'lamp' && e.heats) : [];
     let x;
     for (let round = 0; round < 200; round++) {
@@ -173,27 +198,42 @@ export class Simulation {
           case 'diode': case 'led': {
             const { nVt, is, rs } = diodeOf(e);
             if (e.burnt) { conductance(e.na, e.row, GMIN); conductance(e.row, e.nb, 1 / rs); break; }
-            const grow = Math.exp(Math.min(s.vd / nVt, 200));
-            const g = is / nVt * grow + GMIN, i = is * (grow - 1) + GMIN * s.vd;
+            const j = junction(s.vd, { nVt, is }), g = j.g + GMIN, i = j.i + GMIN * s.vd;
             conductance(e.na, e.row, g); current(e.na, e.row, i - g * s.vd);
             conductance(e.row, e.nb, 1 / rs);
+            break;
+          }
+          case 'npn': {
+            const { reverse, rb } = NPN, base = e.row, be = junction(s.be, NPN), bc = junction(s.bc, NPN);
+            conductance(e.nbase, base, 1 / rb);
+            const gBe = be.g / e.beta + GMIN, gBc = bc.g / reverse + GMIN;
+            conductance(base, e.nb, gBe); current(base, e.nb, be.i / e.beta + GMIN * s.be - gBe * s.be);
+            conductance(base, e.na, gBc); current(base, e.na, bc.i / reverse + GMIN * s.bc - gBc * s.bc);
+            // From the collector to the emitter goes what the voltages of both junctions tell
+            const fixed = be.i - bc.i - be.g * s.be + bc.g * s.bc;
+            for (const [row, sign] of [[e.na, 1], [e.nb, -1]]) if (row >= 0) {
+              m[row][base] += sign * (be.g - bc.g);
+              if (e.nb >= 0) m[row][e.nb] -= sign * be.g;
+              if (e.na >= 0) m[row][e.na] += sign * bc.g;
+              rhs[row] -= sign * fixed;
+            }
+            s.line = { fixed, be: be.g, bc: bc.g, gBc, iBc: bc.i / reverse + GMIN * s.bc - gBc * s.bc };
           }
         }
       }
       gauss(m, rhs, n);
       x = rhs;
       let change = 0;
-      for (const e of diodes) { // Newton's method with SPICE's limit on how far the exponential may jump
-        const s = this.states.get(e.id), { nVt, is } = diodeOf(e);
-        const critical = nVt * Math.log(nVt / (Math.SQRT2 * is));
-        let v = this.#at(x, e.na) - x[e.row];
-        const wanted = v;
-        if (v > critical && Math.abs(v - s.vd) > 2 * nVt) {
-          if (s.vd > 0) { const arg = 1 + (v - s.vd) / nVt; v = arg > 0 ? s.vd + nVt * Math.log(arg) : critical; }
-          else v = nVt * Math.log(Math.max(v / nVt, 1));
-        }
-        change = Math.max(change, Math.abs(v - s.vd), Math.abs(v - wanted));
-        s.vd = v;
+      const follow = (s, key, wanted, kind) => { // Newton's method
+        const v = limited(wanted, s[key], kind);
+        change = Math.max(change, Math.abs(v - s[key]), Math.abs(v - wanted));
+        s[key] = v;
+      };
+      for (const e of diodes) follow(this.states.get(e.id), 'vd', this.#at(x, e.na) - x[e.row], diodeOf(e));
+      for (const e of transistors) {
+        const s = this.states.get(e.id);
+        follow(s, 'be', x[e.row] - this.#at(x, e.nb), NPN);
+        follow(s, 'bc', x[e.row] - this.#at(x, e.na), NPN);
       }
       for (const e of lamps) {
         const s = this.states.get(e.id);
@@ -236,6 +276,13 @@ export class Simulation {
         const q = k / e.l;
         out.core = (history(s, 'i', q) + q * v) / (1 + q * e.r);
         out.i = out.core; out.inner = v - e.r * out.core;
+        break;
+      }
+      case 'npn': {
+        const { line } = s, be = x[e.row] - this.#at(x, e.nb), bc = x[e.row] - this.#at(x, e.na), second = this.results.get(-e.id);
+        out.i = line.fixed + line.be * be - line.bc * bc - line.gBc * bc - line.iBc;
+        second.v = this.#at(x, e.nbase) - this.#at(x, e.nb);
+        second.i = (this.#at(x, e.nbase) - x[e.row]) / NPN.rb;
         break;
       }
       default: out.i = x[e.row];
@@ -324,13 +371,13 @@ export class Simulation {
 
   // Means over one period, for the readings of an alternating current circuit
   #clearMeans() {
-    this.sums = new Map([...this.elements, ...this.probes].map((e) => [e.id, [0, 0, 0, 0, 0]]));
+    this.sums = new Map(this.ids.map((id) => [id, [0, 0, 0, 0, 0]]));
     this.means = null; this.collected = 0;
   }
 
   #collect(h) {
-    for (const e of [...this.elements, ...this.probes]) {
-      const { v, i } = this.results.get(e.id), s = this.sums.get(e.id);
+    for (const id of this.ids) {
+      const { v, i } = this.results.get(id), s = this.sums.get(id);
       s[0] += v * v * h; s[1] += i * i * h; s[2] += v * h; s[3] += i * h; s[4] += v * i * h;
     }
     this.collected += h;

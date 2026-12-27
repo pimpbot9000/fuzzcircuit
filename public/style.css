@@ -49,14 +49,18 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .panel { border: 1px solid var(--soft-line); border-radius: 6px; background: var(--surface); }
 #palette { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0; min-height: 0; }
 #palette > * { margin-inline: 8px; }
-.tools, #components { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tools, #components, #advanced { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .tools { grid-template-columns: repeat(3, 1fr); }
 /* Only the components scroll. The room for a thin scroll bar is always there, so nothing moves. */
 #palette #components { flex: 1; min-height: 0; align-content: start; margin: 0; padding: 8px 2px 8px 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; border-top: 1px solid var(--line); }
 #palette button { flex-direction: column; gap: 1px; min-height: 58px; padding: 3px 1px; background: none; font-size: 11px; line-height: 1.2; touch-action: none; }
 #palette button:hover { background: var(--button); }
 #palette button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-#components svg { width: 64px; max-width: 100%; height: 38px; pointer-events: none; }
+/* Seldom needed components, folded at the bottom */
+#palette details { margin: -8px 0 0; padding: 0 10px 0 8px; border-top: 1px solid var(--line); }
+#palette summary { padding: 9px 4px; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+#advanced { padding-bottom: 8px; }
+#components svg, #advanced svg { width: 64px; max-width: 100%; height: 38px; pointer-events: none; }
 .tools svg { width: 24px; height: 24px; }
 #palette .tools button { gap: 5px; font-size: 9.5px; }
 .colors { display: flex; gap: 6px; }
@@ -182,7 +186,9 @@ aside > section { padding: 12px; }
 @media (max-width: 1000px) {
   .tagline { display: none; }
   main { grid-template-columns: 92px minmax(0, 1fr) 236px; gap: 8px; padding-inline: 8px; }
-  .tools, #components { grid-template-columns: 1fr; }
+  .tools, #components, #advanced { grid-template-columns: 1fr; }
+  #palette details { padding-right: 8px; }
+  #palette summary { padding-inline: 0; font-size: 11px; }
 }
 @media (max-width: 800px) { #demo span { display: none; } }
 @media (max-width: 720px) {
@@ -193,7 +199,8 @@ aside > section { padding: 12px; }
   #palette { flex-direction: row; overflow-x: auto; padding: 8px 0; }
   #palette > * { flex: none; }
   #palette #components { flex: none; padding: 0; overflow: visible; border: 0; }
-  .tools, #components { display: flex; }
+  .tools, #components, #advanced { display: flex; }
+  #palette details { display: flex; align-items: center; margin: 0; border: 0; }
   #palette button { min-width: 76px; touch-action: pan-x; }
   #board { flex: none; height: 62vh; }
   #scope { flex: none; height: 230px; }

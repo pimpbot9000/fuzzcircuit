@@ -40,6 +40,16 @@ const recipes = {
     comps: [['ac', 0, 4, 1, { u: 5, freq: 50, scopeU: true }], ['ammeter', 4, 0, 0], ['resistor', 10, 0, 0, { r: 20, scopeI: true }], ['inductor', 16, 0, 0, { l: 0.1 }], ['capacitor', 20, 4, 1, { c: 1e-4 }], ['voltmeter', 25, 4, 1]],
     wires: [[0, 0, 0, 2], [0, 0, 2, 0], [6, 0, 8, 0], [12, 0, 14, 0], [18, 0, 25, 0], [20, 0, 20, 2], [25, 0, 25, 2], [20, 6, 20, 8], [25, 6, 25, 8], [0, 6, 0, 8], [0, 8, 25, 8]],
   },
+  transistor: { // a small current turns a large one on
+    comps: [['battery', 0, 3, 1, { u: 6 }], ['switch', 4, -1, 1, { closed: true }], ['resistor', 4, 3, 1, { r: 2000 }], ['ammeter', 6, 7, 0], ['lamp', 10, -1, 1, { u: 6, i: 0.1 }], ['ammeter', 10, 3, 1], ['npn', 10, 7, 1]],
+    wires: [[0, -3, 0, 1], [0, -3, 10, -3], [4, 5, 4, 7], [0, 5, 0, 9], [0, 9, 10, 9]],
+  },
+  amplifier: {
+    window: 0.1, speed: 0.01,
+    comps: [['ac', -1, 9, 1, { u: 0.1 }], ['resistor', 1, 7, 0, { r: 10000 }], ['capacitor', 5, 7, 0, { c: 1e-6 }], ['resistor', 7, 3, 1, { r: 180000 }], ['resistor', 10, 3, 1, { r: 1000 }], ['npn', 10, 7, 1], ['battery', 17, 6, 1, { u: 9 }],
+      ['probe', -1, 7, 3, { name: 'Vin', potential: false, scopeU: true }], ['probe', 13, 5, 0, { name: 'Vout', potential: false, scopeU: true }]],
+    wires: [[7, 1, 17, 1], [7, 5, 7, 7], [7, 7, 8, 7], [10, 5, 13, 5], [17, 1, 17, 4], [17, 8, 17, 11], [-1, 11, 17, 11], [10, 9, 10, 11]],
+  },
 };
 
 export const EXAMPLES = Object.keys(recipes);

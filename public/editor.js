@@ -93,6 +93,7 @@ export function createEditor(svg, app) {
   const onHandle = (c, [x, y]) => c && isProbe(c) && Math.hypot(x - c.x, y - c.y) > 0.5;
   function bodyAt(c, [x, y]) {
     const [u, v] = c.rot % 2 ? [y - c.y, x - c.x] : [x - c.x, y - c.y];
+    if (c.type === 'npn') { const [bx, by] = terminals(c)[2]; if (Math.abs(x - (c.x + bx) / 2) < 1 && Math.abs(y - (c.y + by) / 2) < 1) return true; } // the leg of the base
     return Math.abs(u) < 1.9 && Math.abs(v) < 1;
   }
   const componentAt = (p) => probeAt(p) || app.doc.comps.findLast((c) => !isProbe(c) && bodyAt(c, p));
@@ -148,7 +149,7 @@ export function createEditor(svg, app) {
 
   function arm(type) {
     if (wiring) stopWire();
-    armed = type && { type, rot: 0 }; turned = false;
+    armed = type && { type, rot: type === 'npn' ? 1 : 0 }; turned = false;
     overlay.innerHTML = '';
     cursor(armed ? 'wire' : idle());
     app.toolChanged(tool, type);

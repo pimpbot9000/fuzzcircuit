@@ -1,6 +1,6 @@
 // Ties the drawing, the simulation and the panels together.
 import { t, onLanguageChange, localNumber } from './i18n.js';
-import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros } from './model.js';
+import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros, keepsNodes } from './model.js';
 import { Simulation } from './solver.js';
 import { PALETTES, symbol, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
@@ -201,7 +201,7 @@ function refresh(now) {
   if (now || time - lastText > 120) {
     lastText = time;
     live.read(readingTexts());
-    inspector.update((c) => state === 'stop' ? { v: NaN, i: NaN, p: NaN } : sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : 'auto'), sim.period > 0);
+    inspector.update((c) => state === 'stop' ? { v: NaN, i: NaN, p: NaN } : sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : c.type === 'npn' ? 'mean' : 'auto'), sim.period > 0);
     $('clock').textContent = `${localNumber(sim.t.toFixed(speed < 0.05 ? 4 : speed < 0.5 ? 3 : 1))} s`;
   }
   live.shine(app.doc.comps, (id) => shorted.size || state === 'stop' ? 0 : sim.glow(id), PALETTES[tone].paper);
@@ -259,14 +259,26 @@ const ACTIONS = {
   rotate() {
     if (editor.armed) { editor.turnGhost(); return; }
     if (app.selection.size !== 1) return;
-    const next = transform(app.doc, app.selection, [], (c) => ({ rot: (c.rot + 1) % 4 }));
+    let next = transform(app.doc, app.selection, [], (c) => ({ rot: (c.rot + 1) % 4 }));
+    const [only] = chosen();
+    if (only?.type === 'npn' && !(next && keepsNodes(app.doc, next, true))) { // no room for the wires to follow, so they stay where they are
+      const turned = { ...only, rot: (only.rot + 1) % 4 };
+      next = overlaps(app.doc, turned) ? null : normalize({ ...app.doc, comps: app.doc.comps.map((c) => c === only ? turned : c) });
+    }
     if (next) { app.wires = new Set(); app.commit(next); }
   },
   /** Changes the poles over. The wires stay where they are. */
   flip() {
     if (!app.selection.size) return;
+    const only = app.selection.size === 1 && chosen()[0];
+    if (only?.type === 'npn') { // the base goes to the other side, and its wire follows
+      const next = transform(app.doc, app.selection, [], (c) => ({ flip: !c.flip }));
+      if (next) { app.wires = new Set(); app.commit(next); }
+      return;
+    }
     app.commit({ ...app.doc, comps: app.doc.comps.map((c) => !app.selection.has(c.id) ? { ...c } : isProbe(c) ? { ...c, flip: !c.flip } : { ...c, rot: (c.rot + 2) % 4 }) });
   },
+  mirror() { ACTIONS.flip(); },
   remove() {
     if (!app.selection.size && !app.wires.size) return;
     const doc = normalize({ comps: app.doc.comps.filter((c) => !app.selection.has(c.id)), wires: app.doc.wires.filter((_, i) => !app.wires.has(i)) });
@@ -330,10 +342,10 @@ const quick = createQuick($('board'), { set: (...change) => app.set(...change), 
 const editor = createEditor($('drawing'), app);
 
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
-for (const [type, { values }] of Object.entries(TYPES)) {
+for (const [type, { values, advanced }] of Object.entries(TYPES)) {
   const button = document.createElement('button');
   button.dataset.type = type;
-  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : '-42 -24'} 84 47" aria-hidden="true">${symbol({ type, ...values }, icons)}</svg><span data-i18n="type.${type}"></span>`;
+  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${type === 'npn' ? 90 : 0})">${symbol({ type, ...values }, icons)}</g></svg><span data-i18n="type.${type}"></span>`;
   button.onpointerdown = (event) => {
     if (event.button) return;
     button.dataset.was = String(editor.armed === type);
@@ -342,7 +354,7 @@ for (const [type, { values }] of Object.entries(TYPES)) {
   };
   // A click leaves the component waiting for a place, and another click lets it go.
   button.onclick = (event) => { if (event.detail === 0) editor.arm(type); else if (button.dataset.was === 'true') editor.arm(null); };
-  $('components').append(button);
+  $(advanced ? 'advanced' : 'components').append(button);
 }
 for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
 // The hand is a switch: another click brings the pointer back
@@ -474,7 +486,7 @@ function fillLists() {
   $('speed').replaceChildren(...SPEEDS.map((v) => option(v, v === 1 ? t('time.normal') : t('time.slow', { n: Math.round(1 / v) }))));
   $('window').replaceChildren(...WINDOWS.map((v) => option(v, v < 1 ? `${v * 1000} ms` : `${v} s`)));
   $('speed').value = String(speed); $('window').value = String(scope.window);
-  for (const span of document.querySelectorAll('#components [data-i18n]')) span.textContent = t(span.dataset.i18n);
+  for (const span of document.querySelectorAll('#palette [data-type] [data-i18n]')) span.textContent = t(span.dataset.i18n);
 }
 onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
 
