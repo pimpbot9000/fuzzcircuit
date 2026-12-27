@@ -57,19 +57,32 @@ export const hasValue = (c) => valueText(c) !== '';
 
 const subscript = (name) => name.replace(/\d+$/, (n) => [...n].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join(''));
 
+/** The name of these is also the symbol of a quantity, so R₁ = 20 Ω. A lamp or an AC source has two values and no equals sign. */
+const EQUALS = ['battery', 'resistor', 'rheostat', 'capacitor', 'inductor'];
+
+/** Is there nothing on the right side of an upright component, for a text of this width (px)? */
+function hasRoom(doc, c, width) {
+  const left = c.x + 1, right = c.x + (24 + width) / GRID;
+  const hits = (x1, y1, x2, y2) => x2 > left && x1 < right && y2 > c.y - 0.5 && y1 < c.y + 0.5;
+  return !doc.wires.some(([x1, y1, x2, y2]) => hits(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)))
+    && !doc.comps.some((o) => { const [w, h] = o.rot % 2 ? [1, 2] : [2, 1]; return o !== c && hits(o.x - w, o.y - h, o.x + w, o.y + h); });
+}
+
 /** The texts of a component: above it, or on its right side if it stands upright. */
-function labels(c, p, reading) {
+function labels(doc, c, p, reading) {
   const text = (x, y, anchor, content, extra) => `<text ${FONT} x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${content}</text>`;
   const upright = c.rot % 2 === 1;
   const value = c.showValue ? valueText(c) : '', shownName = c.showName ? c.name : '';
-  const name = `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>${shownName && value ? '  ' : ''}${escape(value)}`;
+  const equals = shownName && value && EQUALS.includes(c.type);
+  const name = `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>${equals ? ' = ' : shownName && value ? '  ' : ''}${escape(value)}`;
   const style = `font-size="13" fill="${p.ink}" style="white-space:pre"`;
   const readingStyle = `class="reading" font-size="14" font-weight="700" fill="${p.reading}"`;
   const x = c.x * GRID, y = c.y * GRID;
   const hasReading = reading !== undefined;
   if (upright) { // one thing on each line, because there is often another branch on the right
-    const title = shownName && `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>`;
-    const lines = [...(title ? [[title, style]] : []), ...value.split(/, |\//).filter(Boolean).map((v) => [escape(v), style]), ...(hasReading ? [[escape(reading), readingStyle]] : [])];
+    const title = shownName && `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>${equals ? ' =' : ''}`;
+    const oneLine = equals && hasRoom(doc, c, (shownName.length + value.length + 3) * 7.5);
+    const lines = [...(oneLine ? [[name, style]] : [...(title ? [[title, style]] : []), ...value.split(/, |\//).filter(Boolean).map((v) => [escape(v), style])]), ...(hasReading ? [[escape(reading), readingStyle]] : [])];
     return lines.map(([content, extra], i) => text(x + 24, y + 5 + (i - (lines.length - 1) / 2) * 17, 'start', content, extra)).join('');
   }
   return text(x, y - ((c.type === 'led' || (c.type === 'switch' && !c.closed)) && c.rot === 0 ? 26 : c.type === 'switch' ? 14 : 22), 'middle', name, style) + (hasReading ? text(x, y + 33, 'middle', escape(reading), readingStyle) : '');
@@ -105,7 +118,7 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     if (n > 2) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.ink}" stroke="none"/>`);
     else if (n === 1 && live) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.paper}" stroke="${p.muted}" stroke-width="1.500"/>`);
   }
-  for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(c, p, isMeter(c) ? readings?.get(c.id) : undefined)}</g>`);
+  for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(doc, c, p, isMeter(c) ? readings?.get(c.id) : undefined)}</g>`);
   return `<g fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g>`;
 }
 
