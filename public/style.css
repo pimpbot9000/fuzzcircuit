@@ -45,16 +45,19 @@ input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--ac
 
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minmax(0, 1fr) 272px; gap: 10px; padding: 0 12px 12px; }
 .panel { border: 1px solid var(--soft-line); border-radius: 6px; background: var(--surface); }
-#palette { display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow-y: auto; }
+#palette { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0; min-height: 0; }
+#palette > * { margin-inline: 8px; }
 .tools, #components { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.tools { grid-template-columns: repeat(3, 1fr); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.tools { grid-template-columns: repeat(3, 1fr); }
+/* Only the components scroll. The room for a thin scroll bar is always there, so nothing moves. */
+#palette #components { flex: 1; min-height: 0; align-content: start; margin: 0; padding: 8px 2px 8px 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; border-top: 1px solid var(--line); }
 #palette button { flex-direction: column; gap: 1px; min-height: 58px; padding: 3px 1px; background: none; font-size: 11px; line-height: 1.2; touch-action: none; }
 #palette button:hover { background: var(--button); }
 #palette button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-#components svg { width: 68px; height: 38px; pointer-events: none; }
+#components svg { width: 64px; max-width: 100%; height: 38px; pointer-events: none; }
 .tools svg { width: 24px; height: 24px; }
 #palette .tools button { gap: 5px; font-size: 9.5px; }
-.checks { display: grid; gap: 7px; margin-top: auto; padding: 10px 4px 2px; border-top: 1px solid var(--line); }
+.checks { display: grid; gap: 7px; padding: 8px 4px 0; border-top: 1px solid var(--line); }
 .checks label, .check { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 
 #middle { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -122,13 +125,16 @@ aside > section { padding: 12px; }
   header { flex-wrap: wrap; }
   .links a[target] { display: none; }
   main { display: flex; flex-direction: column; }
-  #palette { flex-direction: row; overflow-x: auto; }
+  #palette { flex-direction: row; overflow-x: auto; padding: 8px 0; }
+  #palette > * { flex: none; }
+  #palette #components { flex: none; padding: 0; overflow: visible; border: 0; }
   .tools, #components { display: flex; }
-  .tools { padding: 0 6px 0 0; border: 0; border-right: 1px solid var(--line); }
   #palette button { min-width: 76px; touch-action: pan-x; }
   .checks { margin: 0; padding: 0 4px; border: 0; }
   #board { flex: none; height: 62vh; }
   #scope { flex: none; height: 230px; }
-  #examples { width: 92px; }
+  #examples { width: 84px; }
+  .bar { gap: 3px; }
+  .bar button { padding-inline: 5px; }
   aside { overflow: visible; }
 }
