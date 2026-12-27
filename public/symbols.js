@@ -4,8 +4,8 @@ import { given } from './format.js';
 
 export const GRID = 20;
 export const PALETTES = {
-  light: { ink: '#1e293b', paper: '#ffffff', muted: '#64748b', accent: '#2563eb', reading: '#1d4ed8', flow: '#f59e0b', danger: '#dc2626', glow: '#ffd23f', soft: '#eaf1ff', dots: '#ccd5e1' },
-  dark: { ink: '#dbe6ee', paper: '#0b202b', muted: '#a6b7c6', accent: '#9dbfff', reading: '#9dbfff', flow: '#ffc24b', danger: '#ff8796', glow: '#ffd23f', soft: '#203957', dots: '#294653' },
+  light: { ink: '#1e293b', paper: '#ffffff', muted: '#64748b', accent: '#2563eb', reading: '#1d4ed8', flow: '#f59e0b', danger: '#dc2626', glow: '#ffd23f', dots: '#ccd5e1' },
+  dark: { ink: '#dbe6ee', paper: '#0b202b', muted: '#a6b7c6', accent: '#9dbfff', reading: '#9dbfff', flow: '#ffc24b', danger: '#ff8796', glow: '#ffd23f', dots: '#294653' },
 };
 export const LED = { red: '#ff3b30', yellow: '#ffcc00', green: '#22c55e', blue: '#3b82f6', white: '#ffffff' };
 
@@ -34,6 +34,10 @@ export function symbol(c, p, turn = 0) {
     case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
   }
 }
+
+/** The lines of a symbol without their own colors and widths, for the halo that follows its shape. */
+const outline = (c, p) => symbol(c, p).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h7M[^>]*>/g, '') // no letters or plus signs
+  .replace(/ (?:fill|stroke|stroke-width|class)="[^"]*"/g, '').replace('M-40 0', 'M-37 0').replace(/H40/, 'H37');
 
 /** The value that is written next to a component. */
 function valueText(c) {
@@ -79,13 +83,15 @@ const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter';
 export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true } = {}) {
   const px = (n) => n * GRID;
   const out = [];
+  const halo = `stroke="${p.accent}" stroke-width="11" opacity="0.4"`; // around what is chosen
+  for (const i of wires) { const [x1, y1, x2, y2] = doc.wires[i]; out.push(`<path d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" ${halo}/>`); }
   doc.wires.forEach(([x1, y1, x2, y2], i) => {
-    out.push(`<path data-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" stroke="${wires.has(i) ? p.accent : p.ink}" stroke-width="${wires.has(i) ? 3.5 : 2}"/>`);
+    out.push(`<path data-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" stroke="${p.ink}"/>`);
   });
   for (const c of doc.comps) {
     const color = shorted.has(c.id) ? p.danger : p.ink;
     const place = `transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})"`;
-    if (selection.has(c.id)) out.push(`<rect ${place} x="-37" y="-19" width="74" height="38" rx="8" fill="${p.soft}" stroke="${p.accent}" stroke-width="1.500"/>`);
+    if (selection.has(c.id)) out.push(`<g ${place} ${halo}>${outline(c, p)}</g>`);
     if (live && (c.type === 'lamp' || c.type === 'led')) out.push(`<circle data-glow="${c.id}" ${place} r="38" fill="url(#glow-${c.type === 'led' ? c.color : 'lamp'})" stroke="none" opacity="0"/>`);
     out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(c, { ...p, ink: color }, c.rot * 90)}</g>`);
   }
