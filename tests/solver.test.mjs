@@ -108,3 +108,9 @@ test('a LED burns during a simulation in time, and cuts the current', () => {
   assert.ok(s.results.get(3).i > 0.05); pass(s, 0.5);
   assert.deepEqual(s.burnt, [3]); near(s.results.get(3).i, 0);
 });
+
+test('an adjustable source is an ideal battery', () => {
+  const supply = { id: 1, type: 'supply', a: 1, b: 0, u: 6 }, s = sim(supply, { id: 2, type: 'resistor', a: 1, b: 0, r: 12 });
+  near(s.reading(2).i, 0.5); near(s.reading(2).v, 6); assert.deepEqual(s.zeros, [1]);
+  assert.deepEqual(sim(supply, { id: 2, type: 'ammeter', a: 1, b: 0 }).shorted(), [1]);
+});

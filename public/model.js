@@ -5,6 +5,7 @@
 
 export const TYPES = {
   battery: { letter: 'E', values: { u: 4.5, r: 0 } },
+  supply: { letter: 'E', values: { u: 5 } }, // direct voltage that is meant to be adjusted
   ac: { letter: 'G', values: { u: 5, freq: 50 } },
   resistor: { letter: 'R', values: { r: 10 } },
   rheostat: { letter: 'R', values: { r: 100, position: 0.5 } },
@@ -23,7 +24,7 @@ export const TYPES = {
 export const LED_COLORS = ['red', 'yellow', 'green', 'blue', 'white'];
 /** Allowed values of the number fields. */
 export const LIMITS = {
-  battery: { u: [0, 1e4], r: [0, 1e6] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
+  battery: { u: [0, 1e4], r: [0, 1e6] }, supply: { u: [0, 1e4] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
   resistor: { r: [0.01, 1e9] }, rheostat: { r: [0.1, 1e9], position: [0, 1] },
   lamp: { u: [0.1, 1e4], i: [1e-3, 1e3] },
   led: { max: [1e-3, 10] },

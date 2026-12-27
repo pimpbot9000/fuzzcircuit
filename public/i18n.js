@@ -10,7 +10,7 @@ const texts = {
     'about.link': 'Tietoja',
     'theme': 'Vaalea tai tumma',
 
-    'type.battery': 'Paristo', 'type.ac': 'Vaihtojännite', 'type.resistor': 'Vastus', 'type.rheostat': 'Säätövastus',
+    'type.battery': 'Paristo', 'type.supply': 'Säädettävä tasajännite', 'type.ac': 'Vaihtojännite', 'type.resistor': 'Vastus', 'type.rheostat': 'Säätövastus',
     'type.lamp': 'Lamppu', 'type.switch': 'Kytkin', 'type.ammeter': 'Virtamittari', 'type.voltmeter': 'Jännitemittari',
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää',
 
@@ -70,7 +70,7 @@ const texts = {
     'about.link': 'About',
     'theme': 'Light or dark',
 
-    'type.battery': 'Battery', 'type.ac': 'AC source', 'type.resistor': 'Resistor', 'type.rheostat': 'Rheostat',
+    'type.battery': 'Battery', 'type.supply': 'Adjustable DC source', 'type.ac': 'AC source', 'type.resistor': 'Resistor', 'type.rheostat': 'Rheostat',
     'type.lamp': 'Lamp', 'type.switch': 'Switch', 'type.ammeter': 'Ammeter', 'type.voltmeter': 'Voltmeter',
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe',
 

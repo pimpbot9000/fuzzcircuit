@@ -29,7 +29,8 @@ const LED_TAU = 0.5;       // s, how fast a LED warms up
 export const thresholdOf = (color) => DIODES[color].nVt * Math.log(0.02 / DIODES[color].is);
 const diodeOf = (e) => e.type === 'led' ? DIODES[e.color] || DIODES.red : DIODES.silicon;
 
-const isStiff = (type) => ['battery', 'ac', 'ammeter', 'switch', 'capacitor'].includes(type);
+const isSource = (type) => ['battery', 'supply', 'ac'].includes(type);
+const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'capacitor'].includes(type);
 const conducts = (e) => !(e.type === 'switch' && !e.closed);
 export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac'].includes(e.type));
 
@@ -104,10 +105,10 @@ export class Simulation {
     const parts = unionFind();
     for (const e of this.elements) { parts.find(e.a); parts.find(e.b); if (conducts(e)) parts.join(e.a, e.b); }
     const grounded = new Map();
-    for (const e of this.elements) if (['battery', 'ac'].includes(e.type) && !grounded.has(parts.find(e.b))) grounded.set(parts.find(e.b), e.b);
+    for (const e of this.elements) if (isSource(e.type) && !grounded.has(parts.find(e.b))) grounded.set(parts.find(e.b), e.b);
     /** The nodes whose potential is known: those connected to a source. Its negative pole is at zero. */
     const powered = new Set(grounded.keys());
-    this.zeros = [...grounded.values()].map((node) => this.elements.find((e) => ['battery', 'ac'].includes(e.type) && e.b === node).id);
+    this.zeros = [...grounded.values()].map((node) => this.elements.find((e) => isSource(e.type) && e.b === node).id);
     this.known = new Set(this.elements.flatMap((e) => [e.a, e.b]).filter((node) => powered.has(parts.find(node))));
     this.unknown = new Map();
     let n = 0;
@@ -148,6 +149,7 @@ export class Simulation {
         const s = this.states.get(e.id);
         switch (e.type) {
           case 'battery': branch(e, Math.max(e.r, TINY_R), e.u); break;
+          case 'supply': branch(e, TINY_R, e.u); break;
           case 'ac': branch(e, TINY_R, e.u * Math.SQRT2 * Math.sin(2 * Math.PI * e.freq * t)); break;
           case 'ammeter': branch(e, TINY_R, 0); break;
           case 'switch': if (e.closed) branch(e, TINY_R, 0); break;
@@ -365,7 +367,7 @@ export class Simulation {
   shorted() {
     const joined = unionFind();
     for (const e of this.elements) if (e.type === 'ammeter' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b);
-    const ideal = this.elements.filter((e) => (e.type === 'battery' && !e.r) || e.type === 'ac');
+    const ideal = this.elements.filter((e) => isSource(e.type) && !e.r);
     return ideal.filter((e) => (e.u && joined.find(e.a) === joined.find(e.b))
       || Math.abs(this.results.get(e.id).i) > 1e4).map((e) => e.id);
   }

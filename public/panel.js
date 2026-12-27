@@ -7,7 +7,8 @@ import { thresholdOf } from './solver.js';
 
 // [value, text, unit, [slider from, to, step]]
 const FIELDS = {
-  battery: [['u', 'field.voltage', 'V', [0, 20, 0.1]], ['r', 'field.internal', 'Ω']],
+  battery: [['u', 'field.voltage', 'V'], ['r', 'field.internal', 'Ω']],
+  supply: [['u', 'field.voltage', 'V', [0, 20, 0.1]]],
   ac: [['u', 'field.effective', 'V', [0, 24, 0.1]], ['freq', 'field.frequency', 'Hz']],
   resistor: [['r', 'field.resistance', 'Ω']],
   rheostat: [['r', 'field.maximum', 'Ω'], ['position', 'field.position', '%', [0, 1, 0.005]]],
@@ -165,7 +166,7 @@ export function createInspector(root, app) {
     update(reading, alternating) {
       if (!cells || !shown) return;
       const r = reading(shown);
-      const delivers = shown.type === 'battery' || shown.type === 'ac'; // a source shows what it gives
+      const delivers = ['battery', 'supply', 'ac'].includes(shown.type); // a source shows what it gives
       if (Math.abs(r.p) < 1e-3 * Math.abs(r.v * r.i)) r.p = 0; // an ideal capacitor uses no power
       cells.u.textContent = measured(r.v, 'V');
       cells.i.textContent = measured(delivers && !alternating ? -r.i || 0 : r.i, 'A');
