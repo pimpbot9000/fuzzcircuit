@@ -98,11 +98,25 @@ function labels(doc, c, p, reading) {
   return text(x, y - ((c.type === 'led' || (c.type === 'switch' && !c.closed)) && c.rot === 0 ? 26 : c.type === 'switch' ? 14 : 22), 'middle', name, style) + (hasReading ? text(x, y + 33, 'middle', escape(reading), readingStyle) : '');
 }
 
+/** Where the mark of zero potential is: its point and its text, in pixels. zero is as the simulation gives it. Null if the drawing has no such place. */
+export function zeroMark(doc, zero) {
+  const c = zero.source && doc.comps.find((o) => o.id === zero.source), at = c ? { x: terminals(c)[1][0], y: terminals(c)[1][1] } : doc.zeros?.[zero.chosen];
+  if (!at) return null;
+  const x = at.x * GRID, y = at.y * GRID;
+  if (c) return c.rot % 2 ? { x, y, textX: x - 9, textY: y + 4, anchor: 'end' } : { x, y, textX: x, textY: y + 18, anchor: 'middle' };
+  const lines = [...doc.wires, ...doc.comps.filter((o) => !isProbe(o)).map((o) => terminals(o).flat())];
+  const goes = (dx, dy) => lines.some(([x1, y1, x2, y2]) => { const px = at.x + dx / 2, py = at.y + dy / 2; return px >= Math.min(x1, x2) && px <= Math.max(x1, x2) && py >= Math.min(y1, y2) && py <= Math.max(y1, y2); });
+  return !goes(0, 1) ? { x, y, textX: x, textY: y + 18, anchor: 'middle' } : { x, y, textX: x - 9, textY: y + (goes(-1, 0) ? 17 : 4), anchor: 'end' };
+}
+export const drawZero = ({ x, y, textX, textY, anchor }, p) => `<circle cx="${x}" cy="${y}" r="3.500" fill="${p.reading}" stroke="none"/><text ${FONT} font-size="12" font-weight="600" fill="${p.reading}" stroke="none" text-anchor="${anchor}" x="${textX}" y="${textY}">0 V</text>`;
+/** The zero of the potential shows when something measures the potential. */
+export const showsZero = (doc) => doc.comps.some((c) => isProbe(c) && (c.potential || c.scopeU));
+
 const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter' || isProbe(c);
 
 /**
  * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow,
- * colors: Map(id of a probe => the color of its curve), zeros: ids of the sources whose negative pole is the zero of the potential }
+ * colors: Map(id of a probe => the color of its curve), zeros: where the potential is zero, as the simulation gives them }
  */
 export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [], colors = new Map() } = {}) {
   const px = (n) => n * GRID;
@@ -132,12 +146,7 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     else if (n === 1 && live) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.paper}" stroke="${p.muted}" stroke-width="1.500"/>`);
   }
   const probes = doc.comps.filter(isProbe);
-  if (probes.some((c) => c.potential || c.scopeU)) for (const id of zeros) { // where the potential is zero
-    const c = doc.comps.find((o) => o.id === id);
-    if (!c) continue;
-    const [x, y] = terminals(c)[1].map(px), upright = c.rot % 2 === 1;
-    out.push(`<circle cx="${x}" cy="${y}" r="3.500" fill="${p.reading}" stroke="none"/><text ${FONT} font-size="12" font-weight="600" fill="${p.reading}" stroke="none" text-anchor="${upright ? 'end' : 'middle'}" x="${upright ? x - 9 : x}" y="${upright ? y + 4 : y + 18}">0 V</text>`);
-  }
+  if (showsZero(doc)) for (const zero of zeros) { const mark = zeroMark(doc, zero); if (mark) out.push(`<g data-zero="">${drawZero(mark, p)}</g>`); }
   for (const c of probes) {
     const way = (c.current || c.scopeI) && probeDirection(doc, c);
     component(c);

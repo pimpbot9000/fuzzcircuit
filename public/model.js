@@ -1,5 +1,6 @@
 // The drawing: components and wires on a grid, and what is connected to what.
-// doc = { comps: [{ id, type, x, y, rot, name, ...values }], wires: [[x1, y1, x2, y2]] }, in grid units.
+// doc = { comps: [{ id, type, x, y, rot, name, ...values }], wires: [[x1, y1, x2, y2]], zeros: [{ x, y }] }, in grid units.
+// zeros: where the user has put the zero of the potential. Without one it is at the negative pole of a source.
 // A component is four units long and lies around (x, y). Its first terminal is on the left when rot is 0
 // and turns clockwise. The first terminal is the positive one, or the anode.
 
@@ -283,9 +284,10 @@ export function probeDirection(doc, probe, at = points(doc)) {
   return probe.flip ? [-dx || 0, -dy || 0] : [dx, dy];
 }
 
-/** After a change the probes still touch the same conductor, although it lies in a new place. ids: the probes that were moved on purpose. */
+/** After a change the probes and the zeros still touch the same conductor, although it lies in a new place. ids: the probes that were moved on purpose. */
 export function keepProbes(before, after, ids = new Set(), moved = new Map()) {
-  const probes = after.comps.filter((c) => isProbe(c) && !ids.has(c.id));
+  const zeros = (before.zeros || []).map((zero) => ({ ...zero }));
+  const probes = [...after.comps.filter((c) => isProbe(c) && !ids.has(c.id)), ...zeros];
   if (!probes.length) return after;
   const old = connections(before), now = connections(after);
   for (const c of probes) {
@@ -304,8 +306,12 @@ export function keepProbes(before, after, ids = new Set(), moved = new Map()) {
     }
     if (best) [c.x, c.y] = best;
   }
+  const left = zeros.filter((zero) => now.nodeAt(zero) !== null);
+  if (left.length) after.zeros = left;
   return after;
 }
+/** The same for the zeros alone, after a change that has not looked after them. */
+export const keepZeros = (before, after) => after.zeros || !before.zeros ? after : keepProbes(before, after, new Set(after.comps.map((c) => c.id)));
 
 /** What is connected: node number of every wire and the elements for the simulation. */
 export function connections(doc) {
@@ -417,5 +423,8 @@ export function validate(value) {
     if (!Array.isArray(w) || w.length !== 4 || !w.every(whole) || (w[0] !== w[2] && w[1] !== w[3])) throw new Error('Bad wire');
     return [...w];
   });
-  return normalize({ comps, wires });
+  const doc = normalize({ comps, wires });
+  const zeros = Array.isArray(value.zeros) ? value.zeros.slice(0, 300).filter((zero) => whole(zero?.x) && whole(zero?.y)).map(({ x, y }) => ({ x, y })) : [];
+  if (zeros.length) doc.zeros = zeros;
+  return doc;
 }

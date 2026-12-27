@@ -77,9 +77,10 @@ export class Simulation {
   /**
    * Takes a new circuit into use. Components with a familiar id keep their charge and current.
    * probes: [{ id, node, current: [[element id, factor]] or null, into: the same for every branch, graph }]. In their results v is the potential.
+   * zeros: the nodes that the user wants at zero potential. The first one in each part of the circuit counts.
    */
-  load(elements, probes = []) {
-    this.probes = probes;
+  load(elements, probes = [], zeros = []) {
+    this.probes = probes; this.wantedZeros = zeros;
     this.elements = elements.map((e) => ({ ...e }));
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
@@ -105,10 +106,12 @@ export class Simulation {
     const parts = unionFind();
     for (const e of this.elements) { parts.find(e.a); parts.find(e.b); if (conducts(e)) parts.join(e.a, e.b); }
     const grounded = new Map();
-    for (const e of this.elements) if (isSource(e.type) && !grounded.has(parts.find(e.b))) grounded.set(parts.find(e.b), e.b);
-    /** The nodes whose potential is known: those connected to a source. Its negative pole is at zero. */
+    const zeros = new Map(); // for every part with a source: { source: its id } if the negative pole is at zero, or { chosen: number in the list of wanted ones }
+    for (const e of this.elements) if (isSource(e.type) && !grounded.has(parts.find(e.b))) { grounded.set(parts.find(e.b), e.b); zeros.set(parts.find(e.b), { source: e.id }); }
+    /** The nodes whose potential is known: those connected to a source. */
     const powered = new Set(grounded.keys());
-    this.zeros = [...grounded.values()].map((node) => this.elements.find((e) => isSource(e.type) && e.b === node).id);
+    this.wantedZeros.forEach((node, chosen) => { const part = parts.find(node); if (zeros.get(part)?.source) { grounded.set(part, node); zeros.set(part, { chosen }); } });
+    this.zeros = [...zeros.values()];
     this.known = new Set(this.elements.flatMap((e) => [e.a, e.b]).filter((node) => powered.has(parts.find(node))));
     this.unknown = new Map();
     let n = 0;

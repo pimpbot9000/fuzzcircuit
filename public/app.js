@@ -1,6 +1,6 @@
 // Ties the drawing, the simulation and the panels together.
 import { t, onLanguageChange, localNumber } from './i18n.js';
-import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps } from './model.js';
+import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros } from './model.js';
 import { Simulation } from './solver.js';
 import { PALETTES, symbol, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
@@ -47,10 +47,24 @@ const app = {
   commit(doc) {
     keep();
     const old = new Set(app.doc.comps.map((c) => c.id));
-    app.doc = doc; live.restart(); changed();
+    app.doc = keepZeros(app.doc, doc); live.restart(); changed();
     const against = doc.comps.filter((c) => isProbe(c) && !old.has(c.id) && sim.results.get(c.id).i < 0);
     for (const c of against) c.flip = !c.flip; // a new probe looks along the current
     if (against.length) changed();
+    inspect();
+  },
+  /** Can the zero of the potential be at this point? Only where a source gives a potential. */
+  zeroFits: ([x, y]) => sim.known.has(connections(app.doc).nodeAt({ x, y })),
+  /** Moves the zero of the potential. zero is one of sim.zeros. */
+  moveZero(zero, [x, y]) {
+    const old = app.doc.zeros || [], now = zero.source ? null : old[zero.chosen];
+    if (now?.x === x && now.y === y) return;
+    keep(); editing = false;
+    app.doc = { ...app.doc, zeros: [{ x, y }, ...old.filter((one) => one !== now)] };
+    changed();
+    // Another one in the same part of the circuit has lost its meaning
+    const { nodeAt } = connections(app.doc), left = app.doc.zeros.filter((one, i) => !sim.known.has(nodeAt(one)) || sim.zeros.some((used) => used.chosen === i));
+    if (left.length < app.doc.zeros.length) { app.doc.zeros = left; changed(); }
     inspect();
   },
   toggle(id) { app.set(id, 'closed', !app.doc.comps.find((c) => c.id === id).closed, true); inspect(); },
@@ -104,7 +118,8 @@ function travel(from, to) {
 function changed() {
   const wasAlternating = sim.period > 0;
   flowOf = wireCurrents(app.doc);
-  sim.load(connections(app.doc).elements, probesOf(app.doc, flowOf));
+  const { elements, nodeAt } = connections(app.doc);
+  sim.load(elements, probesOf(app.doc, flowOf), (app.doc.zeros || []).map(nodeAt));
   shorted = new Set(sim.shorted());
   if (sim.period && !wasAlternating && speed === 1) { // slow enough to see
     setSpeed(0.01);

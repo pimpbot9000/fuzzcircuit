@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newComponent, normalize, transform, connections, wireCurrents, probesOf, probeDirection, validate } from '../public/model.js';
+import { newComponent, normalize, transform, connections, wireCurrents, probesOf, probeDirection, validate, keepZeros } from '../public/model.js';
 import { Simulation } from '../public/solver.js';
 
 const build = (wires, ...comps) => { const d = { comps: [], wires }; for (const [type, x, y, rot, values] of comps) d.comps.push({ ...newComponent(d, type, x, y, rot), ...values }); return normalize(d); };
-const run = (d) => { const sim = new Simulation(); sim.load(connections(d).elements, probesOf(d, wireCurrents(d))); return sim; };
+const run = (d) => { const sim = new Simulation(); const { elements, nodeAt } = connections(d); sim.load(elements, probesOf(d, wireCurrents(d)), (d.zeros || []).map(nodeAt)); return sim; };
 const near = (a, b, e = 1e-4) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 const probe = (x, y, values) => ['probe', x, y, 0, values];
 // 6 V, and 10 ohms at the top and 20 ohms on the right: 0.2 A clockwise
@@ -66,4 +66,33 @@ test('alternating potential has an effective value', () => {
 test('a probe survives a link', () => {
   const d = loop(probe(2, 0, { current: true }));
   assert.deepEqual(validate(JSON.parse(JSON.stringify(d))), d);
+});
+
+test('the zero of the potential can be anywhere in the circuit', () => {
+  const d = { ...loop(probe(2, 0), probe(10, 0), probe(5, 8)), zeros: [{ x: 10, y: 0 }] }; // between the resistors
+  for (const [id, v] of [[4, 2], [5, 0], [6, -4]]) near(read(d, id).v, v);
+  near(read(d, 4).i, 0.2); assert.deepEqual(run(d).zeros, [{ chosen: 0 }]);
+  const away = { ...d, zeros: [{ x: 10, y: 0 }, { x: 2, y: 0 }] }; // the first one counts
+  near(read(away, 5).v, 0);
+});
+test('a zero in a part without a source changes nothing', () => {
+  const d = { ...build([[0, 2, 0, 0], [20, 0, 24, 0]], ['battery', 0, 4, 1, { u: 6 }], ['resistor', 18, 0, 0], probe(0, 0)), zeros: [{ x: 22, y: 0 }] };
+  near(read(d, 3).v, 6); assert.deepEqual(run(d).zeros, [{ source: 1 }]);
+});
+test('the zero follows its conductor, and goes with it', () => {
+  const d = { ...loop(probe(2, 0)), zeros: [{ x: 12, y: 2 }] }; // the upper end of the right resistor
+  const moved = transform(d, new Set([3]), [], (c) => ({ x: c.x + 2, y: c.y }), [2, 0]);
+  assert.deepEqual(moved.zeros, [{ x: 14, y: 2 }]);
+  near(read(moved, 4).v, 2);
+  const bare = normalize({ comps: d.comps, wires: d.wires });
+  assert.deepEqual(keepZeros(d, bare).zeros, d.zeros);
+  const without = (...ids) => keepZeros(d, normalize({ comps: d.comps.filter((c) => !ids.includes(c.id)), wires: [] })).zeros;
+  assert.deepEqual(without(3), [{ x: 8, y: 0 }], 'what is left of the conductor');
+  assert.equal(without(2, 3), undefined);
+});
+test('a saved zero comes back, and a bad one is left out', () => {
+  const d = { ...loop(), zeros: [{ x: 10, y: 0 }] };
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(d))).zeros, d.zeros);
+  assert.equal(validate({ ...d, zeros: [{ x: 'a', y: 0 }, null] }).zeros, undefined);
+  assert.equal('zeros' in validate(loop()), false);
 });

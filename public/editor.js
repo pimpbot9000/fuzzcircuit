@@ -1,9 +1,9 @@
 // Drawing with a mouse, a finger or a pen: placing, moving, wiring, choosing, and moving the view.
-import { newComponent, normalize, transform, overlaps, route, terminals, points, isProbe, keepProbes } from './model.js';
-import { GRID, drawCircuit, glowGradients, PALETTES } from './symbols.js';
+import { newComponent, normalize, transform, overlaps, route, terminals, points, isProbe, keepProbes, keepZeros } from './model.js';
+import { GRID, drawCircuit, drawZero, zeroMark, showsZero, glowGradients, PALETTES } from './symbols.js';
 
 /**
- * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn(), viewed(view, doc), largest() }
+ * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn(), viewed(view, doc), largest(), zeroFits(point), moveZero(zero, point) }
  */
 export function createEditor(svg, app) {
   svg.innerHTML = `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse" x="-10" y="-10"><circle cx="10" cy="10" r="1.200" stroke="none"/><path d="M10 0V20M0 10H20" stroke-width="0.700"/></pattern>${glowGradients}</defs>
@@ -23,7 +23,9 @@ export function createEditor(svg, app) {
   function draw() {
     if (wiring && wiring.doc !== app.doc) stopWire();
     const doc = preview || app.doc;
-    circuit.innerHTML = drawCircuit(doc, palette(), { ...app.drawOptions(), selection: app.selection, wires: preview ? new Set() : app.wires, flow: app.drawOptions().flow && !preview });
+    const options = app.drawOptions();
+    if (action?.kind === 'zero' && action.moved) options.zeros = options.zeros.filter((zero) => !sameZero(zero, action.zero)); // it is under the pointer
+    circuit.innerHTML = drawCircuit(doc, palette(), { ...options, selection: app.selection, wires: preview ? new Set() : app.wires, flow: options.flow && !preview });
     const [point, lines] = svg.querySelector('#grid').children;
     point.setAttribute('fill', app.gridLines() ? 'none' : palette().dots); lines.setAttribute('stroke', app.gridLines() ? palette().dots : 'none');
     app.redrawn(); app.viewed(view, doc);
@@ -67,14 +69,35 @@ export function createEditor(svg, app) {
       return Math.hypot(u - along, v - along) < 0.45;
     });
   }
-  const onHandle = (c, [x, y]) => c && isProbe(c) && Math.hypot(x - c.x, y - c.y) > 0.5;
-  function componentAt([x, y]) {
-    return probeAt([x, y]) || app.doc.comps.findLast((c) => {
-      if (isProbe(c)) return false;
-      const [u, v] = c.rot % 2 ? [y - c.y, x - c.x] : [x - c.x, y - c.y];
-      return Math.abs(u) < 1.9 && Math.abs(v) < 1;
+  const sameZero = (a, b) => a.source === b.source && a.chosen === b.chosen;
+  /** The mark of zero potential under the pointer, by its point or its text. */
+  function zeroAt([x, y], event) {
+    if (!showsZero(app.doc)) return undefined;
+    return app.drawOptions().zeros.find((zero) => {
+      const mark = zeroMark(app.doc, zero);
+      if (!mark) return false;
+      const px = x * GRID, py = y * GRID, middle = mark.textX - (mark.anchor === 'end' ? 12 : 0);
+      return Math.hypot(px - mark.x, py - mark.y) < Math.min(0.7, reach(event)) * GRID || (Math.abs(px - middle) < 15 && Math.abs(py - mark.textY + 4) < 8);
     });
   }
+  /** Where the zero lands if it is let go here: a wire or the end of a component, or null. */
+  function zeroPlace(p, event) {
+    const over = wireAt(p, event), comp = app.doc.comps.find((c) => terminals(c).length && bodyAt(c, p));
+    const point = terminalAt(p, event) || (over >= 0 && snapToWire(app.doc.wires[over], p)) || (comp && nearer(comp, p));
+    return point && app.zeroFits(point) ? point : null;
+  }
+  function drawDraggedZero(p, event) {
+    const place = zeroPlace(p, event), [x, y] = (place || p).map((v) => v * GRID);
+    overlay.innerHTML = `${place ? ring(place) : ''}<g opacity="${place ? 1 : 0.55}">${drawZero({ x, y, textX: x - 11, textY: y + 17, anchor: 'end' }, palette())}</g>`;
+  }
+  const onHandle = (c, [x, y]) => c && isProbe(c) && Math.hypot(x - c.x, y - c.y) > 0.5;
+  function bodyAt(c, [x, y]) {
+    const [u, v] = c.rot % 2 ? [y - c.y, x - c.x] : [x - c.x, y - c.y];
+    return Math.abs(u) < 1.9 && Math.abs(v) < 1;
+  }
+  const componentAt = (p) => probeAt(p) || app.doc.comps.findLast((c) => !isProbe(c) && bodyAt(c, p));
+  /** The end of a component that is nearer to a point. */
+  const nearer = (c, at) => terminals(c).sort((p, q) => Math.hypot(p[0] - at[0], p[1] - at[1]) - Math.hypot(q[0] - at[0], q[1] - at[1]))[0];
   function terminalAt([x, y], event) {
     const r = Math.min(0.9, reach(event));
     let best = null, distance = r;
@@ -97,7 +120,7 @@ export function createEditor(svg, app) {
     if (!armed || !at) { overlay.innerHTML = ''; return null; }
     let [x, y] = snap(at);
     const under = armed.type === 'probe' && componentAt([x, y]);
-    if (under && !isProbe(under)) [x, y] = terminals(under).sort((p, q) => Math.hypot(p[0] - at[0], p[1] - at[1]) - Math.hypot(q[0] - at[0], q[1] - at[1]))[0]; // the tip touches the nearer end
+    if (under && !isProbe(under)) [x, y] = nearer(under, at); // the tip touches the nearer end
     let rot = armed.rot;
     if (!turned && armed.type !== 'probe') { // lie along the wire that is under the new component
       const under = app.doc.wires.find(([x1, y1, x2, y2]) => x1 === x2 ? x1 === x && Math.min(y1, y2) < y && Math.max(y1, y2) > y : y1 === y && Math.min(x1, x2) < x && Math.max(x1, x2) > x);
@@ -142,7 +165,7 @@ export function createEditor(svg, app) {
     }
     action.at = p;
     if (comps.size + wires.size === before) return;
-    preview = normalize({ comps: app.doc.comps.filter((c) => !comps.has(c.id)), wires: app.doc.wires.filter((_, i) => !wires.has(i)) });
+    preview = keepZeros(app.doc, normalize({ comps: app.doc.comps.filter((c) => !comps.has(c.id)), wires: app.doc.wires.filter((_, i) => !wires.has(i)) }));
     draw();
   }
 
@@ -196,6 +219,8 @@ export function createEditor(svg, app) {
     if (tool === 'erase') { action = { kind: 'erase', at: p, comps: new Set(), wires: new Set() }; erase(p, event); return; }
     const comp = componentAt(p), wire = wireAt(p, event);
     const terminal = !onHandle(comp, p) && terminalAt(p, event);
+    const zero = !onHandle(comp, p) && zeroAt(p, event);
+    if (zero) { action = { kind: 'zero', zero, from: p, terminal }; return; } // dragging moves the zero, and a click does what it does elsewhere
     if (terminal) { action = { kind: 'end', from: p, comp }; return; } // a click starts a wire, dragging moves the component
     if (comp) {
       const more = event.shiftKey || event.ctrlKey || event.metaKey;
@@ -231,12 +256,16 @@ export function createEditor(svg, app) {
       const over = componentAt(p), terminal = !onHandle(over, p) && terminalAt(p, event), comp = !terminal && over;
       if (tool === 'erase' || tool === 'pan') return;
       if (tool === 'wire') cursor('wire');
-      else cursor(terminal ? 'wire' : comp ? (comp.type === 'switch' ? 'hit' : 'move') : wireAt(p, event) >= 0 ? 'hit' : '');
+      else cursor(!onHandle(over, p) && zeroAt(p, event) ? 'move' : terminal ? 'wire' : comp ? (comp.type === 'switch' ? 'hit' : 'move') : wireAt(p, event) >= 0 ? 'hit' : '');
       overlay.innerHTML = terminal ? ring(terminal) : '';
       return;
     }
     if (action.kind === 'pan') { view.x += at[0] - action.at[0]; view.y += at[1] - action.at[1]; action.moved ||= Math.hypot(at[0] - action.at[0], at[1] - action.at[1]) > 2; action.at = at; show(); }
     if (action.kind === 'place') ghost(p);
+    if (action.kind === 'zero' && (action.moved || Math.hypot(p[0] - action.from[0], p[1] - action.from[1]) > 0.3)) {
+      if (!action.moved) { action.moved = true; cursor('drag'); draw(); }
+      drawDraggedZero(p, event);
+    }
     if (action.kind === 'end' && action.comp && Math.hypot(p[0] - action.from[0], p[1] - action.from[1]) > 0.4) {
       if (!app.selection.has(action.comp.id)) app.select([action.comp.id], []);
       action = { kind: 'move', from: action.from, base: app.doc, comp: action.comp, dx: 0, dy: 0 };
@@ -274,6 +303,8 @@ export function createEditor(svg, app) {
     const p = toWorld(local(event));
     stop();
     if (done.kind === 'place') place(p);
+    if (done.kind === 'zero' && done.moved) { const place = zeroPlace(p, event); if (place) app.moveZero(done.zero, place); draw(); } // outside the circuit it goes back
+    if (done.kind === 'zero' && !done.moved && done.terminal) clickWire(wirePoint(p, event));
     if (done.kind === 'move') {
       if (result) { app.wires = new Set(); app.commit(result); }
       else if (done.remove) app.select([...app.selection].filter((id) => id !== done.comp.id), app.wires);
@@ -299,7 +330,7 @@ export function createEditor(svg, app) {
 
   return {
     draw, show, fit, fitted, sees, arm,
-    get busy() { return Boolean(action && action.kind !== 'pan' && action.kind !== 'box'); },
+    get busy() { return Boolean(action && !['pan', 'box', 'zero'].includes(action.kind)); },
     get wiring() { return Boolean(wiring); },
     endWire,
     /** Takes back the last point of the wire. */

@@ -8,7 +8,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
   tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia.
   Risteävät johtimet ovat yhteydessä vain, jos risteyksessä on piste.
 - **Pyyhekumi** poistaa komponentin tai johtimen klikkaamalla tai useita vetämällä niiden yli.
-- **Mittapää** mittaa johtimen pisteen potentiaalin ja virran vaikuttamatta piiriin. Potentiaali on 0 V jännitelähteen miinusnavassa. Kuvaaja aukeaa alas ja toimii myös paristopiireissä.
+- **Mittapää** mittaa johtimen pisteen potentiaalin ja virran vaikuttamatta piiriin. Potentiaali on 0 V jännitelähteen miinusnavassa, ja 0 V -merkin voi raahata muualle piiriin. Kuvaaja aukeaa alas ja toimii myös paristopiireissä.
 - **Näkymä-napit** oikean paneelin yläreunassa: lukemat, nimet, arvot ja virta. Nimet ja arvot vaihtuvat kaikille komponenteille ja koskevat myös uusia.
   Yksittäisen komponentin nimen ja arvon voi valita komponentti-ikkunasta.
 - **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
