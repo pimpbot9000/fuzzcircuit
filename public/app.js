@@ -5,6 +5,7 @@ import { Simulation } from './solver.js';
 import { PALETTES, LED, symbol, drawCircuit, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
 import { createInspector } from './panel.js';
+import { createQuick } from './quick.js';
 import { Scope, WINDOWS, COLORS } from './scope.js';
 import { measured } from './format.js';
 import { EXAMPLES, example } from './examples.js';
@@ -62,6 +63,7 @@ const app = {
   },
   act(name) { ACTIONS[name](); },
   wiring(on) { clearTimeout(sayTimer); $('status').textContent = on ? t('say.wire') : ''; },
+  viewed(view, doc) { quick.show(app.selection.size === 1 && !app.wires.size ? doc.comps.find((c) => app.selection.has(c.id)) : undefined, view); },
   redrawn() { findLiveParts(); live(true); },
   toolChanged(tool, type) {
     for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
@@ -235,7 +237,7 @@ function burn(ids) {
     if (!c) continue;
     c.burnt = true;
     const puff = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    puff.setAttribute('transform', `translate(${c.x * 20} ${c.y * 20})`); puff.style.pointerEvents = 'none';
+    puff.classList.add('puff'); puff.setAttribute('transform', `translate(${c.x * 20} ${c.y * 20})`); puff.style.pointerEvents = 'none';
     puff.innerHTML = `<circle class="flash" r="0"/>${[-6, 4, -1].map((x, n) => `<circle class="smoke" cx="${x}" r="0" style="animation-delay:${0.1 + n * 0.25}s"/>`).join('')}`;
     $('world').append(puff);
     setTimeout(() => puff.remove(), 2600);
@@ -323,6 +325,7 @@ function setWindow(value) { scope.window = WINDOWS.includes(value) ? value : 5; 
 function open(doc, settings = {}) {
   app.doc = doc; app.selection = new Set(); app.wires = new Set(); editing = false;
   sim.load([]); sim.t = 0; sim.carry = 0;
+  document.querySelectorAll('.puff').forEach((puff) => puff.remove()); $('status').textContent = '';
   scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; restartFlow();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
@@ -398,6 +401,7 @@ async function openLink() {
 
 // ---- Controls ----
 const inspector = createInspector($('inspector'), app);
+const quick = createQuick($('board'), { set: (...change) => app.set(...change), inspect: () => inspect() });
 const editor = createEditor($('drawing'), app);
 
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
@@ -512,7 +516,7 @@ addEventListener('keydown', (event) => {
   else if (k === 'e') editor.setTool('erase');
   else if (k === 'v') editor.setTool('select');
   else if (k === 'h') toggleHand();
-  else if (k === ' ' && !target.matches?.('button, a, input, summary')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
+  else if (k === ' ' && !target.matches?.('button, a, input:not([type=range]), summary')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
   else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
     const [dx, dy] = arrows, next = transform(app.doc, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), arrows);
     if (next) { app.wires = new Set(); app.commit(next); }
@@ -537,6 +541,6 @@ let saved;
 try { const value = JSON.parse(recall(STORE)); if (value) saved = { ...value, doc: validate(value.doc) }; } catch { /* Start with the example. */ }
 if (!await openLink()) { const { doc, ...settings } = saved?.doc.comps.length ? saved : example('lamp'); open(doc, settings); }
 let svgSeen = false;
-new ResizeObserver(() => { if (!svgSeen) { svgSeen = true; editor.fit(); } }).observe($('drawing'));
+new ResizeObserver(() => { if (!svgSeen) { svgSeen = true; editor.fit(); } else editor.show(); }).observe($('drawing'));
 
 requestAnimationFrame(frame);

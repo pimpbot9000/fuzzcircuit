@@ -20,6 +20,9 @@ const FIELDS = {
   inductor: [['l', 'field.inductance', 'H'], ['r', 'field.resistance', 'Ω']],
 };
 
+/** What a component has to adjust with a slider: { type: { name, label, unit, slider } } */
+export const SLIDERS = Object.fromEntries(Object.entries(FIELDS).flatMap(([type, list]) => list.filter((spec) => Array.isArray(spec[3])).map(([name, label, unit, slider]) => [type, { name, label, unit, slider }])));
+
 // Values that are seldom changed: folded, last in the panel.
 const RATINGS = { led: [['max', 'field.maxCurrent', 'A'], ['burns', 'field.burns', 'check']], lamp: [['u', 'field.ratedVoltage', 'V'], ['i', 'field.ratedCurrent', 'A']] };
 

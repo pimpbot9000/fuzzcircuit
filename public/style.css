@@ -88,6 +88,10 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #drawing:is([data-cursor=move], [data-cursor=pan]) { cursor: grab; }
 #drawing[data-cursor=hit] { cursor: pointer; }
 #drawing[data-cursor=drag] { cursor: grabbing; }
+/* The slider under the chosen component */
+#quick { position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; width: 176px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+#quick input { flex: 1; touch-action: none; }
+#quick output { flex: none; min-width: 50px; font-size: 13px; font-weight: 650; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; top: 8px; }
 .bar.left { left: 8px; } .bar.right { right: 8px; } .bar.bottom { top: auto; bottom: 8px; }
 .bar button { padding-inline: 9px; font-size: 13px; }

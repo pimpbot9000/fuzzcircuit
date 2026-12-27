@@ -3,7 +3,7 @@ import { newComponent, normalize, transform, overlaps, route, terminals, points,
 import { GRID, drawCircuit, glowGradients, PALETTES } from './symbols.js';
 
 /**
- * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn() }
+ * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn(), viewed(view, doc) }
  */
 export function createEditor(svg, app) {
   svg.innerHTML = `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse" x="-10" y="-10"><circle cx="10" cy="10" r="1.200" stroke="none"/><path d="M10 0V20M0 10H20" stroke-width="0.700"/></pattern>${glowGradients}</defs>
@@ -15,7 +15,7 @@ export function createEditor(svg, app) {
   let wiring = null; // a wire that is being drawn: { doc, points: [[x, y]], paths: [wires between the points] }
 
   const palette = () => PALETTES[app.tone()];
-  const show = () => world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+  const show = () => { world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`); app.viewed(view, preview || app.doc); };
   const local = (event) => { const box = svg.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   const toWorld = ([x, y]) => [(x - view.x) / view.k / GRID, (y - view.y) / view.k / GRID]; // in grid units
   const snap = ([x, y]) => [Math.round(x), Math.round(y)];
@@ -26,7 +26,7 @@ export function createEditor(svg, app) {
     circuit.innerHTML = drawCircuit(doc, palette(), { ...app.drawOptions(), selection: app.selection, wires: preview ? new Set() : app.wires, flow: app.drawOptions().flow && !preview });
     const [point, lines] = svg.querySelector('#grid').children;
     point.setAttribute('fill', app.gridLines() ? 'none' : palette().dots); lines.setAttribute('stroke', app.gridLines() ? palette().dots : 'none');
-    app.redrawn();
+    app.redrawn(); app.viewed(view, doc);
   }
 
   function zoom(factor, [x, y]) {
@@ -298,7 +298,7 @@ export function createEditor(svg, app) {
   }, { passive: false });
 
   return {
-    draw, fit, fitted, sees, arm,
+    draw, show, fit, fitted, sees, arm,
     get busy() { return Boolean(action && action.kind !== 'pan' && action.kind !== 'box'); },
     get wiring() { return Boolean(wiring); },
     endWire,
