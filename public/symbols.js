@@ -36,9 +36,10 @@ export function symbol(c, p, turn = 0) {
   }
 }
 
-/** The lines of a symbol without their own colors and widths, for the halo that follows its shape. */
+/** The lines of a symbol without their own colors and widths, for the halo that follows the shape of its body. */
 const outline = (c, p) => symbol(c, p).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h8M[^>]*>/g, '') // no letters or plus signs
-  .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|class)="[^"]*"/g, '').replace('M-40 0', 'M-37 0').replace(/H40/, 'H37');
+  .replace(/M-40 0H-\d+M\d+ 0H40/, '').replace(/M-40 0H(-\d+)/, 'M$1 0').replace('H40', '') // no legs
+  .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|class)="[^"]*"/g, '');
 
 /** The value that is written next to a component. */
 function valueText(c) {
