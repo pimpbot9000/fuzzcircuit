@@ -9,7 +9,7 @@ import { thresholdOf } from './solver.js';
 const FIELDS = {
   battery: [['u', 'field.voltage', 'V'], ['r', 'field.internal', 'Ω']],
   supply: [['u', 'field.voltage', 'V', [0, 20, 0.1]]],
-  ac: [['u', 'field.effective', 'V', [0, 24, 0.1]], ['freq', 'field.frequency', 'Hz']],
+  ac: [['u', 'field.effective', 'V'], ['freq', 'field.frequency', 'Hz']],
   resistor: [['r', 'field.resistance', 'Ω']],
   rheostat: [['r', 'field.maximum', 'Ω'], ['position', 'field.position', '%', [0, 1, 0.005]]],
   lamp: [['heats', 'field.heats', 'check']],
