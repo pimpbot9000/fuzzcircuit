@@ -28,6 +28,7 @@ const chosenShow = { ...show }; // the user's own choices. An example can show l
 function setView(view) { for (const name in show) show[name] = typeof view?.[name] === 'boolean' ? view[name] : chosenShow[name]; }
 const LABELS = { names: 'showName', values: 'showValue' };
 let gridLines = recall(GRID_STYLE) === 'lines';
+let demo = false; // only the drawing and the oscilloscope show
 let scopeOpen = false; // shut, only its heading shows, but the curves go on
 let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
@@ -66,6 +67,7 @@ const app = {
   act(name) { ACTIONS[name](); },
   wiring(on) { clearTimeout(sayTimer); $('status').textContent = on ? t('say.wire') : ''; },
   viewed(view, doc) { quick.show(app.selection.size === 1 && !app.wires.size ? doc.comps.find((c) => app.selection.has(c.id)) : undefined, view); },
+  largest: () => demo ? 3 : 1.6, // how much a small circuit is enlarged to fill the view
   redrawn() { findLiveParts(); live(true); },
   toolChanged(tool, type) {
     for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
@@ -438,6 +440,18 @@ for (const button of document.querySelectorAll('[data-show]')) button.onclick = 
   } else { showParts(); editor.draw(); }
 };
 
+function setDemo(on) {
+  demo = on;
+  document.documentElement.toggleAttribute('data-demo', on);
+  editor.setTool('select'); app.select([], []);
+  showDemo(); editor.fit();
+}
+function showDemo() {
+  $('demo').ariaPressed = String(demo);
+  $('demo').ariaLabel = $('demo').title = t(demo ? 'demo.end' : 'demo.start');
+}
+$('demo').onclick = () => setDemo(!demo);
+
 $('undo').onclick = () => travel(past, future);
 $('redo').onclick = () => travel(future, past);
 $('fit').onclick = () => editor.fit();
@@ -521,7 +535,7 @@ addEventListener('keydown', (event) => {
   else if (command && k === 'a') run(() => app.select(app.doc.comps.map((c) => c.id), app.doc.wires.keys()));
   else if (command || event.altKey) return;
   else if (k === 'delete' || k === 'backspace') run(ACTIONS.remove);
-  else if (k === 'escape') editor.cancel();
+  else if (k === 'escape') { if (demo && !editor.wiring && !editor.armed && !app.selection.size && !app.wires.size) setDemo(false); else editor.cancel(); }
   else if (k === 'r') ACTIONS.rotate();
   else if (k === 'f') ACTIONS.flip();
   else if (k === 'w') editor.setTool('wire');
@@ -546,13 +560,13 @@ function fillLists() {
   $('speed').value = String(speed); $('window').value = String(scope.window);
   for (const span of document.querySelectorAll('#components [data-i18n]')) span.textContent = t(span.dataset.i18n);
 }
-onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
+onLanguageChange(() => { fillLists(); showDemo(); showParts(); inspect(); editor.draw(); });
 
-paint(); fillLists(); editor.setTool('select');
+paint(); fillLists(); showDemo(); editor.setTool('select');
 let saved;
 try { const value = JSON.parse(recall(STORE)); if (value) saved = { ...value, doc: validate(value.doc) }; } catch { /* Start with the example. */ }
 if (!await openLink()) { const { doc, ...settings } = saved?.doc.comps.length ? saved : example('lamp'); open(doc, settings); }
 let svgSeen = false;
-new ResizeObserver(() => { if (!svgSeen) { svgSeen = true; editor.fit(); } else editor.show(); }).observe($('drawing'));
+new ResizeObserver(() => { if (!svgSeen) { svgSeen = true; editor.fit(); } else if (demo && editor.fitted()) editor.fit(); else editor.show(); }).observe($('drawing'));
 
 requestAnimationFrame(frame);

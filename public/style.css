@@ -99,6 +99,12 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #grid-style[data-lines] .points { display: inline; }
 #warning { position: absolute; z-index: 1; top: 54px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; transform: translateX(-50%); border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
+/* Demo: only the drawing and the oscilloscope. The same button ends it. */
+#demo .off, [data-demo] #demo :is(.on, span), [data-demo] :is(header, #palette, aside), [data-demo] .bar > :not(#demo, #status) { display: none; }
+[data-demo] #demo .off { display: inline; }
+[data-demo] main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+[data-demo] #demo { background: none; color: var(--muted); }
+
 /* Lies in the gap, and is easier to hit than it looks. */
 #sizer { position: relative; z-index: 2; flex: none; height: 10px; margin-block: -10px; touch-action: none; cursor: ns-resize; }
 #sizer::before { content: ""; position: absolute; inset: -5px 0; }
@@ -161,6 +167,7 @@ aside > section { padding: 12px; }
 
 /* The buttons over the drawing take less room when it is narrow. */
 #clear svg { display: none; }
+@container (max-width: 650px) { #demo span { display: none; } }
 @container (max-width: 575px) { .bar .main span { display: none; } }
 @container (max-width: 490px) {
   #clear span { display: none; }

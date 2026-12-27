@@ -3,7 +3,7 @@ import { newComponent, normalize, transform, overlaps, route, terminals, points,
 import { GRID, drawCircuit, glowGradients, PALETTES } from './symbols.js';
 
 /**
- * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn(), viewed(view, doc) }
+ * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn(), viewed(view, doc), largest() }
  */
 export function createEditor(svg, app) {
   svg.innerHTML = `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse" x="-10" y="-10"><circle cx="10" cy="10" r="1.200" stroke="none"/><path d="M10 0V20M0 10H20" stroke-width="0.700"/></pattern>${glowGradients}</defs>
@@ -44,7 +44,7 @@ export function createEditor(svg, app) {
     if (!b) { view.k = 1; view.x = Math.round(w / 2 / GRID) * GRID; view.y = Math.round(h / 2 / GRID) * GRID; show(); return; }
     // Room for the buttons at the top and bottom
     const width = b.width + 40, height = b.height + 10;
-    view.k = Math.min(1.6, Math.max(0.3, Math.min(w / width, (h - 100) / height)));
+    view.k = Math.min(app.largest(), Math.max(0.3, Math.min(w / width, (h - 100) / height)));
     view.x = w / 2 - (b.x + b.width / 2) * view.k; view.y = h / 2 - (b.y + b.height / 2) * view.k;
     lastFit = { ...view };
     show();
