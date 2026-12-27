@@ -108,6 +108,12 @@ export function createEditor(svg, app) {
     }
     return best;
   }
+  /** The corner of a wire under the pointer. */
+  function cornerAt([x, y], event) {
+    const r = Math.min(0.6, reach(event));
+    const corner = [...points(app.doc).values()].find((p) => !p.comps.length && p.wires.length === 2 && Math.hypot(p.x - x, p.y - y) < r);
+    return corner && [corner.x, corner.y];
+  }
   function wireAt([x, y], event) {
     const r = reach(event);
     return app.doc.wires.findIndex(([x1, y1, x2, y2]) => {
@@ -221,7 +227,12 @@ export function createEditor(svg, app) {
     const terminal = !onHandle(comp, p) && terminalAt(p, event);
     const zero = !onHandle(comp, p) && zeroAt(p, event);
     if (zero) { action = { kind: 'zero', zero, from: p, terminal }; return; } // dragging moves the zero, and a click does what it does elsewhere
-    if (terminal) { action = { kind: 'end', from: p, comp }; return; } // a click starts a wire, dragging moves the component
+    if (terminal) { // a click starts a wire, and dragging moves the component, or the point where only wires meet or end
+      const there = [...points(app.doc).values()].find((q) => q.x === terminal[0] && q.y === terminal[1]).comps;
+      const probe = comp && isProbe(comp);
+      action = { kind: 'end', from: p, comp: there.length ? comp || app.doc.comps.find((c) => c.id === there[0].id) : probe ? comp : null, joint: !there.length && !probe && terminal };
+      return;
+    }
     if (comp) {
       const more = event.shiftKey || event.ctrlKey || event.metaKey;
       const already = app.selection.has(comp.id);
@@ -229,7 +240,7 @@ export function createEditor(svg, app) {
       action = { kind: 'move', from: p, base: app.doc, comp, remove: more && already, dx: 0, dy: 0 };
       return;
     }
-    if (wire >= 0) { action = { kind: 'choose', wire }; return; }
+    if (wire >= 0) { action = { kind: 'choose', wire, from: p, joint: cornerAt(p, event) }; return; }
     if (event.pointerType === 'touch') action = { kind: 'pan', at, empty: true };
     else action = { kind: 'box', from: p, keep: event.shiftKey ? [app.selection, app.wires] : null };
   });
@@ -265,6 +276,18 @@ export function createEditor(svg, app) {
     if (action.kind === 'zero' && (action.moved || Math.hypot(p[0] - action.from[0], p[1] - action.from[1]) > 0.3)) {
       if (!action.moved) { action.moved = true; cursor('drag'); draw(); }
       drawDraggedZero(p, event);
+    }
+    if (action.joint && action.kind !== 'joint' && Math.hypot(p[0] - action.from[0], p[1] - action.from[1]) > 0.4) {
+      if (app.selection.size || app.wires.size) app.select([], []);
+      action = { kind: 'joint', joint: action.joint, base: app.doc, to: action.joint };
+    }
+    if (action.kind === 'joint') {
+      const to = snap(p), { joint } = action;
+      if (!same(to, action.to)) {
+        const next = same(to, joint) ? app.doc : transform(action.base, new Set(), [], null, [to[0] - joint[0], to[1] - joint[1]], [joint]);
+        if (next) { action.to = to; preview = next === app.doc ? null : next; draw(); }
+      }
+      cursor('drag'); overlay.innerHTML = ring(action.to);
     }
     if (action.kind === 'end' && action.comp && Math.hypot(p[0] - action.from[0], p[1] - action.from[1]) > 0.4) {
       if (!app.selection.has(action.comp.id)) app.select([action.comp.id], []);
@@ -311,6 +334,7 @@ export function createEditor(svg, app) {
       else if (!done.dx && !done.dy) { if (!event.shiftKey) app.select([done.comp.id], []); if (done.comp.type === 'switch') app.toggle(done.comp.id); }
       else draw();
     }
+    if (done.kind === 'joint') { if (result) app.commit(result); else draw(); }
     if (done.kind === 'wire' || (done.kind === 'end' && Math.hypot(p[0] - done.from[0], p[1] - done.from[1]) < 0.4)) clickWire(wirePoint(p, event));
     if (done.kind === 'erase' && result) {
       app.selection = new Set([...app.selection].filter((id) => !done.comps.has(id))); app.wires = new Set();

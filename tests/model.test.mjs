@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newComponent, normalize, transform, connections, wireCurrents, route, validate, overlaps, terminals } from '../public/model.js';
+import { newComponent, normalize, transform, connections, wireCurrents, route, validate, overlaps, terminals, points } from '../public/model.js';
+import { EXAMPLES, example } from '../public/examples.js';
 
 const doc = (wires, ...comps) => { const d = { comps: [], wires }; for (const [type, x, y, rot] of comps) d.comps.push(newComponent(d, type, x, y, rot)); return normalize(d); };
 const node = (d, id) => { const e = connections(d).elements.find((c) => c.id === id); return [e.a, e.b]; };
@@ -58,4 +59,31 @@ test('bad circuits are refused and bad values repaired', () => {
   for (const bad of [null, {}, { comps: [{ type: 'constructor', id: 1, x: 0, y: 0, rot: 0 }], wires: [] }, { comps: [], wires: [[0, 0, 1, 1]] }]) assert.throws(() => validate(bad));
   assert.equal(validate({ comps: [{ id: 1, type: 'resistor', x: 0, y: 0, rot: 0, r: -5 }], wires: [] }).comps[0].r, 0.01);
   assert.ok(overlaps(loop(), { id: 9, x: 5, y: 1, rot: 1 }));
+});
+test('a joint, an end or a corner of a wire moves, and nothing comes loose', () => {
+  let count = 0;
+  for (const name of EXAMPLES) {
+    const start = example(name).doc, at = points(start);
+    for (const { x, y, comps } of at.values()) {
+      if (comps.length) continue;
+      for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) {
+        if (!dx && !dy) continue;
+        const d = transform(start, new Set(), [], null, [dx, dy], [[x, y]]);
+        if (!d) continue;
+        count++;
+        const was = connections(start), is = connections(d), to = { x: x + dx, y: y + dy };
+        const pairs = was.elements.flatMap((e, i) => [[e.a, is.elements[i].a], [e.b, is.elements[i].b]]);
+        const goes = new Map();
+        for (const [a, b] of pairs) { if (!goes.has(a)) goes.set(a, b); assert.equal(goes.get(a), b, `${name} ${x},${y} by ${dx},${dy}: something came loose`); }
+        // Nets may only join if the point was put on another conductor
+        if (was.nodeAt(to) === null) assert.equal(new Set(goes.values()).size, goes.size, `${name} ${x},${y} by ${dx},${dy}: joined`);
+      }
+    }
+  }
+  assert.ok(count > 500, String(count));
+});
+test('a joint does not go inside a component', () => {
+  const d = doc([[0, 0, 10, 0], [5, 0, 5, 5]], ['resistor', 20, 3, 0]);
+  assert.equal(transform(d, new Set(), [], null, [15, 3], [[5, 0]]), null);
+  assert.deepEqual(transform(d, new Set(), [], null, [0, 2], [[5, 5]]).wires.at(-1), [5, 0, 5, 7]);
 });

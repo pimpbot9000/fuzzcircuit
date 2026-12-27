@@ -131,8 +131,8 @@ function steps([x1, y1, x2, y2]) {
   return Array.from({ length: n + 1 }, (_, i) => n ? [x1 + (x2 - x1) / n * i, y1 + (y2 - y1) / n * i] : [x1, y1]);
 }
 
-/** A tidy path of wires from one point to another, around components and without touching other wires. */
-export function route(doc, [sx, sy], [ex, ey]) {
+/** A tidy path of wires from one point to another, around components and without touching other wires. crossing: how much to avoid crossing one. */
+export function route(doc, [sx, sy], [ex, ey], crossing = 2) {
   if (sx === ex && sy === ey) return [];
   const { blocked, near, nodes, across, outward, laid, box } = obstacles(doc);
   const x0 = Math.min(box[0], sx, ex) - 4, y0 = Math.min(box[1], sy, ey) - 4, x1 = Math.max(box[2], sx, ex) + 4, y1 = Math.max(box[3], sy, ey) + 4;
@@ -180,7 +180,7 @@ export function route(doc, [sx, sy], [ex, ey]) {
       if (here === startKey && outward.has(here) && outward.get(here) !== dir) g += 1.5;
       if (there === endKey && outward.has(there) && outward.get(there) !== (dir + 2) % 4) g += 1.5;
       if (near.has(there) && there !== endKey) g += 0.6;
-      if (across.has(there) && there !== endKey) g += 2;
+      if (across.has(there) && there !== endKey) g += crossing;
       const id = `${there},${dir}`;
       if (best.get(id) <= g) continue;
       best.set(id, g);
@@ -220,9 +220,10 @@ function isClear(doc, path) {
 
 /**
  * Moves or turns components, and the wires follow. change(component) returns the new { x, y, rot }.
- * wires: numbers of selected wires, which move by [dx, dy]. Returns null if components would overlap.
+ * wires: numbers of selected wires, which move by [dx, dy], and so do joints, the points [x, y] where wires meet or end.
+ * Returns null if components would overlap or a joint does not fit.
  */
-export function transform(doc, ids, wires, change, [dx, dy] = [0, 0]) {
+export function transform(doc, ids, wires, change, [dx, dy] = [0, 0], joints = []) {
   const next = clone(doc), at = points(doc), moved = new Map();
   for (const c of next.comps) {
     if (!ids.has(c.id)) continue;
@@ -235,6 +236,11 @@ export function transform(doc, ids, wires, change, [dx, dy] = [0, 0]) {
   }
   if (next.comps.some((c) => ids.has(c.id) && overlaps(next, c))) return null;
   for (const i of wires) for (const [x, y] of ends(doc.wires[i])) if (!at.get(key(x, y)).comps.length) moved.set(key(x, y), [x + dx, y + dy]);
+  for (const [x, y] of joints) {
+    const to = [x + dx, y + dy];
+    if (next.comps.some((c) => inside(c).some((p) => key(...p) === key(...to)))) return null;
+    moved.set(key(x, y), to);
+  }
   const place = ([x, y]) => moved.get(key(x, y)) || [x, y];
   const used = new Set(), jobs = [];
   for (const k of moved.keys()) {
@@ -262,11 +268,47 @@ export function transform(doc, ids, wires, change, [dx, dy] = [0, 0]) {
   }
   next.wires = next.wires.filter(Boolean);
   const length = ([[ax, ay], [bx, by]]) => Math.abs(ax - bx) + Math.abs(ay - by);
-  for (const [a, b, path] of jobs.sort((p, q) => length(p) - length(q))) {
-    const half = path && stretch(path, a), whole = half && stretch(half.reverse(), b);
-    next.wires.push(...(whole && isClear(next, whole) ? whole.slice(1).map((p, i) => [...whole[i], ...p]) : route(next, a, b)));
+  /** The wires that connect everything again, made in this order. */
+  const lay = (list, keepShape, crossing) => {
+    const trial = { comps: next.comps, wires: [...next.wires] };
+    for (const [a, b, path] of list) {
+      const half = keepShape && path && stretch(path, a), whole = half && stretch(half.reverse(), b);
+      trial.wires.push(...(whole && isClear(trial, whole) ? whole.slice(1).map((p, i) => [...whole[i], ...p]) : route(trial, a, b, crossing)));
+    }
+    return trial.wires;
+  };
+  jobs.sort((p, q) => length(p) - length(q));
+  // Around a joint the wires get easily in each other's way, so there the tidiest of many ways is chosen
+  next.wires = !joints.length ? lay(jobs, true) : orders(jobs).flatMap((list) => [lay(list, true, 12), lay(list, false, 12)])
+    .map((wires) => [untidiness(wires), wires]).reduce((best, one) => one[0] < best[0] ? one : best)[1];
+  const result = normalize(next);
+  if (joints.length && comesLoose(doc, result)) return null;
+  return keepProbes(doc, result, ids, moved);
+}
+
+/** All the orders of up to three things, and a few of the orders of more. */
+const orders = (list) => list.length === 3 ? [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((order) => order.map((i) => list[i]))
+  : list.map((_, i) => [...list.slice(i), ...list.slice(0, i)]).flatMap((one) => list.length > 3 ? [one, [...one].reverse()] : [one]);
+
+/** Crossings are worst, then corners, then length. */
+function untidiness(wires) {
+  const seen = new Set();
+  let sum = 0;
+  for (const w of wires) {
+    const list = steps(w);
+    sum += list.length - 1 + 3; // every new piece is a corner
+    for (const p of list.slice(1, -1)) { if (seen.has(key(...p))) sum += 20; seen.add(key(...p)); }
   }
-  return keepProbes(doc, normalize(next), ids, moved);
+  return sum;
+}
+
+/** Is something apart that was connected? At most four wires can meet in a point, so a joint does not fit everywhere. */
+function comesLoose(before, after) {
+  const now = connections(after).elements, node = new Map();
+  return connections(before).elements.some((e, i) => ['a', 'b'].some((end) => {
+    if (!node.has(e[end])) node.set(e[end], now[i][end]);
+    return node.get(e[end]) !== now[i][end];
+  }));
 }
 
 /** What the tip of a probe touches: { point, wire }, or null in empty space. */

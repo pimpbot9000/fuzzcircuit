@@ -5,7 +5,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 - **Komponentit:** paristo, jännitelähde (säädettävä), vaihtojännite, vastus, säätövastus, lamppu, kytkin, virta- ja jännitemittari, diodi, LED, kondensaattori ja käämi.
 - **Piirtäminen:** vedä komponentti paletista tai klikkaa sitä ja sitten piirtoaluetta. Johdin alkaa klikkaamalla komponentin päätä
   (tai Johdin-työkalulla mitä tahansa kohtaa) ja kulkee klikattujen pisteiden kautta. Se on valmis, kun se osuu komponenttiin tai johtimeen,
-  tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia.
+  tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia. Myös johtimien liitoskohtia, päitä ja kulmia voi raahata.
   Risteävät johtimet ovat yhteydessä vain, jos risteyksessä on piste.
 - **Pyyhekumi** poistaa komponentin tai johtimen klikkaamalla tai useita vetämällä niiden yli.
 - **Mittapää** mittaa johtimen pisteen potentiaalin ja virran vaikuttamatta piiriin. Potentiaali on 0 V jännitelähteen miinusnavassa, ja 0 V -merkin voi raahata muualle piiriin. Kuvaaja aukeaa alas ja toimii myös paristopiireissä.
