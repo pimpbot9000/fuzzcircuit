@@ -419,7 +419,7 @@ addEventListener('keydown', (event) => {
   const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   const run = (f) => { event.preventDefault(); f(); };
   if (editor.wiring && (k === 'backspace' || k === 'delete' || (command && k === 'z'))) { run(() => editor.unwire()); return; }
-  if (editor.wiring && k === 'enter' && !target.matches?.('button, a')) { run(() => editor.endWire()); return; }
+  if (editor.wiring && k === 'enter' && !target.matches?.('button, a, summary')) { run(() => editor.endWire()); return; }
   if (command && k === 'z') run(() => event.shiftKey ? travel(future, past) : travel(past, future));
   else if (command && k === 'y') run(() => travel(future, past));
   else if (command && k === 'd') run(ACTIONS.duplicate);
@@ -432,7 +432,7 @@ addEventListener('keydown', (event) => {
   else if (k === 'w') editor.setTool('wire');
   else if (k === 'e') editor.setTool('erase');
   else if (k === 'v') editor.setTool('select');
-  else if (k === ' ' && !target.matches?.('button, a, input')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
+  else if (k === ' ' && !target.matches?.('button, a, input, summary')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
   else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
     const [dx, dy] = arrows, next = transform(app.doc, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), arrows);
     if (next) { app.wires = new Set(); app.commit(next); }

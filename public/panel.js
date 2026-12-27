@@ -10,13 +10,16 @@ const FIELDS = {
   ac: [['u', 'field.effective', 'V', [0, 24, 0.1]], ['freq', 'field.frequency', 'Hz']],
   resistor: [['r', 'field.resistance', 'Ω']],
   rheostat: [['r', 'field.maximum', 'Ω'], ['position', 'field.position', '%', [0, 1, 0.005]]],
-  lamp: [['u', 'field.ratedVoltage', 'V'], ['i', 'field.ratedCurrent', 'A'], ['heats', 'field.heats', 'check']],
+  lamp: [['heats', 'field.heats', 'check']],
   led: [['color', 'field.color', LED_COLORS.map((c) => [c, `color.${c}`])]],
   ammeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   voltmeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   capacitor: [['c', 'field.capacitance', 'F']],
   inductor: [['l', 'field.inductance', 'H'], ['r', 'field.resistance', 'Ω']],
 };
+
+// Values that are seldom changed: folded, last in the panel.
+const RATINGS = { lamp: [['u', 'field.ratedVoltage', 'V'], ['i', 'field.ratedCurrent', 'A']] };
 
 const make = (tag, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props);
@@ -31,7 +34,7 @@ const ICONS = {
 
 /** app: { set(id, name, value, last), setAll(name, value), act(name), toggle(id) } */
 export function createInspector(root, app) {
-  let shown = null, cells = null;
+  let shown = null, cells = null, unfolded = false;
 
   function unitField(c, [name, label, unit, slider]) {
     const id = `value-${name}`, limits = LIMITS[c.type][name];
@@ -126,6 +129,11 @@ export function createInspector(root, app) {
       const wanted = { ammeter: ['i'], voltmeter: ['u'] }[c.type] || ['u', 'i', 'p'];
       parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', { textContent: t(`reading.${k}`) }), cells[k]]), effective));
       if (dynamic) parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', 'scope.u'), checkbox(c, 'scopeI', 'scope.i'))));
+      if (RATINGS[c.type]) {
+        const fold = make('details', { open: unfolded }, make('summary', { textContent: t('ratings') }), ...RATINGS[c.type].map((spec) => field(c, spec)));
+        fold.ontoggle = () => { if (fold.isConnected) unfolded = fold.open; };
+        parts.push(fold);
+      }
       root.replaceChildren(...parts);
     },
     update(reading, alternating) {

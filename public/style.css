@@ -105,6 +105,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 aside { display: flex; flex-direction: column; overflow-y: auto; }
 aside > section { padding: 12px; }
 #inspector { display: grid; gap: 10px; }
+#inspector details { padding-top: 6px; border-top: 1px solid var(--line); }
+#inspector summary { padding: 6px 0; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+#inspector details .field { margin-top: 6px; }
 #inspector ol { display: grid; gap: 8px; margin: 0; padding-left: 18px; color: var(--muted); }
 .title { display: flex; align-items: center; gap: 8px; }
 .title h2 { flex: 1; }
