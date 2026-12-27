@@ -16,13 +16,14 @@ const FONT = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sa
 export function symbol(c, p, turn = 0) {
   const line = (d, extra = '') => `<path d="${d}" ${extra}/>`;
   const letter = (text, size = 17) => `<text ${FONT} font-size="${size}" font-weight="600" text-anchor="middle" y="${size * 0.355}" fill="${p.ink}" stroke="none" transform="rotate(${-turn})">${text}</text>`;
-  const plus = (x) => line(`M${x - 4} -11h8M${x} -15v8`, `stroke-width="1.5" stroke-linecap="butt" stroke="${p.muted}"`);
+  const plus = (x, y = -11) => line(`M${x - 4} ${y}h8M${x} ${y - 4}v8`, `stroke-width="1.5" stroke-linecap="butt" stroke="${p.muted}"`);
   const circle = (r = 16) => `<circle r="${r}" fill="${p.paper}"/>`;
   const triangle = `<path d="M-9 -10V10L9 0Z" fill="${p.paper}"/>${line('M9 -11V11', 'stroke-linecap="butt"')}`;
-  const adjust = line('M-15 15L14 -14', 'stroke-width="1.7"') + `<path d="M17 -17L14.500 -8.500L8.500 -14.500Z" fill="${p.ink}" stroke="none"/>`; // the arrow over what can be adjusted
+  // The arrow over what can be adjusted goes up to the right, whichever way the component lies
+  const adjust = `<g transform="rotate(${-turn})">${line('M-15 15L14 -14', 'stroke-width="1.7"')}<path d="M17 -17L14.500 -8.500L8.500 -14.500Z" fill="${p.ink}" stroke="none"/></g>`;
   switch (c.type) {
     case 'battery': return line('M-40 0H-5M5 0H40') + line('M-5 -16V16', 'stroke-linecap="butt"') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15);
-    case 'supply': return line('M-40 0H-5M5 0H40') + line('M-5 -16V16', 'stroke-linecap="butt"') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15) + adjust;
+    case 'supply': return line('M-40 0H-5M5 0H40') + line('M-5 -16V16', 'stroke-linecap="butt"') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15, turn % 180 ? 11 : -11) + adjust;
     case 'ac': return line('M-40 0H-16M16 0H40') + circle() + `<path transform="rotate(${-turn})" d="M-8.500 0c2.800-7.500 5.700-7.500 8.500 0s5.700 7.500 8.500 0"/>`;
     case 'resistor': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>`;
     case 'rheostat': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>` + adjust;
@@ -40,7 +41,7 @@ export function symbol(c, p, turn = 0) {
 }
 
 /** The lines of a symbol without their own colors and widths, for the halo that follows the shape of its body. */
-const outline = (c, p) => symbol(c, p).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h8M[^>]*>/g, '') // no letters or plus signs
+const outline = (c, p) => symbol(c, p, c.rot * 90).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h8M[^>]*>/g, '') // no letters or plus signs
   .replace(/M-40 0H-\d+M\d+ 0H40/, '').replace(/M-40 0H(-\d+)/, 'M$1 0').replace('H40', '') // no legs
   .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|class)="[^"]*"/g, '');
 
