@@ -27,7 +27,7 @@ const texts = {
     'area': 'Kytkentäkaavio',
 
     'example.lamp': 'Lampun virta ja jännite', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
-    'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä',
+    'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä',
 
     'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
     'time.normal': 'Normaali nopeus', 'time.slow': '1/{n} nopeus',
@@ -86,7 +86,7 @@ const texts = {
     'area': 'Circuit diagram',
 
     'example.lamp': 'Current and voltage of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',
-    'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC',
+    'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC',
 
     'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',
     'time.normal': 'Normal speed', 'time.slow': '1/{n} speed',

@@ -25,6 +25,11 @@ const recipes = {
     comps: [['battery', 0, 4, 1, { u: 9, r: 1 }], ['switch', 5, 0, 0, { closed: true }], ['capacitor', 10, 4, 1, { c: 1e-3, scopeU: true }], ['switch', 15, 0, 0], ['inductor', 20, 4, 1, { l: 1, r: 2, scopeI: true }]],
     wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 13, 0], [10, 0, 10, 2], [17, 0, 20, 0], [20, 0, 20, 2], [0, 6, 0, 8], [0, 8, 20, 8], [10, 6, 10, 8], [20, 6, 20, 8]],
   },
+  dcac: { // the same circuit twice: the effective value of the alternating voltage equals the direct voltage
+    window: 0.1, speed: 0.01,
+    comps: [0, 16].flatMap((x) => [[x ? 'ac' : 'battery', x + 5, 8, 0, { u: 6 }], ['ammeter', x + 10, 4, 1], ['lamp', x + 5, 0, 0, { u: 6, scopeU: true }], ['voltmeter', x + 5, 4, 0]]),
+    wires: [0, 16].flatMap((x) => [[x, 0, x, 8], [x, 8, x + 3, 8], [x, 0, x + 3, 0], [x + 3, 0, x + 3, 4], [x + 7, 0, x + 7, 4], [x + 7, 0, x + 10, 0], [x + 10, 0, x + 10, 2], [x + 10, 6, x + 10, 8], [x + 7, 8, x + 10, 8]]),
+  },
   rectifier: {
     window: 0.1, speed: 0.01,
     comps: [['ac', -3, 6, 1, { u: 6, scopeU: true }], ['diode', 6, 2, 3], ['diode', 12, 2, 3], ['diode', 6, 10, 3], ['diode', 12, 10, 3], ['resistor', 24, 6, 1, { r: 200, scopeU: true }], ['switch', 18, 2, 1], ['capacitor', 18, 8, 1, { c: 1e-4 }]],
