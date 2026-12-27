@@ -18,7 +18,7 @@ export function symbol(c, p, turn = 0) {
   const letter = (text, size = 17) => `<text ${FONT} font-size="${size}" font-weight="600" text-anchor="middle" y="${size * 0.355}" fill="${p.ink}" stroke="none" transform="rotate(${-turn})">${text}</text>`;
   const plus = (x) => line(`M${x - 4} -11h8M${x} -15v8`, `stroke-width="1.5" stroke-linecap="butt" stroke="${p.muted}"`);
   const circle = (r = 16) => `<circle r="${r}" fill="${p.paper}"/>`;
-  const triangle = `<path d="M-9 -10V10L9 0Z" fill="${p.paper}"/>${line('M9 -10V10')}`;
+  const triangle = `<path d="M-9 -10V10L9 0Z" fill="${p.paper}"/>${line('M9 -11V11', 'stroke-linecap="butt"')}`;
   switch (c.type) {
     case 'battery': return line('M-40 0H-5M5 0H40') + line('M-5 -16V16', 'stroke-linecap="butt"') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15);
     case 'ac': return line('M-40 0H-16M16 0H40') + circle() + `<path transform="rotate(${-turn})" d="M-8.500 0c2.800-7.500 5.700-7.500 8.500 0s5.700 7.500 8.500 0"/>`;
@@ -29,8 +29,8 @@ export function symbol(c, p, turn = 0) {
     case 'ammeter': return line('M-40 0H-16M16 0H40') + circle() + letter('A') + plus(-24);
     case 'voltmeter': return line('M-40 0H-16M16 0H40') + circle() + letter('V') + plus(-24);
     case 'diode': return line('M-40 0H-9M9 0H40') + triangle;
-    case 'led': return line('M-40 0H-9M9 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M2 -13L9 -20M9 -10L16 -17', 'stroke-width="1.5"') + `<path d="M11 -22l-1.200 5l-3.800 -3.800ZM18 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
-    case 'capacitor': return line('M-40 0H-4M4 0H40') + line('M-4 -14V14M4 -14V14', 'stroke-width="2.4"');
+    case 'led': return line('M-40 0H-9M9 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M5 -13L12 -20M12.500 -10L19.500 -17', 'stroke-width="1.5"') + `<path d="M14 -22l-1.200 5l-3.800 -3.800ZM21.500 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
+    case 'capacitor': return line('M-40 0H-4M4 0H40') + line('M-4 -15V15M4 -15V15', 'stroke-width="2.4" stroke-linecap="butt"');
     case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
   }
 }
