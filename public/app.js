@@ -25,6 +25,7 @@ const show = { readings: true, names: true, values: false, flow: true };
 try { const old = JSON.parse(recall(SHOW)); for (const name in show) if (typeof old?.[name] === 'boolean') show[name] = old[name]; } catch { /* Use these. */ }
 const LABELS = { names: 'showName', values: 'showValue' };
 let gridLines = recall(GRID_STYLE) === 'lines';
+let scopeOpen = false; // shut, only its heading shows, but the curves go on
 let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
 let flowOf = () => [];
@@ -49,7 +50,7 @@ const app = {
   /** Changes one value. Typing one number is one step in the history: last ends it. */
   set(id, name, value, last) {
     const c = app.doc.comps.find((comp) => comp.id === id);
-    if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; if (value && isProbe(c) && ['current', 'scopeI'].includes(name) && !(name === 'current' ? c.scopeI : c.current) && sim.results.get(id)?.i < 0) c.flip = !c.flip; changed(); }
+    if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; if (value && isProbe(c) && ['current', 'scopeI'].includes(name) && !(name === 'current' ? c.scopeI : c.current) && sim.results.get(id)?.i < 0) c.flip = !c.flip; changed(); if (value && (name === 'scopeU' || name === 'scopeI') && scope.traces.length) { showScope(true); save(); } }
     if (last) editing = false;
   },
   setAll(name, value) {
@@ -98,13 +99,22 @@ function changed() {
     setSpeed(0.01);
     if (scope.window > 1) setWindow(0.1);
   }
+  const before = scope.traces.length;
   scope.setTraces(sim.dynamic ? app.doc.comps : []);
-  const seen = editor.sees(), closed = $('scope').hidden, fitted = editor.fitted();
-  save(); showParts(); editor.draw();
-  if (closed ? !$('scope').hidden && seen && !editor.sees() : $('scope').hidden && fitted) editor.fit(); // the graphs took room from the drawing, or gave it back
+  // The first curve opens the oscilloscope, and it shuts with the last one
+  showScope(!before === !scope.traces.length ? scopeOpen : !before);
+  save();
   peak = 0; lastCurrent = null;
 }
-const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed }));
+const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed, scope: scopeOpen }));
+
+/** Opens or shuts the oscilloscope, and shows everything again. A circuit that was in view stays so. */
+function showScope(open) {
+  const seen = editor.sees(), fitted = editor.fitted(), was = scopeOpen;
+  scopeOpen = open;
+  showParts(); editor.draw();
+  if (open !== was && (open ? seen && !editor.sees() : fitted)) editor.fit();
+}
 
 function showParts() {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
@@ -115,7 +125,11 @@ function showParts() {
   showOptions();
   $('grid-style').toggleAttribute('data-lines', gridLines);
   $('grid-style').ariaLabel = $('grid-style').title = t(gridLines ? 'grid.points' : 'grid.lines');
-  $('scope').hidden = $('sizer').hidden = !scope.traces.length;
+  $('scope').classList.toggle('shut', !scopeOpen); $('sizer').hidden = !scopeOpen;
+  $('scope-toggle').ariaExpanded = String(scopeOpen);
+  $('scope-toggle').ariaLabel = $('scope-toggle').title = t(scopeOpen ? 'scope.hide' : 'scope.show');
+  $('scope-empty').hidden = scope.traces.length > 0;
+  $('scope-empty').textContent = t('scope.empty') + (sim.dynamic ? ` ${t('scope.emptyToo')}` : '');
   $('graph-u').hidden = !scope.traces.some((x) => x.kind === 'u'); $('graph-i').hidden = !scope.traces.some((x) => x.kind === 'i');
   $('play').toggleAttribute('data-running', state === 'run');
   $('play').ariaLabel = $('play').title = t(state === 'run' ? 'time.pause' : 'time.play');
@@ -227,7 +241,7 @@ function frame(time) {
     lastCurrent = currentOf;
   }
   if (moving) live(false);
-  if (!$('scope').hidden) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
+  if (scopeOpen) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
   requestAnimationFrame(frame);
 }
 
@@ -277,12 +291,13 @@ function setWindow(value) { scope.window = WINDOWS.includes(value) ? value : 5; 
 function open(doc, settings = {}) {
   app.doc = doc; app.selection = new Set(); app.wires = new Set(); editing = false;
   sim.load([]); sim.t = 0; sim.carry = 0;
-  scope.clear(); scope.traces = []; restartFlow();
+  scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; restartFlow();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
   state = 'run';
   changed();
   if (settings.speed) setSpeed(wanted);
+  if (settings.scope === false) showScope(false); // it was shut last time
   inspect(); editor.fit(); save();
 }
 
@@ -398,7 +413,7 @@ $('play').onclick = () => setState(state === 'run' ? 'pause' : 'run');
 $('stop').onclick = () => { sim.reset(); scope.clear(); restartFlow(); setState('stop'); };
 $('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); live(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
-$('scope-close').onclick = () => { keep(); for (const c of app.doc.comps) c.scopeU = c.scopeI = false; changed(); inspect(); };
+$('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('label')) { showScope(!scopeOpen); save(); } };
 
 // The handle between the drawing and the oscilloscope
 const setScopeHeight = (height) => height ? $('middle').style.setProperty('--scope-height', `${height}px`) : $('middle').style.removeProperty('--scope-height');

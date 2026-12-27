@@ -68,13 +68,14 @@
       </div>
     </div>
     <div id="sizer" role="separator" aria-orientation="horizontal" aria-controls="scope" tabindex="0" data-i18n-label="scope.resize" hidden></div>
-    <div id="scope" class="panel" hidden>
+    <div id="scope" class="panel shut">
       <div class="scope-head">
         <h2 data-i18n="scope">Oskilloskooppi</h2><span id="legend"></span>
         <label><span data-i18n="scope.window">Ajan pituus</span> <select id="window"></select></label>
-        <button id="scope-close" class="plain" data-i18n-label="scope.close">×</button>
+        <button id="scope-toggle" class="plain" aria-controls="graphs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       </div>
-      <div class="graphs">
+      <div id="graphs" class="graphs">
+        <p id="scope-empty" class="note"></p>
         <figure id="graph-u"><canvas></canvas></figure>
         <figure id="graph-i"><canvas></canvas></figure>
       </div>

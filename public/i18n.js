@@ -53,7 +53,9 @@ const texts = {
     'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
 
-    'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi', 'scope.resize': 'Säädä korkeutta vetämällä',
+    'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.show': 'Näytä oskilloskooppi', 'scope.hide': 'Piilota oskilloskooppi',
+    'scope.empty': 'Lisää johtimelle mittapää, niin sen kuvaaja tulee tähän.', 'scope.emptyToo': 'Voit myös klikata komponenttia ja valita kuvaajan oikealta.',
+    'scope.resize': 'Säädä korkeutta vetämällä',
 
 
     'warn.short': 'Oikosulku! Jännitelähteen navat on yhdistetty ilman vastusta.',
@@ -110,7 +112,9 @@ const texts = {
     'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
     'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
 
-    'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope', 'scope.resize': 'Drag to change the height',
+    'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',
+    'scope.empty': 'Add a probe to a wire, and its graph appears here.', 'scope.emptyToo': 'You can also click a component and choose a graph on the right.',
+    'scope.resize': 'Drag to change the height',
 
 
     'warn.short': 'Short circuit! The poles of a source are joined without any resistance.',
