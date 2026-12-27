@@ -2,13 +2,14 @@
 import { t, onLanguageChange, localNumber } from './i18n.js';
 import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps } from './model.js';
 import { Simulation } from './solver.js';
-import { PALETTES, LED, symbol, drawCircuit, hasValue } from './symbols.js';
+import { PALETTES, LED, symbol, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
 import { createInspector } from './panel.js';
 import { createQuick } from './quick.js';
 import { Scope, WINDOWS, COLORS } from './scope.js';
 import { measured } from './format.js';
 import { EXAMPLES, example } from './examples.js';
+import { toSvg, toPng, download, toLink, fromLink } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope';
@@ -343,63 +344,13 @@ function open(doc, settings = {}) {
 }
 
 // ---- Pictures and links ----
-function picture() {
-  const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  holder.style.cssText = 'position:absolute;visibility:hidden';
-  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { readings: visibleReadings(), zeros: sim.zeros, colors: curveColors('light'), live: false });
-  document.body.append(holder);
-  const box = holder.firstChild.getBBox();
-  holder.remove();
-  const [x, y, w, h] = [box.x - 12, box.y - 12, box.width + 24, box.height + 24].map((v) => Math.round(v));
-  return { w, h, text: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${holder.innerHTML}</svg>` };
-}
-async function png() {
-  const { w, h, text } = picture();
-  const image = new Image(), url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
-  try {
-    await new Promise((done, failed) => { image.onload = done; image.onerror = failed; image.src = url; });
-    const canvas = document.createElement('canvas'), scale = Math.min(3, 8000 / Math.max(w, h));
-    canvas.width = w * scale; canvas.height = h * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise((done, failed) => canvas.toBlob((blob) => blob ? done(blob) : failed(new Error('No picture')), 'image/png'));
-  } finally { URL.revokeObjectURL(url); }
-}
-function download(blob, name) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob); link.download = name; link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-}
-
-async function through(stream, bytes, limit) {
-  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), chunks = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if ((size += value.length) > limit) { reader.cancel(); throw new Error('Too large'); }
-    chunks.push(value);
-  }
-  return new Uint8Array(await new Blob(chunks).arrayBuffer());
-}
-async function link() {
-  const bytes = await through(new CompressionStream('deflate'), new TextEncoder().encode(JSON.stringify({ doc: app.doc, window: scope.window, speed })), 1e6);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  const url = `${location.origin}${location.pathname}#c=v1.${btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
-  if (url.length > 8000) throw Object.assign(new Error('Too long'), { code: 'too_long' });
-  return url;
-}
+const picture = () => toSvg(app.doc, { readings: visibleReadings(), zeros: sim.zeros, colors: curveColors('light') });
 async function openLink() {
-  const code = location.hash.match(/^#c=v1\.([\w-]+)$/)?.[1];
-  if (!code) return false;
   try {
-    const bytes = Uint8Array.from(atob(code.replaceAll('-', '+').replaceAll('_', '/')), (ch) => ch.charCodeAt(0));
-    const value = JSON.parse(new TextDecoder().decode(await through(new DecompressionStream('deflate'), bytes, 1e6)));
-    const doc = validate(value.doc);
+    const value = await fromLink(location.hash);
+    if (!value) return false;
     if (app.doc.comps.length) keep();
-    open(doc, value);
+    open(value.doc, value);
     history.replaceState(null, '', location.pathname); // so that reloading keeps later changes
     return true;
   } catch { say('say.badLink'); return false; }
@@ -507,12 +458,12 @@ $('sizer').onkeydown = (event) => {
 setScopeHeight(Number(recall(SCOPE_HEIGHT)) || 0);
 
 $('copy').onclick = async () => {
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); say('say.copied'); } catch { say('say.failed'); }
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(picture()) })]); say('say.copied'); } catch { say('say.failed'); }
 };
 $('share').onclick = async () => {
-  try { await navigator.clipboard.writeText(await link()); say('say.linkCopied'); } catch (error) { say(error.code === 'too_long' ? 'say.tooLong' : 'say.failed'); }
+  try { await navigator.clipboard.writeText(await toLink({ doc: app.doc, window: scope.window, speed }, location.origin + location.pathname)); say('say.linkCopied'); } catch (error) { say(error.code === 'too_long' ? 'say.tooLong' : 'say.failed'); }
 };
-$('png').onclick = async () => download(await png(), 'fuzzcircuit.png');
+$('png').onclick = async () => download(await toPng(picture()), 'fuzzcircuit.png');
 $('svg').onclick = () => download(new Blob([picture().text], { type: 'image/svg+xml' }), 'fuzzcircuit.svg');
 
 function paint() { document.documentElement.dataset.tone = tone; }
