@@ -132,7 +132,7 @@ export function createInspector(root, app) {
       const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'] }[c.type] || ['u', 'i', 'p'];
       parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', { textContent: t(c.type === 'probe' && k === 'u' ? 'reading.potential' : `reading.${k}`) }), cells[k]]), effective));
       if (c.type === 'probe') parts.push(make('p', { className: 'note', textContent: t('probe.note') }));
-      if (dynamic) parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : 'scope.u'), checkbox(c, 'scopeI', 'scope.i'))));
+      if (dynamic || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t(c.type === 'probe' ? 'probe.graph' : 'scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : 'scope.u'), checkbox(c, 'scopeI', 'scope.i'))));
       if (RATINGS[c.type]) {
         const fold = make('details', { open: unfolded }, make('summary', { textContent: t('ratings') }), ...RATINGS[c.type].map((spec) => field(c, spec)));
         fold.ontoggle = () => { if (fold.isConnected) unfolded = fold.open; };

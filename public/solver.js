@@ -71,7 +71,7 @@ export class Simulation {
 
   /**
    * Takes a new circuit into use. Components with a familiar id keep their charge and current.
-   * probes: [{ id, node, current: [[element id, factor]] or null }]. In their results v is the potential.
+   * probes: [{ id, node, current: [[element id, factor]] or null, graph }]. In their results v is the potential.
    */
   load(elements, probes = []) {
     this.probes = probes;
@@ -79,7 +79,7 @@ export class Simulation {
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
       ? old.get(e.id) : { type: e.type, v: 0, i: 0, heat: 0, vd: 0 }]));
-    this.dynamic = isDynamic(this.elements);
+    this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
     this.results = new Map([...this.elements.map((e) => [e.id, { v: 0, i: 0 }]), ...probes.map((e) => [e.id, { v: NaN, i: NaN }])]);
     this.#index();
     this.period = Math.max(0, ...this.elements.filter((e) => e.type === 'ac').map((e) => 1 / e.freq));

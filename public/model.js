@@ -372,7 +372,7 @@ export function wireCurrents(doc) {
 }
 
 /**
- * The probes for the simulation: { id, node, current }. The current under the tip is a sum of component currents,
+ * The probes for the simulation: { id, node, current, graph }. The current under the tip is a sum of component currents,
  * [[id, factor]], or null where wires branch.
  */
 export function probesOf(doc, flowOf) {
@@ -382,7 +382,7 @@ export function probesOf(doc, flowOf) {
     let current = null;
     if (direction && hit.wire >= 0) current = elements.map((e) => [e.id, sign * flowOf((id) => id === e.id ? 1 : 0)[hit.wire]]).filter(([, f]) => Math.abs(f) > 1e-9);
     else if (direction) current = hit.point.comps.length === 2 ? [[hit.point.comps[0].id, sign]] : [];
-    return { id: c.id, node: nodeAt(c), current };
+    return { id: c.id, node: nodeAt(c), current, graph: c.scopeU || c.scopeI };
   });
 }
 

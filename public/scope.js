@@ -21,12 +21,18 @@ export class Scope {
   setTraces(comps) {
     const old = this.traces;
     this.traces = comps.flatMap((c) => [c.scopeU && 'u', c.scopeI && 'i'].filter(Boolean)
-      .map((kind) => ({ t: [], y: [], ...old.find((o) => o.id === c.id && o.kind === kind), id: c.id, kind, name: c.name })));
+      .map((kind) => ({ t: [], y: [], ...old.find((o) => o.id === c.id && o.kind === kind), id: c.id, kind, name: c.name, probe: c.type === 'probe' })));
     const colors = new Map();
     for (const trace of this.traces) {
       if (!colors.has(trace.id)) colors.set(trace.id, COLORS[colors.size % COLORS.length]);
       trace.color = colors.get(trace.id);
     }
+  }
+
+  /** Probes show the potential V, and the others the voltage U. */
+  symbol() {
+    const list = this.traces.filter((trace) => trace.kind === 'u'), probes = list.filter((trace) => trace.probe).length;
+    return !probes ? 'U' : probes === list.length ? 'V' : 'U, V';
   }
 
   clear() { for (const trace of this.traces) { trace.t = []; trace.y = []; } this.ranges = { u: null, i: null }; }
@@ -106,7 +112,7 @@ export class Scope {
       }
       ctx.textAlign = 'right'; ctx.fillText(`t (${milli > 1 ? 'ms' : 's'})`, right, bottom + 9);
       ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 ${ctx.font}`;
-      ctx.fillStyle = p.ink; ctx.fillText(kind === 'u' ? 'U (V)' : `I (${small > 1 ? 'mA' : 'A'})`, 6, 6);
+      ctx.fillStyle = p.ink; ctx.fillText(kind === 'u' ? `${this.symbol()} (V)` : `I (${small > 1 ? 'mA' : 'A'})`, 6, 6);
       ctx.save(); ctx.beginPath(); ctx.rect(left, 0, right - left, h); ctx.clip();
       ctx.lineWidth = 2; ctx.lineJoin = 'round';
       for (const { list, color } of lists) {

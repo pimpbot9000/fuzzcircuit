@@ -97,9 +97,9 @@ const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter' || isProbe
 
 /**
  * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow,
- * zeros: ids of the sources whose negative pole is the zero of the potential }
+ * colors: Map(id of a probe => the color of its curve), zeros: ids of the sources whose negative pole is the zero of the potential }
  */
-export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [] } = {}) {
+export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [], colors = new Map() } = {}) {
   const px = (n) => n * GRID;
   const out = [];
   const halo = `stroke="${p.accent}" stroke-width="11" opacity="0.4"`; // around what is chosen
@@ -108,11 +108,12 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     out.push(`<path data-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" stroke="${p.ink}"/>`);
   });
   const component = (c) => {
+    const accent = colors.get(c.id) || p.accent;
     const color = shorted.has(c.id) ? p.danger : p.ink;
     const place = `transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})"`;
     if (selection.has(c.id)) out.push(`<g ${place} ${halo}>${outline(c, p)}</g>`);
     if (live && (c.type === 'lamp' || c.type === 'led')) out.push(`<circle data-glow="${c.id}" ${place} r="38" fill="url(#glow-${c.type === 'led' ? c.color : 'lamp'})" stroke="none" opacity="0"/>`);
-    out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(c, { ...p, ink: color }, c.rot * 90)}</g>`);
+    out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(c, { ...p, ink: color, accent }, c.rot * 90)}</g>`);
   };
   doc.comps.filter((c) => !isProbe(c)).forEach(component);
   if (flow) {
@@ -135,8 +136,8 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
   for (const c of probes) {
     const way = (c.current || c.scopeI) && probeDirection(doc, c);
     component(c);
-    out.push(way ? `<path transform="translate(${px(c.x)} ${px(c.y)}) rotate(${Math.atan2(way[1], way[0]) * 180 / Math.PI})" d="M-5 -6L7 0L-5 6Z" fill="${p.accent}" stroke="${p.paper}" stroke-width="1"/>`
-      : `<circle cx="${px(c.x)}" cy="${px(c.y)}" r="3.500" fill="${p.accent}" stroke="none"/>`);
+    out.push(way ? `<path transform="translate(${px(c.x)} ${px(c.y)}) rotate(${Math.atan2(way[1], way[0]) * 180 / Math.PI})" d="M-5 -6L7 0L-5 6Z" fill="${colors.get(c.id) || p.accent}" stroke="${p.paper}" stroke-width="1"/>`
+      : `<circle cx="${px(c.x)}" cy="${px(c.y)}" r="3.500" fill="${colors.get(c.id) || p.accent}" stroke="none"/>`);
   }
   for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(doc, c, p, isMeter(c) ? readings?.get(c.id) : undefined)}</g>`);
   return `<g fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g>`;

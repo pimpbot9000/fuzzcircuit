@@ -35,7 +35,7 @@ const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
   labels: () => ({ showName: show.names, showValue: show.values }),
   tone: () => tone, gridLines: () => gridLines,
-  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros }),
+  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros, colors: curveColors(tone) }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) {
     keep();
@@ -73,6 +73,9 @@ const app = {
   },
 };
 
+/** A probe has the color of its curve. */
+const curveColors = (name) => new Map(scope.traces.filter((x) => x.probe).map((x) => [x.id, TRACES[name][COLORS.indexOf(x.color)]]));
+
 let sayTimer;
 function say(key) { $('status').textContent = t(key); clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('status').textContent = ''; }, 3500); }
 
@@ -97,7 +100,9 @@ function changed() {
     if (scope.window > 1) setWindow(0.1);
   }
   scope.setTraces(sim.dynamic ? app.doc.comps : []);
+  const seen = editor.sees(), closed = $('scope').hidden;
   save(); showParts(); editor.draw();
+  if (closed && !$('scope').hidden && seen && !editor.sees()) editor.fit(); // the graphs took room from the drawing
   peak = 0; lastCurrent = null;
 }
 const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed }));
@@ -286,7 +291,7 @@ function open(doc, settings = {}) {
 function picture() {
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   holder.style.cssText = 'position:absolute;visibility:hidden';
-  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { readings: visibleReadings(), zeros: sim.zeros, live: false });
+  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { readings: visibleReadings(), zeros: sim.zeros, colors: curveColors('light'), live: false });
   document.body.append(holder);
   const box = holder.firstChild.getBBox();
   holder.remove();
@@ -410,7 +415,7 @@ for (const button of document.querySelectorAll('[data-plot]')) button.onclick = 
         return [text((traces[0].list[at][0] - start) * (milli ? 1000 : 1)), ...traces.map((x) => text(Math.abs(x.list[at][1]) < 1e-9 ? 0 : x.list[at][1]))];
       });
       try {
-        return await fuzzPlotUrl({ rows, names: traces.map((x) => x.name), xTitle: `${t('data.time')} (${milli ? 'ms' : 's'})`, yTitle: kind === 'u' ? `${t('quantity.voltage')} (V)` : `${t('quantity.current')} (A)` });
+        return await fuzzPlotUrl({ rows, names: traces.map((x) => x.name), xTitle: `${t('data.time')} (${milli ? 'ms' : 's'})`, yTitle: kind === 'u' ? `${t(scope.symbol() === 'V' ? 'quantity.potential' : 'quantity.voltage')} (V)` : `${t('quantity.current')} (A)` });
       } catch (error) { if (error.code !== 'too_long' || n < 5) throw error; }
     }
   }, say);

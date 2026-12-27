@@ -46,6 +46,12 @@ export function createEditor(svg, app) {
     show();
   }
 
+  /** Is the whole circuit in view, clear of the buttons? */
+  function sees() {
+    const b = circuit.getBBox(), top = b.y * view.k + view.y, left = b.x * view.k + view.x;
+    return left > -5 && top > 20 && left + b.width * view.k < svg.clientWidth + 5 && top + b.height * view.k < svg.clientHeight - 20;
+  }
+
   // What is under the pointer
   const reach = (event) => (event.pointerType === 'mouse' ? 9 : 18) / view.k / GRID;
   /** The probe under the pointer. Its handle goes out from the tip at an angle of 45 degrees. */
@@ -85,13 +91,15 @@ export function createEditor(svg, app) {
 
   function ghost(at) {
     if (!armed || !at) { overlay.innerHTML = ''; return null; }
-    const [x, y] = snap(at);
+    let [x, y] = snap(at);
+    const under = armed.type === 'probe' && componentAt([x, y]);
+    if (under && !isProbe(under)) [x, y] = terminals(under).sort((p, q) => Math.hypot(p[0] - at[0], p[1] - at[1]) - Math.hypot(q[0] - at[0], q[1] - at[1]))[0]; // the tip touches the nearer end
     let rot = armed.rot;
     if (!turned && armed.type !== 'probe') { // lie along the wire that is under the new component
       const under = app.doc.wires.find(([x1, y1, x2, y2]) => x1 === x2 ? x1 === x && Math.min(y1, y2) < y && Math.max(y1, y2) > y : y1 === y && Math.min(x1, x2) < x && Math.max(x1, x2) > x);
       if (under) rot = under[0] === under[2] ? 1 : 0;
     }
-    const comp = { ...newComponent(app.doc, armed.type, x, y, rot), ...app.labels() };
+    const comp = { ...newComponent(app.doc, armed.type, x, y, rot), ...app.labels(), scopeU: armed.type === 'probe' };
     const bad = overlaps(app.doc, comp);
     overlay.innerHTML = `<g opacity="0.6">${drawCircuit({ comps: [{ ...comp, showName: false }], wires: [] }, palette(), { shorted: new Set(bad ? [comp.id] : []) })}</g>`;
     return bad ? null : comp;
@@ -286,7 +294,7 @@ export function createEditor(svg, app) {
   }, { passive: false });
 
   return {
-    draw, fit, arm,
+    draw, fit, sees, arm,
     get busy() { return Boolean(action && action.kind !== 'pan' && action.kind !== 'box'); },
     get wiring() { return Boolean(wiring); },
     endWire,

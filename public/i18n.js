@@ -49,14 +49,14 @@ const texts = {
     'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
     'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
     'invalid': 'Kirjoita luku väliltä {min} – {max}.',
-    'probe.measures': 'Mittaa', 'probe.note': 'Potentiaali on 0 V jännitelähteen miinusnavassa. Virran voi mitata johtimesta, mutta ei haarautumiskohdasta.',
+    'probe.measures': 'Lukema kaaviossa', 'probe.graph': 'Kuvaaja alhaalla', 'probe.note': 'Potentiaali on 0 V jännitelähteen miinusnavassa. Virran voi mitata johtimesta, mutta ei haarautumiskohdasta.',
     'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
 
     'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi',
 
     'data.time': 'aika',
-    'quantity.voltage': 'jännite', 'quantity.current': 'virta',
+    'quantity.voltage': 'jännite', 'quantity.potential': 'potentiaali', 'quantity.current': 'virta',
 
     'warn.short': 'Oikosulku! Jännitelähteen navat on yhdistetty ilman vastusta.',
     'say.wire': 'Enter: valmis, Esc: peruuta',
@@ -108,14 +108,14 @@ const texts = {
     'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
     'switch.open': 'Open the switch', 'switch.close': 'Close the switch',
     'invalid': 'Enter a number from {min} to {max}.',
-    'probe.measures': 'Measures', 'probe.note': 'The potential is 0 V at the negative pole of the source. The current can be measured in a wire, but not where wires branch.',
+    'probe.measures': 'Reading in the diagram', 'probe.graph': 'Graph below', 'probe.note': 'The potential is 0 V at the negative pole of the source. The current can be measured in a wire, but not where wires branch.',
     'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
     'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
 
     'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope',
 
     'data.time': 'time',
-    'quantity.voltage': 'voltage', 'quantity.current': 'current',
+    'quantity.voltage': 'voltage', 'quantity.potential': 'potential', 'quantity.current': 'current',
 
     'warn.short': 'Short circuit! The poles of a source are joined without any resistance.',
     'say.wire': 'Enter: done, Esc: cancel',
