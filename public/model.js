@@ -4,7 +4,7 @@
 // and turns clockwise. The first terminal is the positive one, or the anode.
 
 export const TYPES = {
-  battery: { letter: 'E', values: { u: 4.5, r: 0 } },
+  battery: { letter: 'E', values: { u: 1.5, r: 0 } },
   supply: { letter: 'E', values: { u: 5 } }, // direct voltage that is meant to be adjusted
   ac: { letter: 'G', values: { u: 5, freq: 50 } },
   resistor: { letter: 'R', values: { r: 10 } },
