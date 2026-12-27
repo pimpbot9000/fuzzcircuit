@@ -42,7 +42,7 @@ export function newComponent(doc, type, x, y, rot = 0) {
   const taken = new Set(doc.comps.map((c) => c.name));
   let number = 1;
   while (taken.has(letter + number)) number++;
-  return { id: Math.max(0, ...doc.comps.map((c) => c.id)) + 1, type, x, y, rot, name: letter + number, ...values, scopeU: false, scopeI: false };
+  return { id: Math.max(0, ...doc.comps.map((c) => c.id)) + 1, type, x, y, rot, name: letter + number, showName: true, showValue: false, ...values, scopeU: false, scopeI: false };
 }
 
 const isOn = ([x1, y1, x2, y2], x, y) => x1 === x2
@@ -333,7 +333,7 @@ export function validate(value) {
     const type = Object.hasOwn(TYPES, c?.type) && TYPES[c.type];
     if (!type || !Number.isInteger(c.id) || c.id < 1 || ids.has(c.id) || !whole(c.x) || !whole(c.y) || ![0, 1, 2, 3].includes(c.rot)) throw new Error('Bad component');
     ids.add(c.id);
-    const clean = { id: c.id, type: c.type, x: c.x, y: c.y, rot: c.rot, name: String(c.name ?? '').slice(0, 12), scopeU: Boolean(c.scopeU), scopeI: Boolean(c.scopeI) };
+    const clean = { id: c.id, type: c.type, x: c.x, y: c.y, rot: c.rot, name: String(c.name ?? '').slice(0, 12), showName: c.showName !== false, showValue: c.showValue === true, scopeU: Boolean(c.scopeU), scopeI: Boolean(c.scopeI) };
     for (const [name, normal] of Object.entries(type.values)) {
       const given = c[name], limits = LIMITS[c.type]?.[name];
       clean[name] = typeof given !== typeof normal ? normal

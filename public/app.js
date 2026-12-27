@@ -20,7 +20,7 @@ const recall = (key) => { try { return localStorage.getItem(key); } catch { retu
 const sim = new Simulation();
 const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i').querySelector('canvas') });
 let tone = recall(THEME) === 'dark' ? 'dark' : 'light';
-let running = true, speed = 1;
+let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
 let flowOf = () => [];
 let shorted = new Set();
@@ -28,7 +28,7 @@ let shorted = new Set();
 const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
   tone: () => tone,
-  drawOptions: () => ({ values: $('show-values').checked, readings: $('show-readings').checked ? readingTexts() : undefined, flow: $('show-flow').checked, shorted }),
+  drawOptions: () => ({ readings: visibleReadings(), flow: $('show-flow').checked && state !== 'stop', shorted: warned() }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) { keep(); app.doc = doc; restartFlow(); changed(); inspect(); },
   toggle(id) { app.set(id, 'closed', !app.doc.comps.find((c) => c.id === id).closed, true); inspect(); },
@@ -38,7 +38,13 @@ const app = {
     if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; changed(); }
     if (last) editing = false;
   },
+  setAll(name, value) {
+    keep();
+    for (const c of chosen()) c[name] = value;
+    changed();
+  },
   act(name) { ACTIONS[name](); },
+  wiring(on) { clearTimeout(sayTimer); $('status').textContent = on ? t('say.wire') : ''; },
   redrawn() { findLiveParts(); live(true); },
   toolChanged(tool, type) {
     for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
@@ -46,7 +52,7 @@ const app = {
   },
   meters: () => app.doc.comps.filter((c) => c.type === 'ammeter' || c.type === 'voltmeter'),
   read: (meter) => { const r = sim.reading(meter.id, meter.mode); return meter.type === 'ammeter' ? r.i : r.v; },
-  time: () => sim.t, dynamic: () => sim.dynamic,
+  time: () => sim.t, dynamic: () => sim.dynamic, powered: () => state !== 'stop',
   say,
 };
 
@@ -82,12 +88,13 @@ const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.
 function showParts() {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
   $('clear').disabled = $('copy').disabled = $('share').disabled = $('png').disabled = $('svg').disabled = !app.doc.comps.length && !app.doc.wires.length;
-  $('warning').hidden = !shorted.size; $('warning').textContent = t('warn.short');
-  $('time').hidden = !sim.dynamic;
+  $('warning').hidden = !warned().size; $('warning').textContent = t('warn.short');
+  $('speed').hidden = $('clock').hidden = !sim.dynamic;
+  $('stop').disabled = state === 'stop';
   $('scope').hidden = !scope.traces.length;
   $('graph-u').hidden = !scope.traces.some((x) => x.kind === 'u'); $('graph-i').hidden = !scope.traces.some((x) => x.kind === 'i');
-  $('play').toggleAttribute('data-running', running);
-  $('play').ariaLabel = $('play').title = t(running ? 'time.pause' : 'time.play');
+  $('play').toggleAttribute('data-running', state === 'run');
+  $('play').ariaLabel = $('play').title = t(state === 'run' ? 'time.pause' : 'time.play');
   $('legend').replaceChildren(...new Map(scope.traces.map((x) => [x.id, x])).values().map((x) => {
     const item = document.createElement('span'), line = document.createElement('i');
     line.style.background = TRACES[tone][COLORS.indexOf(x.color)]; item.append(line, x.name); return item;
@@ -115,6 +122,10 @@ function readingTexts() {
   return new Map(app.meters().map((m) => [m.id, measured(app.read(m), m.type === 'ammeter' ? 'A' : 'V')]));
 }
 
+/** The readings that are drawn. A circuit without power has none. */
+const visibleReadings = () => $('show-readings').checked && state !== 'stop' ? readingTexts() : undefined;
+const warned = () => state === 'stop' ? new Set() : shorted;
+
 const offsets = { wires: [], comps: new Map() };
 /** Puts the dots of all wires in step. */
 function restartFlow() { offsets.wires = []; offsets.comps.clear(); }
@@ -125,12 +136,12 @@ function live(now) {
     lastText = time;
     const texts = readingTexts();
     for (const [id, element] of parts.readings) element.textContent = texts.get(id) ?? '';
-    inspector.update((c) => sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : 'auto'), sim.period > 0);
+    inspector.update((c) => state === 'stop' ? { v: NaN, i: NaN, p: NaN } : sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : 'auto'), sim.period > 0);
     $('clock').textContent = `${localNumber(sim.t.toFixed(speed < 0.05 ? 4 : speed < 0.5 ? 3 : 1))} s`;
   }
   const paper = PALETTES[tone].paper;
   for (const [id, halo, bulb] of parts.glows) {
-    const c = app.doc.comps.find((x) => x.id === id), glow = shorted.size ? 0 : sim.glow(id);
+    const c = app.doc.comps.find((x) => x.id === id), glow = shorted.size || state === 'stop' ? 0 : sim.glow(id);
     halo.setAttribute('opacity', Math.min(1, glow ** 0.7 * 0.85).toFixed(3));
     halo.setAttribute('r', (24 + 22 * Math.min(1.6, glow ** 0.4)).toFixed(1));
     const color = c?.type === 'led' ? LED[c.color] : '#ffd23f';
@@ -160,7 +171,7 @@ let lastFrame = 0;
 function frame(time) {
   const seconds = Math.min(0.1, (time - lastFrame) / 1000);
   lastFrame = time;
-  const moving = running && sim.dynamic && !editor.busy;
+  const moving = state === 'run' && sim.dynamic && !editor.busy;
   let currentOf = (id) => sim.results?.get(id)?.i ?? 0;
   if (moving) {
     const sums = new Map();
@@ -173,7 +184,7 @@ function frame(time) {
     // With fast alternating current the dots stay where they are, as the electrons do.
     if (steps) currentOf = (id) => (sums.get(id) || 0) / steps;
   }
-  if (!editor.busy && parts.wires.length + parts.comps.length && (moving || !sim.dynamic)) flow(seconds, currentOf);
+  if (!editor.busy && parts.wires.length + parts.comps.length && state === 'run') flow(seconds, currentOf);
   if (moving) live(false);
   if (!$('scope').hidden) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
   requestAnimationFrame(frame);
@@ -228,7 +239,7 @@ function open(doc, settings = {}) {
   scope.clear(); scope.traces = []; restartFlow();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
-  running = true;
+  state = 'run';
   changed();
   if (settings.speed) setSpeed(wanted);
   inspect(); editor.fit(); save();
@@ -238,7 +249,7 @@ function open(doc, settings = {}) {
 function picture() {
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   holder.style.cssText = 'position:absolute;visibility:hidden';
-  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { values: $('show-values').checked, readings: $('show-readings').checked ? readingTexts() : undefined, live: false });
+  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { readings: visibleReadings(), live: false });
   document.body.append(holder);
   const box = holder.firstChild.getBBox();
   holder.remove();
@@ -318,7 +329,7 @@ for (const [type, { values }] of Object.entries(TYPES)) {
   $('components').append(button);
 }
 for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
-for (const id of ['show-values', 'show-readings', 'show-flow']) $(id).onchange = () => editor.draw();
+for (const id of ['show-readings', 'show-flow']) $(id).onchange = () => editor.draw();
 
 $('undo').onclick = () => travel(past, future);
 $('redo').onclick = () => travel(future, past);
@@ -330,8 +341,10 @@ $('examples').onchange = () => {
   if (app.doc.comps.length) keep();
   open(doc, settings);
 };
-$('play').onclick = () => { running = !running; showParts(); };
-$('reset').onclick = () => { sim.reset(); scope.clear(); live(true); };
+function setState(next) { state = next; showParts(); editor.draw(); }
+$('play').onclick = () => setState(state === 'run' ? 'pause' : 'run');
+// Takes the power away: time returns to zero, capacitors lose their charge and lamps go out.
+$('stop').onclick = () => { sim.reset(); scope.clear(); restartFlow(); setState('stop'); };
 $('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); live(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
 $('scope-close').onclick = () => { keep(); for (const c of app.doc.comps) c.scopeU = c.scopeI = false; changed(); inspect(); };
@@ -373,6 +386,8 @@ addEventListener('keydown', (event) => {
   const command = event.ctrlKey || event.metaKey, k = event.key.toLowerCase();
   const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   const run = (f) => { event.preventDefault(); f(); };
+  if (editor.wiring && (k === 'backspace' || k === 'delete' || (command && k === 'z'))) { run(() => editor.unwire()); return; }
+  if (editor.wiring && k === 'enter' && !target.matches?.('button, a')) { run(() => editor.endWire()); return; }
   if (command && k === 'z') run(() => event.shiftKey ? travel(future, past) : travel(past, future));
   else if (command && k === 'y') run(() => travel(future, past));
   else if (command && k === 'd') run(ACTIONS.duplicate);
@@ -384,7 +399,7 @@ addEventListener('keydown', (event) => {
   else if (k === 'f') ACTIONS.flip();
   else if (k === 'w') editor.setTool('wire');
   else if (k === 'v') editor.setTool('select');
-  else if (k === ' ' && !target.matches?.('button, a, input')) run(() => { if (sim.dynamic && !event.repeat) $('play').click(); editor.setSpace(true); });
+  else if (k === ' ' && !target.matches?.('button, a, input')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
   else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
     const [dx, dy] = arrows, next = transform(app.doc, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), arrows);
     if (next) { app.wires = new Set(); app.commit(next); }

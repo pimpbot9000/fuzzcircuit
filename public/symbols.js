@@ -49,20 +49,22 @@ function valueText(c) {
   }
 }
 
+export const hasValue = (c) => valueText(c) !== '';
+
 const subscript = (name) => name.replace(/\d+$/, (n) => [...n].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join(''));
 
 /** The texts of a component: above it, or on its right side if it stands upright. */
-function labels(c, p, { values, reading }) {
+function labels(c, p, reading) {
   const text = (x, y, anchor, content, extra) => `<text ${FONT} x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${content}</text>`;
   const upright = c.rot % 2 === 1;
-  const value = values ? valueText(c) : '';
-  const name = `<tspan font-weight="600">${escape(subscript(c.name))}</tspan>${c.name && value ? '  ' : ''}${escape(value)}`;
+  const value = c.showValue ? valueText(c) : '', shownName = c.showName ? c.name : '';
+  const name = `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>${shownName && value ? '  ' : ''}${escape(value)}`;
   const style = `font-size="13" fill="${p.ink}" style="white-space:pre"`;
   const readingStyle = `class="reading" font-size="14" font-weight="700" fill="${p.reading}"`;
   const x = c.x * GRID, y = c.y * GRID;
   const hasReading = reading !== undefined;
   if (upright) { // one thing on each line, because there is often another branch on the right
-    const title = c.name && `<tspan font-weight="600">${escape(subscript(c.name))}</tspan>`;
+    const title = shownName && `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>`;
     const lines = [...(title ? [[title, style]] : []), ...value.split(/, |\//).filter(Boolean).map((v) => [escape(v), style]), ...(hasReading ? [[escape(reading), readingStyle]] : [])];
     return lines.map(([content, extra], i) => text(x + 24, y + 5 + (i - (lines.length - 1) / 2) * 17, 'start', content, extra)).join('');
   }
@@ -72,9 +74,9 @@ function labels(c, p, { values, reading }) {
 const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter';
 
 /**
- * The whole circuit. options: { values, readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow }
+ * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow }
  */
-export function drawCircuit(doc, p, { values = true, readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true } = {}) {
+export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true } = {}) {
   const px = (n) => n * GRID;
   const out = [];
   doc.wires.forEach(([x1, y1, x2, y2], i) => {
@@ -97,7 +99,7 @@ export function drawCircuit(doc, p, { values = true, readings, selection = new S
     if (n > 2) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.ink}" stroke="none"/>`);
     else if (n === 1 && live) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.paper}" stroke="${p.muted}" stroke-width="1.500"/>`);
   }
-  for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(c, p, { values, reading: isMeter(c) ? readings?.get(c.id) : undefined })}</g>`);
+  for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(c, p, isMeter(c) ? readings?.get(c.id) : undefined)}</g>`);
   return `<g fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g>`;
 }
 

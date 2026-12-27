@@ -3,9 +3,12 @@
 Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkentäkaavio, ja se toimii.
 
 - **Komponentit:** paristo, vaihtojännite, vastus, säätövastus, lamppu, kytkin, virta- ja jännitemittari, diodi, LED, kondensaattori ja käämi.
-- **Piirtäminen:** vedä komponentti paletista tai klikkaa sitä ja sitten piirtoaluetta. Johdin vedetään komponentin päästä tai toisesta johtimesta,
-  ja se etsii reittinsä itse. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia.
+- **Piirtäminen:** vedä komponentti paletista tai klikkaa sitä ja sitten piirtoaluetta. Johdin alkaa klikkaamalla komponentin päätä
+  (tai Johdin-työkalulla mitä tahansa kohtaa) ja kulkee klikattujen pisteiden kautta. Se on valmis, kun se osuu komponenttiin tai johtimeen,
+  tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia.
   Risteävät johtimet ovat yhteydessä vain, jos risteyksessä on piste.
+- **Nimet ja arvot:** komponentin nimen ja arvon näkymisen kaaviossa voi valita komponentti-ikkunasta, myös usealle kerralla.
+- **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
 - **Mittaaminen:** **Kirjaa mittaus** tallentaa mittareiden lukemat taulukkoon, jonka voi kopioida tai avata [FuzzPlotissa](https://fuzzplot.app).
 - **Oskilloskooppi:** valitse komponentti ja rastita jännite tai virta. Valinta näkyy, kun piirissä on kondensaattori, käämi tai vaihtojännite.
 - **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.

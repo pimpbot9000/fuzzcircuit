@@ -31,7 +31,6 @@
     </div>
     <div id="components"></div>
     <div class="checks">
-      <label><input type="checkbox" id="show-values" checked><span data-i18n="show.values">Arvot</span></label>
       <label><input type="checkbox" id="show-readings" checked><span data-i18n="show.readings">Lukemat</span></label>
       <label><input type="checkbox" id="show-flow" checked><span data-i18n="show.current">Virta</span></label>
     </div>
@@ -51,9 +50,9 @@
         <button id="copy" class="main"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-i18n="copy">Kopioi kuva</span></button>
       </div>
       <p id="warning" role="alert" hidden></p>
-      <div id="time" class="bar bottom left" hidden>
+      <div id="time" class="bar bottom left" role="group" data-i18n-label="time">
         <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="run" d="M7 4v16l13-8z" fill="currentColor"/><path class="pause" d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
-        <button id="reset" data-i18n-label="time.reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5v14L8 12z"/></svg></button>
+        <button id="stop" data-i18n-label="time.stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg></button>
         <select id="speed" data-i18n-label="time.speed"></select>
         <output id="clock"></output>
       </div>

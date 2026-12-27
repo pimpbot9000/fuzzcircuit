@@ -20,18 +20,18 @@ const texts = {
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
     'examples': 'Esimerkit…', 'clear': 'Tyhjennä',
     'copy': 'Kopioi kuva', 'share': 'Kopioi linkki', 'png': 'Lataa PNG', 'svg': 'Lataa SVG',
-    'show.values': 'Arvot', 'show.readings': 'Lukemat', 'show.current': 'Virta',
+    'show.name': 'Näytä nimi', 'show.value': 'Näytä arvo', 'show.readings': 'Lukemat', 'show.current': 'Virta',
     'area': 'Kytkentäkaavio',
 
     'example.lamp': 'Lampun virta ja jännite', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
     'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä',
 
-    'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Pysäytä (välilyönti)', 'time.reset': 'Alusta', 'time.speed': 'Ajan nopeus',
+    'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
     'time.normal': 'Normaali nopeus', 'time.slow': '1/{n} nopeus',
 
     'empty.title': 'Näin pääset alkuun',
     'empty.1': 'Vedä komponentteja piirtoalueelle.',
-    'empty.2': 'Vedä johdin komponentin päästä toiseen.',
+    'empty.2': 'Klikkaa komponentin päätä ja sitten pisteitä, joiden kautta johdin kulkee. Johdin on valmis, kun klikkaat toista komponenttia tai johdinta.',
     'empty.3': 'Klikkaa komponenttia, niin voit muuttaa sen arvoja. Kytkin kääntyy klikkaamalla.',
     'empty.4': 'R kääntää, Delete poistaa.',
     'many': '{count} valittua',
@@ -57,6 +57,7 @@ const texts = {
     'quantity.voltage': 'jännite', 'quantity.current': 'virta',
 
     'warn.short': 'Oikosulku! Jännitelähteen navat on yhdistetty ilman vastusta.',
+    'say.wire': 'Enter: valmis, Esc: peruuta',
     'say.copied': 'Kopioitu', 'say.linkCopied': 'Linkki kopioitu', 'say.failed': 'Kopiointi ei onnistunut', 'say.badLink': 'Linkin piiriä ei voitu avata',
     'say.tooLong': 'Piiri on liian suuri linkkiin', 'say.plotFailed': 'FuzzPlotin avaaminen ei onnistunut', 'say.cleared': 'Tyhjennetty. Kumoa: Ctrl+Z',
   },
@@ -76,18 +77,18 @@ const texts = {
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
     'examples': 'Examples…', 'clear': 'Clear',
     'copy': 'Copy image', 'share': 'Copy link', 'png': 'Download PNG', 'svg': 'Download SVG',
-    'show.values': 'Values', 'show.readings': 'Readings', 'show.current': 'Current',
+    'show.name': 'Show name', 'show.value': 'Show value', 'show.readings': 'Readings', 'show.current': 'Current',
     'area': 'Circuit diagram',
 
     'example.lamp': 'Current and voltage of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',
     'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC',
 
-    'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.reset': 'Restart', 'time.speed': 'Speed of time',
+    'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',
     'time.normal': 'Normal speed', 'time.slow': '1/{n} speed',
 
     'empty.title': 'Getting started',
     'empty.1': 'Drag components onto the drawing area.',
-    'empty.2': 'Drag a wire from the end of one component to another.',
+    'empty.2': 'Click the end of a component and then the points that the wire goes through. The wire is ready when you click another component or wire.',
     'empty.3': 'Click a component to change its values. Click a switch to flip it.',
     'empty.4': 'R rotates, Delete removes.',
     'many': '{count} selected',
@@ -113,6 +114,7 @@ const texts = {
     'quantity.voltage': 'voltage', 'quantity.current': 'current',
 
     'warn.short': 'Short circuit! The poles of a source are joined without any resistance.',
+    'say.wire': 'Enter: done, Esc: cancel',
     'say.copied': 'Copied', 'say.linkCopied': 'Link copied', 'say.failed': 'Copying failed', 'say.badLink': 'The circuit in the link could not be opened',
     'say.tooLong': 'The circuit is too large for a link', 'say.plotFailed': 'Could not open FuzzPlot', 'say.cleared': 'Cleared. Undo: Ctrl+Z',
   },

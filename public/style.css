@@ -37,7 +37,7 @@ button.main { background: var(--accent-soft); color: var(--accent); font-weight:
 button.plain { background: none; color: var(--muted); }
 button svg { width: 19px; height: 19px; flex: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-#drawing:focus-visible { outline: none; }
+#drawing:is(:focus, :focus-visible) { outline: none; }
 select, input:not([type=checkbox], [type=range]) { width: 100%; height: 36px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); font-variant-numeric: tabular-nums; }
 input[aria-invalid=true] { border-color: var(--danger); }
 input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
@@ -105,7 +105,7 @@ aside > section { padding: 12px; }
 .readings dt { color: var(--muted); }
 .readings dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .readings small { grid-column: 1 / -1; color: var(--muted); }
-.scope-choice { display: flex; gap: 16px; }
+.choices { display: flex; gap: 16px; }
 #data { display: grid; gap: 9px; margin-top: auto; border-top: 1px solid var(--line); }
 .data-head { display: flex; align-items: center; }
 .data-head h2 { flex: 1; }

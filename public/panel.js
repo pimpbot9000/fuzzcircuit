@@ -2,6 +2,7 @@
 import { t, localNumber } from './i18n.js';
 import { UNITS, unitFor, given, measured, parse } from './format.js';
 import { LIMITS, LED_COLORS } from './model.js';
+import { hasValue } from './symbols.js';
 import { fuzzPlotUrl } from './fuzzplot.js';
 
 // [value, text, unit, [slider from, to, step]]
@@ -29,7 +30,7 @@ const ICONS = {
   duplicate: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/>', remove: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
 };
 
-/** app: { set(id, name, value, last), act(name), toggle(id) } */
+/** app: { set(id, name, value, last), setAll(name, value), act(name), toggle(id) } */
 export function createInspector(root, app) {
   let shown = null, cells = null;
 
@@ -80,6 +81,18 @@ export function createInspector(root, app) {
     return make('label', { className: 'check' }, box, make('span', { textContent: t(label) }));
   }
 
+  /** Boxes for the name and the value in the drawing, for one or many components. */
+  function labelChoices(comps) {
+    const choice = (name, label, list) => {
+      if (!list.length) return null;
+      const count = list.filter((c) => c[name]).length;
+      const box = make('input', { type: 'checkbox', checked: count === list.length, indeterminate: count > 0 && count < list.length });
+      box.onchange = () => app.setAll(name, box.checked);
+      return make('label', { className: 'check' }, box, make('span', { textContent: t(label) }));
+    };
+    return make('div', { className: 'choices' }, ...[choice('showName', 'show.name', comps), choice('showValue', 'show.value', comps.filter(hasValue))].filter(Boolean));
+  }
+
   const actions = (names) => make('div', { className: 'actions' }, ...names.map((name) => {
     const button = make('button', { ariaLabel: t(name), title: t(name), onclick: () => app.act(name) }, icon(ICONS[name]));
     return button;
@@ -96,7 +109,7 @@ export function createInspector(root, app) {
       }
       if (!shown) {
         const count = comps.length + wires;
-        root.replaceChildren(make('h2', { textContent: count === 1 ? t('wire') : t('many', { count }) }), actions(comps.length ? ['duplicate', 'remove'] : ['remove']));
+        root.replaceChildren(make('h2', { textContent: count === 1 ? t('wire') : t('many', { count }) }), actions(comps.length ? ['duplicate', 'remove'] : ['remove']), ...(comps.length ? [labelChoices(comps)] : []));
         return;
       }
       const c = shown;
@@ -106,13 +119,14 @@ export function createInspector(root, app) {
       const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'capacitor', 'inductor', 'ac'].includes(c.type);
       const parts = [make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
+      parts.push(labelChoices([c]));
       for (const spec of FIELDS[c.type] || []) parts.push(field(c, spec));
       cells = Object.fromEntries(['u', 'i', 'p'].map((k) => [k, make('dd')]));
       const effective = make('small', { textContent: t('reading.effective'), hidden: true });
       cells.effective = effective;
       const wanted = { ammeter: ['i'], voltmeter: ['u'] }[c.type] || ['u', 'i', 'p'];
       parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', { textContent: t(`reading.${k}`) }), cells[k]]), effective));
-      if (dynamic) parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('scope.add') }), make('div', { className: 'scope-choice' }, checkbox(c, 'scopeU', 'scope.u'), checkbox(c, 'scopeI', 'scope.i'))));
+      if (dynamic) parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', 'scope.u'), checkbox(c, 'scopeI', 'scope.i'))));
       root.replaceChildren(...parts);
     },
     update(reading, alternating) {
@@ -146,7 +160,7 @@ export function createTable(app) {
   function show() {
     try { localStorage.setItem(STORE, JSON.stringify(data)); } catch { /* The table still works. */ }
     const columns = used(), has = data.rows.length > 0;
-    $('record').disabled = !app.meters().length;
+    $('record').disabled = !app.meters().length || !app.powered();
     $('data-hint').hidden = has; $('data-hint').textContent = t(app.meters().length ? 'data.empty' : 'data.noMeters');
     $('data-clear').hidden = $('data-copy').hidden = !has;
     $('data-plot').hidden = columns.length < 2;
