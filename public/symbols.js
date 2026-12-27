@@ -20,7 +20,7 @@ export function symbol(c, p, turn = 0) {
   const circle = (r = 16) => `<circle r="${r}" fill="${p.paper}"/>`;
   const triangle = `<path d="M-9 -10V10L9 0Z" fill="${p.paper}"/>${line('M9 -10V10')}`;
   switch (c.type) {
-    case 'battery': return line('M-40 0H-5M5 0H40') + line('M-5 -15V15') + line('M5 -7V7', 'stroke-width="4.5"') + plus(-15);
+    case 'battery': return line('M-40 0H-5M5 0H40') + line('M-5 -15V15') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15);
     case 'ac': return line('M-40 0H-16M16 0H40') + circle() + `<path transform="rotate(${-turn})" d="M-8.500 0c2.800-7.500 5.700-7.500 8.500 0s5.700 7.500 8.500 0"/>`;
     case 'resistor': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>`;
     case 'rheostat': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>` + line('M-15 15L14 -14', 'stroke-width="1.7"') + `<path d="M17 -17L14.500 -8.500L8.500 -14.500Z" fill="${p.ink}" stroke="none"/>`;
@@ -28,8 +28,8 @@ export function symbol(c, p, turn = 0) {
     case 'switch': return line('M-40 0H-16M16 0H40') + line(c.closed ? 'M-16 0H16' : 'M-16 0L13 -15', 'stroke-width="2.4"') + [-16, 16].map((x) => `<circle cx="${x}" r="2.800" fill="${p.ink}" stroke="none"/>`).join('');
     case 'ammeter': return line('M-40 0H-16M16 0H40') + circle() + letter('A') + plus(-24);
     case 'voltmeter': return line('M-40 0H-16M16 0H40') + circle() + letter('V') + plus(-24);
-    case 'diode': return line('M-40 0H40') + triangle;
-    case 'led': return line('M-40 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M2 -13L9 -20M9 -10L16 -17', 'stroke-width="1.5"') + `<path d="M11 -22l-1.200 5l-3.800 -3.800ZM18 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
+    case 'diode': return line('M-40 0H-9M9 0H40') + triangle;
+    case 'led': return line('M-40 0H-9M9 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M2 -13L9 -20M9 -10L16 -17', 'stroke-width="1.5"') + `<path d="M11 -22l-1.200 5l-3.800 -3.800ZM18 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
     case 'capacitor': return line('M-40 0H-4M4 0H40') + line('M-4 -14V14M4 -14V14', 'stroke-width="2.4"');
     case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
   }
@@ -37,7 +37,7 @@ export function symbol(c, p, turn = 0) {
 
 /** The lines of a symbol without their own colors and widths, for the halo that follows its shape. */
 const outline = (c, p) => symbol(c, p).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h7M[^>]*>/g, '') // no letters or plus signs
-  .replace(/ (?:fill|stroke|stroke-width|class)="[^"]*"/g, '').replace('M-40 0', 'M-37 0').replace(/H40/, 'H37');
+  .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|class)="[^"]*"/g, '').replace('M-40 0', 'M-37 0').replace(/H40/, 'H37');
 
 /** The value that is written next to a component. */
 function valueText(c) {
