@@ -26,11 +26,21 @@ test('a turned direction changes the sign', () => {
   near(read(loop(probe(2, 0, { flip: true })), 4).i, -0.2);
   assert.deepEqual(probeDirection(loop(), { x: 2, y: 0, flip: true }), [-1, 0]);
 });
-test('no current where wires branch, and nothing in empty space', () => {
-  const d = build([...loop().wires, [2, 0, 2, -4]], ...loop().comps.map((c) => [c.type, c.x, c.y, c.rot, c]), probe(2, 0), probe(2, -2), probe(30, 30));
-  near(read(d, 4).v, 6); assert.ok(Number.isNaN(read(d, 4).i));
-  near(read(d, 5).i, 0);
-  assert.ok(Number.isNaN(read(d, 6).v));
+test('where wires branch, the current is the sum of what comes in', () => {
+  // two resistors side by side: 6 V over 10 and 20 ohms
+  const d = build([[0, 0, 0, 2], [0, 0, 14, 0], [8, 0, 8, 2], [14, 0, 14, 2], [8, 6, 8, 8], [14, 6, 14, 8], [0, 8, 14, 8], [0, 6, 0, 8]],
+    ['battery', 0, 4, 1, { u: 6 }], ['resistor', 8, 4, 1, { r: 10 }], ['resistor', 14, 4, 1, { r: 20 }], probe(8, 0), probe(8, 8), probe(8, 0, { flip: true }), probe(11, 0));
+  for (const id of [4, 5, 6]) near(read(d, id).i, 0.9);
+  near(read(d, 7).i, 0.3);
+  // a branch that leads nowhere, and components joined without wires
+  const open = build([[2, 0, 2, -4], [0, 0, 0, 2], [0, 0, 4, 0], [8, 0, 8, 8], [0, 8, 8, 8], [0, 6, 0, 8]], ['battery', 0, 4, 1, { u: 6 }], ['resistor', 6, 0, 0, { r: 10 }], probe(2, 0));
+  near(read(open, 3).i, 0.6);
+  const tight = build([[8, 0, 8, 4], [0, 4, 8, 4]], ['battery', 0, 2, 1, { u: 6 }], ['resistor', 2, 0, 0, { r: 10 }], ['resistor', 6, 0, 0, { r: 20 }], ['resistor', 4, 2, 1, { r: 20 }], probe(4, 0));
+  near(read(tight, 5).i, 0.3);
+});
+test('nothing in empty space', () => {
+  const d = loop(probe(30, 30));
+  assert.ok(Number.isNaN(read(d, 4).v) && Number.isNaN(read(d, 4).i));
 });
 test('a part without a source has no potential', () => {
   const d = build([[20, 0, 24, 0]], ['battery', 0, 4, 1], ['resistor', 18, 0, 0], probe(22, 0));

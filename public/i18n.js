@@ -49,7 +49,7 @@ const texts = {
     'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
     'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
     'invalid': 'Kirjoita luku väliltä {min} – {max}.',
-    'probe.measures': 'Lukema kaaviossa', 'probe.graph': 'Kuvaaja alhaalla', 'probe.note': 'Potentiaali on 0 V jännitelähteen miinusnavassa. Virran voi mitata johtimesta, mutta ei haarautumiskohdasta.',
+    'probe.measures': 'Lukema kaaviossa', 'probe.graph': 'Kuvaaja alhaalla', 'probe.note': 'Potentiaali on 0 V jännitelähteen miinusnavassa. Haarautumispisteessä virta on pisteeseen tulevien virtojen summa.',
     'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
 
@@ -108,7 +108,7 @@ const texts = {
     'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
     'switch.open': 'Open the switch', 'switch.close': 'Close the switch',
     'invalid': 'Enter a number from {min} to {max}.',
-    'probe.measures': 'Reading in the diagram', 'probe.graph': 'Graph below', 'probe.note': 'The potential is 0 V at the negative pole of the source. The current can be measured in a wire, but not where wires branch.',
+    'probe.measures': 'Reading in the diagram', 'probe.graph': 'Graph below', 'probe.note': 'The potential is 0 V at the negative pole of the source. Where wires branch, the current is the sum of the currents that come to the point.',
     'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
     'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
 

@@ -71,7 +71,7 @@ export class Simulation {
 
   /**
    * Takes a new circuit into use. Components with a familiar id keep their charge and current.
-   * probes: [{ id, node, current: [[element id, factor]] or null, graph }]. In their results v is the potential.
+   * probes: [{ id, node, current: [[element id, factor]] or null, into: the same for every branch, graph }]. In their results v is the potential.
    */
   load(elements, probes = []) {
     this.probes = probes;
@@ -196,7 +196,9 @@ export class Simulation {
     for (const probe of this.probes) {
       const out = this.results.get(probe.id);
       out.v = this.known.has(probe.node) ? this.#at(x, this.unknown.get(probe.node)) : NaN;
-      out.i = probe.current ? probe.current.reduce((sum, [id, factor]) => sum + factor * this.results.get(id).i, 0) : NaN;
+      const total = (parts) => parts.reduce((sum, [id, factor]) => sum + factor * this.results.get(id).i, 0);
+      // Where wires branch: all that comes to the point, which is also all that leaves it
+      out.i = probe.current ? total(probe.current) : probe.into ? probe.into.reduce((sum, branch) => sum + Math.max(0, total(branch)), 0) : NaN;
     }
   }
 

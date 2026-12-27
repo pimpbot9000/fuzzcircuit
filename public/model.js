@@ -271,7 +271,7 @@ function touched(doc, at, { x, y }) {
   return point || wire >= 0 ? { point, wire } : null;
 }
 
-/** The direction in which a probe counts the current as positive, or null where the current is not one number. */
+/** The direction in which a probe counts the current as positive, or null where wires branch or there is no wire. */
 export function probeDirection(doc, probe, at = points(doc)) {
   const hit = touched(doc, at, probe);
   if (!hit || (hit.point && hit.point.wires.length + hit.point.comps.length > 2)) return null;
@@ -372,17 +372,22 @@ export function wireCurrents(doc) {
 }
 
 /**
- * The probes for the simulation: { id, node, current, graph }. The current under the tip is a sum of component currents,
- * [[id, factor]], or null where wires branch.
+ * The probes for the simulation: { id, node, current, into, graph }. The current under the tip is a sum of component
+ * currents, [[id, factor]]. Where wires branch, into has such a sum for every branch, positive towards the point.
  */
 export function probesOf(doc, flowOf) {
   const { points: at, nodeAt, elements } = connections(doc);
+  const inWire = (wire, sign) => elements.map((e) => [e.id, sign * flowOf((id) => id === e.id ? 1 : 0)[wire]]).filter(([, f]) => Math.abs(f) > 1e-9);
   return doc.comps.filter(isProbe).map((c) => {
     const direction = probeDirection(doc, c, at), hit = touched(doc, at, c), sign = c.flip ? -1 : 1;
-    let current = null;
-    if (direction && hit.wire >= 0) current = elements.map((e) => [e.id, sign * flowOf((id) => id === e.id ? 1 : 0)[hit.wire]]).filter(([, f]) => Math.abs(f) > 1e-9);
+    let current = null, into = null;
+    if (direction && hit.wire >= 0) current = inWire(hit.wire, sign);
     else if (direction) current = hit.point.comps.length === 2 ? [[hit.point.comps[0].id, sign]] : [];
-    return { id: c.id, node: nodeAt(c), current, graph: c.scopeU || c.scopeI };
+    else if (hit) into = [
+      ...hit.point.wires.map((i) => inWire(i, doc.wires[i][2] === c.x && doc.wires[i][3] === c.y ? 1 : -1)),
+      ...hit.point.comps.map(({ id, end }) => [[id, end ? 1 : -1]]),
+    ];
+    return { id: c.id, node: nodeAt(c), current, into, graph: c.scopeU || c.scopeI };
   });
 }
 
