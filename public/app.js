@@ -444,13 +444,10 @@ function setDemo(on) {
   demo = on;
   document.documentElement.toggleAttribute('data-demo', on);
   editor.setTool('select'); app.select([], []);
-  showDemo(); editor.fit();
+  editor.fit();
 }
-function showDemo() {
-  $('demo').ariaPressed = String(demo);
-  $('demo').ariaLabel = $('demo').title = t(demo ? 'demo.end' : 'demo.start');
-}
-$('demo').onclick = () => setDemo(!demo);
+$('demo').onclick = () => setDemo(true);
+$('demo-end').onclick = () => setDemo(false);
 
 $('undo').onclick = () => travel(past, future);
 $('redo').onclick = () => travel(future, past);
@@ -560,9 +557,9 @@ function fillLists() {
   $('speed').value = String(speed); $('window').value = String(scope.window);
   for (const span of document.querySelectorAll('#components [data-i18n]')) span.textContent = t(span.dataset.i18n);
 }
-onLanguageChange(() => { fillLists(); showDemo(); showParts(); inspect(); editor.draw(); });
+onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
 
-paint(); fillLists(); showDemo(); editor.setTool('select');
+paint(); fillLists(); editor.setTool('select');
 let saved;
 try { const value = JSON.parse(recall(STORE)); if (value) saved = { ...value, doc: validate(value.doc) }; } catch { /* Start with the example. */ }
 if (!await openLink()) { const { doc, ...settings } = saved?.doc.comps.length ? saved : example('lamp'); open(doc, settings); }
