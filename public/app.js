@@ -11,7 +11,7 @@ import { measured } from './format.js';
 import { EXAMPLES, example } from './examples.js';
 
 const $ = (id) => document.getElementById(id);
-const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme';
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid';
 const SPEEDS = [1, 0.1, 0.01, 0.001];
 const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
@@ -20,6 +20,7 @@ const recall = (key) => { try { return localStorage.getItem(key); } catch { retu
 const sim = new Simulation();
 const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i').querySelector('canvas') });
 let tone = recall(THEME) === 'dark' ? 'dark' : 'light';
+let gridLines = recall(GRID_STYLE) === 'lines';
 let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
 let flowOf = () => [];
@@ -27,7 +28,7 @@ let shorted = new Set();
 
 const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
-  tone: () => tone,
+  tone: () => tone, gridLines: () => gridLines,
   drawOptions: () => ({ readings: visibleReadings(), flow: $('show-flow').checked && state !== 'stop', shorted: warned() }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) { keep(); app.doc = doc; restartFlow(); changed(); inspect(); },
@@ -89,6 +90,8 @@ function showParts() {
   $('warning').hidden = !warned().size; $('warning').textContent = t('warn.short');
   $('speed').hidden = $('clock').hidden = !sim.dynamic;
   $('stop').disabled = state === 'stop';
+  $('grid-style').toggleAttribute('data-lines', gridLines);
+  $('grid-style').ariaLabel = $('grid-style').title = t(gridLines ? 'grid.points' : 'grid.lines');
   $('scope').hidden = !scope.traces.length;
   $('graph-u').hidden = !scope.traces.some((x) => x.kind === 'u'); $('graph-i').hidden = !scope.traces.some((x) => x.kind === 'i');
   $('play').toggleAttribute('data-running', state === 'run');
@@ -330,6 +333,7 @@ for (const id of ['show-readings', 'show-flow']) $(id).onchange = () => editor.d
 $('undo').onclick = () => travel(past, future);
 $('redo').onclick = () => travel(future, past);
 $('fit').onclick = () => editor.fit();
+$('grid-style').onclick = () => { gridLines = !gridLines; remember(GRID_STYLE, gridLines ? 'lines' : 'dots'); showParts(); editor.draw(); };
 $('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cleared'); };
 $('examples').onchange = () => {
   const { doc, ...settings } = example($('examples').value);

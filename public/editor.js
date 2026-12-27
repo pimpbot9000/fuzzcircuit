@@ -3,10 +3,10 @@ import { newComponent, normalize, transform, overlaps, route, terminals, points 
 import { GRID, drawCircuit, glowGradients, PALETTES } from './symbols.js';
 
 /**
- * app: { doc, selection, wires, tone(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), redrawn() }
+ * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), redrawn() }
  */
 export function createEditor(svg, app) {
-  svg.innerHTML = `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse" x="-10" y="-10"><circle cx="10" cy="10" r="1.200" stroke="none"/></pattern>${glowGradients}</defs>
+  svg.innerHTML = `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse" x="-10" y="-10"><circle cx="10" cy="10" r="1.200" stroke="none"/><path d="M10 0V20M0 10H20" stroke-width="0.700"/></pattern>${glowGradients}</defs>
     <g id="world"><rect x="-40000" y="-40000" width="80000" height="80000" fill="url(#grid)" stroke="none"/><g id="circuit"></g><g id="overlay"></g></g>`;
   const world = svg.querySelector('#world'), circuit = svg.querySelector('#circuit'), overlay = svg.querySelector('#overlay');
   const view = { x: 0, y: 0, k: 1 };
@@ -24,7 +24,8 @@ export function createEditor(svg, app) {
     if (wiring && wiring.doc !== app.doc) stopWire();
     const doc = preview || app.doc;
     circuit.innerHTML = drawCircuit(doc, palette(), { ...app.drawOptions(), selection: app.selection, wires: preview ? new Set() : app.wires, flow: app.drawOptions().flow && !preview });
-    svg.querySelector('#grid circle').setAttribute('fill', palette().dots);
+    const [point, lines] = svg.querySelector('#grid').children;
+    point.setAttribute('fill', app.gridLines() ? 'none' : palette().dots); lines.setAttribute('stroke', app.gridLines() ? palette().dots : 'none');
     app.redrawn();
   }
 

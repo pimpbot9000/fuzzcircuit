@@ -75,6 +75,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #clock { min-width: 66px; padding: 3px 6px; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 #play .pause, #play[data-running] .run { display: none; }
 #play[data-running] .pause { display: inline; }
+/* The picture shows what the button changes to. */
+#grid-style .points, #grid-style[data-lines] .lines { display: none; }
+#grid-style[data-lines] .points { display: inline; }
 #warning { position: absolute; z-index: 1; top: 54px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; transform: translateX(-50%); border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
 #scope { flex: 0 0 clamp(170px, 34%, 300px); display: flex; flex-direction: column; padding: 4px 8px 4px 12px; }
