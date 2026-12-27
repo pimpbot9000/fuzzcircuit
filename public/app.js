@@ -230,6 +230,7 @@ function flow(seconds, currentOf, moments) {
   for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), most(moments.map((of) => of(id))), offsets.comps.get(id)));
 }
 
+const clearSmoke = () => { document.querySelectorAll('.puff').forEach((puff) => puff.remove()); $('status').textContent = ''; };
 /** The LEDs that have just burnt. This is no step in the history, so undoing what burnt a LED also mends it. */
 function burn(ids) {
   for (const id of ids) {
@@ -325,7 +326,7 @@ function setWindow(value) { scope.window = WINDOWS.includes(value) ? value : 5; 
 function open(doc, settings = {}) {
   app.doc = doc; app.selection = new Set(); app.wires = new Set(); editing = false;
   sim.load([]); sim.t = 0; sim.carry = 0;
-  document.querySelectorAll('.puff').forEach((puff) => puff.remove()); $('status').textContent = '';
+  clearSmoke();
   scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; restartFlow();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
@@ -449,7 +450,14 @@ $('examples').onchange = () => {
 function setState(next) { state = next; showParts(); editor.draw(); }
 $('play').onclick = () => setState(state === 'run' ? 'pause' : 'run');
 // Takes the power away: time returns to zero, capacitors lose their charge and lamps go out.
-$('stop').onclick = () => { sim.reset(); scope.clear(); restartFlow(); setState('stop'); };
+/** Burnt LEDs are as new when the simulation is stopped. Like burning, this is no step in the history. */
+function mend() {
+  const burnt = app.doc.comps.filter((c) => c.burnt);
+  if (!burnt.length) return;
+  for (const c of burnt) c.burnt = false;
+  clearSmoke(); changed(); inspect();
+}
+$('stop').onclick = () => { mend(); sim.reset(); scope.clear(); restartFlow(); setState('stop'); };
 $('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); live(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
 $('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('label')) { showScope(!scopeOpen); save(); } };

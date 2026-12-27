@@ -15,7 +15,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 - **Oskilloskooppi:** valitse komponentti ja rastita jännite tai virta. Valinta näkyy, kun piirissä on kondensaattori, käämi tai vaihtojännite.
   Alareunan palkki näyttää ja piilottaa oskilloskoopin, ja valitut käyrät säilyvät. Korkeutta säädetään vetämällä kahvasta kaavion ja oskilloskoopin välissä, ja kaksoisklikkaus palauttaa sen.
 - **Liukusäädin kaaviossa:** kun pariston, vaihtojännitteen tai säätövastuksen valitsee, sen alle tulee säädin.
-- **LED:** värin mukaan eri kynnysjännite. Liian suuri virta polttaa LEDin, ja sen voi vaihtaa uuteen. Suurin virta (30 mA) ja palaminen ovat nimellisarvoissa.
+- **LED:** värin mukaan eri kynnysjännite. Liian suuri virta polttaa LEDin, ja sen voi vaihtaa uuteen. Pysäytä-nappi korjaa kaikki palaneet. Suurin virta (30 mA) ja palaminen ovat nimellisarvoissa.
 - **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Nopeassa vaihtovirrassa virran pallerot värähtelevät paikallaan. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.
 - **Jakaminen:** kuva leikepöydälle, PNG tai SVG. Linkki sisältää koko piirin #-osassaan, joten se ei mene palvelimelle.
 
