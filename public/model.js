@@ -16,6 +16,8 @@ export const TYPES = {
   led: { letter: 'D', values: { color: 'red' } },
   capacitor: { letter: 'C', values: { c: 1e-3 } },
   inductor: { letter: 'L', values: { l: 0.1, r: 1 } },
+  // A measuring probe is no part of the circuit: its tip only touches the point (x, y).
+  probe: { letter: 'P', values: { potential: true, current: false, flip: false } },
 };
 export const LED_COLORS = ['red', 'yellow', 'green', 'blue', 'white'];
 /** Allowed values of the number fields. */
@@ -31,11 +33,13 @@ const key = (x, y) => `${x},${y}`;
 const clone = (doc) => ({ comps: doc.comps.map((c) => ({ ...c })), wires: doc.wires.map((w) => [...w]) });
 
 export const along = (c) => DIRECTIONS[c.rot];
+export const isProbe = (c) => c.type === 'probe';
 export function terminals(c) {
+  if (isProbe(c)) return [];
   const [dx, dy] = along(c);
   return [[c.x - 2 * dx, c.y - 2 * dy], [c.x + 2 * dx, c.y + 2 * dy]];
 }
-const inside = (c) => { const [dx, dy] = along(c); return [-1, 0, 1].map((n) => [c.x + n * dx, c.y + n * dy]); };
+const inside = (c) => { if (isProbe(c)) return []; const [dx, dy] = along(c); return [-1, 0, 1].map((n) => [c.x + n * dx, c.y + n * dy]); };
 
 export function newComponent(doc, type, x, y, rot = 0) {
   const { letter, values } = TYPES[type];
@@ -70,7 +74,7 @@ export function normalize(doc) {
     for (let i = 1; i < stops.length; i++) {
       const [[x1, y1], [x2, y2]] = [stops[i - 1], stops[i]];
       if (x1 === x2 && y1 === y2) continue;
-      const covered = doc.comps.some((c) => (along(c)[0] === 0) === vertical && (vertical
+      const covered = doc.comps.some((c) => !isProbe(c) && (along(c)[0] === 0) === vertical && (vertical
         ? c.x === x1 && Math.min(y1, y2) >= c.y - 2 && Math.max(y1, y2) <= c.y + 2
         : c.y === y1 && Math.min(x1, x2) >= c.x - 2 && Math.max(x1, x2) <= c.x + 2));
       if (!covered) pieces.set([x1, y1, x2, y2].join(), [x1, y1, x2, y2]);
@@ -221,6 +225,7 @@ export function transform(doc, ids, wires, change, [dx, dy] = [0, 0]) {
     const before = terminals(c);
     Object.assign(c, change(c));
     const after = terminals(c);
+    if (isProbe(c)) continue;
     if (key(...after[0]) === key(...before[1]) && key(...after[1]) === key(...before[0])) after.reverse(); // turned around: the wires stay
     after.forEach((p, i) => moved.set(key(...before[i]), p));
   }
@@ -257,7 +262,46 @@ export function transform(doc, ids, wires, change, [dx, dy] = [0, 0]) {
     const half = path && stretch(path, a), whole = half && stretch(half.reverse(), b);
     next.wires.push(...(whole && isClear(next, whole) ? whole.slice(1).map((p, i) => [...whole[i], ...p]) : route(next, a, b)));
   }
-  return normalize(next);
+  return keepProbes(doc, normalize(next), ids, moved);
+}
+
+/** What the tip of a probe touches: { point, wire }, or null in empty space. */
+function touched(doc, at, { x, y }) {
+  const point = at.get(key(x, y)), wire = point ? point.wires[0] ?? -1 : doc.wires.findIndex((w) => isOn(w, x, y));
+  return point || wire >= 0 ? { point, wire } : null;
+}
+
+/** The direction in which a probe counts the current as positive, or null where the current is not one number. */
+export function probeDirection(doc, probe, at = points(doc)) {
+  const hit = touched(doc, at, probe);
+  if (!hit || (hit.point && hit.point.wires.length + hit.point.comps.length > 2)) return null;
+  const w = doc.wires[hit.wire];
+  const [dx, dy] = w ? [Math.sign(w[2] - w[0]), Math.sign(w[3] - w[1])] : along(doc.comps.find((c) => c.id === hit.point.comps[0].id));
+  return probe.flip ? [-dx || 0, -dy || 0] : [dx, dy];
+}
+
+/** After a change the probes still touch the same conductor, although it lies in a new place. ids: the probes that were moved on purpose. */
+export function keepProbes(before, after, ids = new Set(), moved = new Map()) {
+  const probes = after.comps.filter((c) => isProbe(c) && !ids.has(c.id));
+  if (!probes.length) return after;
+  const old = connections(before), now = connections(after);
+  for (const c of probes) {
+    const hit = touched(before, old.points, c);
+    if (!hit) continue;
+    const place = moved.get(key(c.x, c.y));
+    if (hit.point && place) { [c.x, c.y] = place; continue; }
+    const net = old.nodeAt(c);
+    const mates = new Set(old.elements.flatMap((e) => [e.a === net && `${e.id},a`, e.b === net && `${e.id},b`]).filter(Boolean));
+    const nets = new Set(now.elements.flatMap((e) => [mates.has(`${e.id},a`) && e.a, mates.has(`${e.id},b`) && e.b]).filter((n) => n !== false));
+    if (now.nodeAt(c) !== null && (!nets.size || nets.has(now.nodeAt(c)))) continue;
+    let best = null, distance = Infinity;
+    for (const [x, y] of [...after.wires.flatMap(steps), ...[...now.points.values()].map((p) => [p.x, p.y])]) {
+      const d = Math.hypot(x - c.x, y - c.y);
+      if (d < distance && nets.has(now.nodeAt({ x, y }))) { distance = d; best = [x, y]; }
+    }
+    if (best) [c.x, c.y] = best;
+  }
+  return after;
 }
 
 /** What is connected: node number of every wire and the elements for the simulation. */
@@ -274,10 +318,13 @@ export function connections(doc) {
     }
     count++;
   }
+  const wireNodes = doc.wires.map((w) => node.get(key(w[0], w[1])));
   return {
     points: at,
-    wireNodes: doc.wires.map((w) => node.get(key(w[0], w[1]))),
-    elements: doc.comps.map((c) => { const [a, b] = terminals(c).map((p) => node.get(key(...p))); return { ...c, a, b }; }),
+    wireNodes,
+    /** The node under the tip of a probe, or null. */
+    nodeAt(probe) { const hit = touched(doc, at, probe); return !hit ? null : hit.point ? node.get(key(probe.x, probe.y)) : wireNodes[hit.wire]; },
+    elements: doc.comps.filter((c) => !isProbe(c)).map((c) => { const [a, b] = terminals(c).map((p) => node.get(key(...p))); return { ...c, a, b }; }),
   };
 }
 
@@ -322,6 +369,21 @@ export function wireCurrents(doc) {
     }
     return result;
   };
+}
+
+/**
+ * The probes for the simulation: { id, node, current }. The current under the tip is a sum of component currents,
+ * [[id, factor]], or null where wires branch.
+ */
+export function probesOf(doc, flowOf) {
+  const { points: at, nodeAt, elements } = connections(doc);
+  return doc.comps.filter(isProbe).map((c) => {
+    const direction = probeDirection(doc, c, at), hit = touched(doc, at, c), sign = c.flip ? -1 : 1;
+    let current = null;
+    if (direction && hit.wire >= 0) current = elements.map((e) => [e.id, sign * flowOf((id) => id === e.id ? 1 : 0)[hit.wire]]).filter(([, f]) => Math.abs(f) > 1e-9);
+    else if (direction) current = hit.point.comps.length === 2 ? [[hit.point.comps[0].id, sign]] : [];
+    return { id: c.id, node: nodeAt(c), current };
+  });
 }
 
 /** Checks a circuit that comes from a link or from storage. Throws if it is not a circuit. */

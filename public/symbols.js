@@ -1,5 +1,5 @@
 // Draws the circuit as SVG. Colors are written into the elements, so the same picture works outside the page.
-import { terminals, points } from './model.js';
+import { terminals, points, isProbe, probeDirection } from './model.js';
 import { given } from './format.js';
 
 export const GRID = 20;
@@ -32,6 +32,7 @@ export function symbol(c, p, turn = 0) {
     case 'led': return line('M-40 0H-9M9 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M5 -13L12 -20M12.500 -10L19.500 -17', 'stroke-width="1.5"') + `<path d="M14 -22l-1.200 5l-3.800 -3.800ZM21.500 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
     case 'capacitor': return line('M-40 0H-4M4 0H40') + line('M-4 -15V15M4 -15V15', 'stroke-width="2.4" stroke-linecap="butt"');
     case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
+    case 'probe': return line('M0 0L11 -11', 'stroke-width="1.7"') + `<path d="M8.500 -12.500L12.500 -8.500L27 -23A2.830 2.830 0 0 0 23 -27Z" fill="${p.accent || p.ink}" stroke="${p.accent || p.ink}" stroke-width="1.500"/>`;
   }
 }
 
@@ -65,7 +66,7 @@ function hasRoom(doc, c, width) {
   const left = c.x + 1, right = c.x + (24 + width) / GRID;
   const hits = (x1, y1, x2, y2) => x2 > left && x1 < right && y2 > c.y - 0.5 && y1 < c.y + 0.5;
   return !doc.wires.some(([x1, y1, x2, y2]) => hits(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)))
-    && !doc.comps.some((o) => { const [w, h] = o.rot % 2 ? [1, 2] : [2, 1]; return o !== c && hits(o.x - w, o.y - h, o.x + w, o.y + h); });
+    && !doc.comps.some((o) => { const [w, h] = o.rot % 2 ? [1, 2] : [2, 1]; return o !== c && !isProbe(o) && hits(o.x - w, o.y - h, o.x + w, o.y + h); });
 }
 
 /** The texts of a component: above it, or on its right side if it stands upright. */
@@ -78,6 +79,10 @@ function labels(doc, c, p, reading) {
   const style = `font-size="13" fill="${p.ink}" style="white-space:pre"`;
   const readingStyle = `class="reading" font-size="14" font-weight="700" fill="${p.reading}"`;
   const x = c.x * GRID, y = c.y * GRID;
+  if (isProbe(c)) { // beyond the end of the handle, farther out than the names of the components
+    const right = c.rot < 2, up = c.rot === 0 || c.rot === 3;
+    return text(x + (right ? 16 : -16), y + (up ? -39 : 49), right ? 'start' : 'end', `${name}${reading === undefined ? '' : `<tspan ${shownName ? 'dx="6" ' : ''}${readingStyle}>${escape(reading)}</tspan>`}`, `${style.replace('pre"', 'pre;paint-order:stroke"')} stroke="${p.paper}" stroke-width="5"`);
+  }
   const hasReading = reading !== undefined;
   if (upright) { // one thing on each line, because there is often another branch on the right
     const title = shownName && `<tspan font-weight="600">${escape(subscript(shownName))}</tspan>${equals ? ' =' : ''}`;
@@ -88,12 +93,13 @@ function labels(doc, c, p, reading) {
   return text(x, y - ((c.type === 'led' || (c.type === 'switch' && !c.closed)) && c.rot === 0 ? 26 : c.type === 'switch' ? 14 : 22), 'middle', name, style) + (hasReading ? text(x, y + 33, 'middle', escape(reading), readingStyle) : '');
 }
 
-const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter';
+const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter' || isProbe(c);
 
 /**
- * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow }
+ * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow,
+ * zeros: ids of the sources whose negative pole is the zero of the potential }
  */
-export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true } = {}) {
+export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [] } = {}) {
   const px = (n) => n * GRID;
   const out = [];
   const halo = `stroke="${p.accent}" stroke-width="11" opacity="0.4"`; // around what is chosen
@@ -101,22 +107,36 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
   doc.wires.forEach(([x1, y1, x2, y2], i) => {
     out.push(`<path data-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" stroke="${p.ink}"/>`);
   });
-  for (const c of doc.comps) {
+  const component = (c) => {
     const color = shorted.has(c.id) ? p.danger : p.ink;
     const place = `transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})"`;
     if (selection.has(c.id)) out.push(`<g ${place} ${halo}>${outline(c, p)}</g>`);
     if (live && (c.type === 'lamp' || c.type === 'led')) out.push(`<circle data-glow="${c.id}" ${place} r="38" fill="url(#glow-${c.type === 'led' ? c.color : 'lamp'})" stroke="none" opacity="0"/>`);
     out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(c, { ...p, ink: color }, c.rot * 90)}</g>`);
-  }
+  };
+  doc.comps.filter((c) => !isProbe(c)).forEach(component);
   if (flow) {
     const dots = `stroke="${p.flow}" stroke-width="6" stroke-dasharray="0 20" stroke-linecap="round" visibility="hidden"`;
     doc.wires.forEach(([x1, y1, x2, y2], i) => out.push(`<path data-flow-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" ${dots}/>`));
-    for (const c of doc.comps) out.push(`<path data-flow-comp="${c.id}" transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})" d="M-40 0H-20M20 0H40" ${dots}/>`);
+    for (const c of doc.comps) if (!isProbe(c)) out.push(`<path data-flow-comp="${c.id}" transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})" d="M-40 0H-20M20 0H40" ${dots}/>`);
   }
   for (const { x, y, wires: w, comps } of points(doc).values()) {
     const n = w.length + comps.length;
     if (n > 2) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.ink}" stroke="none"/>`);
     else if (n === 1 && live) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.paper}" stroke="${p.muted}" stroke-width="1.500"/>`);
+  }
+  const probes = doc.comps.filter(isProbe);
+  if (probes.some((c) => c.potential || c.scopeU)) for (const id of zeros) { // where the potential is zero
+    const c = doc.comps.find((o) => o.id === id);
+    if (!c) continue;
+    const [x, y] = terminals(c)[1].map(px), upright = c.rot % 2 === 1;
+    out.push(`<circle cx="${x}" cy="${y}" r="3.500" fill="${p.reading}" stroke="none"/><text ${FONT} font-size="12" font-weight="600" fill="${p.reading}" stroke="none" text-anchor="${upright ? 'end' : 'middle'}" x="${upright ? x - 9 : x}" y="${upright ? y + 4 : y + 18}">0 V</text>`);
+  }
+  for (const c of probes) {
+    const way = (c.current || c.scopeI) && probeDirection(doc, c);
+    component(c);
+    out.push(way ? `<path transform="translate(${px(c.x)} ${px(c.y)}) rotate(${Math.atan2(way[1], way[0]) * 180 / Math.PI})" d="M-5 -6L7 0L-5 6Z" fill="${p.accent}" stroke="${p.paper}" stroke-width="1"/>`
+      : `<circle cx="${px(c.x)}" cy="${px(c.y)}" r="3.500" fill="${p.accent}" stroke="none"/>`);
   }
   for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(doc, c, p, isMeter(c) ? readings?.get(c.id) : undefined)}</g>`);
   return `<g fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g>`;

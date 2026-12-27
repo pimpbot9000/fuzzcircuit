@@ -64,18 +64,23 @@ function unionFind() {
 
 export class Simulation {
   elements = [];
+  probes = [];
   t = 0;
   states = new Map();   // what a component remembers: charge, coil current, filament heat
   carry = 0;
 
-  /** Takes a new circuit into use. Components with a familiar id keep their charge and current. */
-  load(elements) {
+  /**
+   * Takes a new circuit into use. Components with a familiar id keep their charge and current.
+   * probes: [{ id, node, current: [[element id, factor]] or null }]. In their results v is the potential.
+   */
+  load(elements, probes = []) {
+    this.probes = probes;
     this.elements = elements.map((e) => ({ ...e }));
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
       ? old.get(e.id) : { type: e.type, v: 0, i: 0, heat: 0, vd: 0 }]));
     this.dynamic = isDynamic(this.elements);
-    this.results = new Map(this.elements.map((e) => [e.id, { v: 0, i: 0 }]));
+    this.results = new Map([...this.elements.map((e) => [e.id, { v: 0, i: 0 }]), ...probes.map((e) => [e.id, { v: NaN, i: NaN }])]);
     this.#index();
     this.period = Math.max(0, ...this.elements.filter((e) => e.type === 'ac').map((e) => 1 / e.freq));
     this.#clearMeans();
@@ -95,6 +100,10 @@ export class Simulation {
     for (const e of this.elements) { parts.find(e.a); parts.find(e.b); if (conducts(e)) parts.join(e.a, e.b); }
     const grounded = new Map();
     for (const e of this.elements) if (['battery', 'ac'].includes(e.type) && !grounded.has(parts.find(e.b))) grounded.set(parts.find(e.b), e.b);
+    /** The nodes whose potential is known: those connected to a source. Its negative pole is at zero. */
+    const powered = new Set(grounded.keys());
+    this.zeros = [...grounded.values()].map((node) => this.elements.find((e) => ['battery', 'ac'].includes(e.type) && e.b === node).id);
+    this.known = new Set(this.elements.flatMap((e) => [e.a, e.b]).filter((node) => powered.has(parts.find(node))));
     this.unknown = new Map();
     let n = 0;
     for (const e of this.elements) for (const node of [e.a, e.b]) {
@@ -184,6 +193,11 @@ export class Simulation {
       if (change < 1e-7) break;
     }
     for (const e of elements) this.#result(e, x, mode, k, history);
+    for (const probe of this.probes) {
+      const out = this.results.get(probe.id);
+      out.v = this.known.has(probe.node) ? this.#at(x, this.unknown.get(probe.node)) : NaN;
+      out.i = probe.current ? probe.current.reduce((sum, [id, factor]) => sum + factor * this.results.get(id).i, 0) : NaN;
+    }
   }
 
   #at = (x, node) => node < 0 ? 0 : x[node];
@@ -281,12 +295,12 @@ export class Simulation {
 
   // Means over one period, for the readings of an alternating current circuit
   #clearMeans() {
-    this.sums = new Map(this.elements.map((e) => [e.id, [0, 0, 0, 0, 0]]));
+    this.sums = new Map([...this.elements, ...this.probes].map((e) => [e.id, [0, 0, 0, 0, 0]]));
     this.means = null; this.collected = 0;
   }
 
   #collect(h) {
-    for (const e of this.elements) {
+    for (const e of [...this.elements, ...this.probes]) {
       const { v, i } = this.results.get(e.id), s = this.sums.get(e.id);
       s[0] += v * v * h; s[1] += i * i * h; s[2] += v * h; s[3] += i * h; s[4] += v * i * h;
     }

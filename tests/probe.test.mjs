@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newComponent, normalize, transform, connections, wireCurrents, probesOf, probeDirection, validate } from '../public/model.js';
+import { Simulation } from '../public/solver.js';
+
+const build = (wires, ...comps) => { const d = { comps: [], wires }; for (const [type, x, y, rot, values] of comps) d.comps.push({ ...newComponent(d, type, x, y, rot), ...values }); return normalize(d); };
+const run = (d) => { const sim = new Simulation(); sim.load(connections(d).elements, probesOf(d, wireCurrents(d))); return sim; };
+const near = (a, b, e = 1e-4) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
+const probe = (x, y, values) => ['probe', x, y, 0, values];
+// 6 V, and 10 ohms at the top and 20 ohms on the right: 0.2 A clockwise
+const loop = (...probes) => build([[0, 0, 0, 2], [0, 0, 4, 0], [8, 0, 12, 0], [12, 0, 12, 2], [12, 6, 12, 8], [0, 8, 12, 8], [0, 6, 0, 8]],
+  ['battery', 0, 4, 1, { u: 6 }], ['resistor', 6, 0, 0, { r: 10 }], ['resistor', 12, 4, 1, { r: 20 }], ...probes);
+const read = (d, id) => run(d).results.get(id);
+
+test('a probe shows the potential against the negative pole, and the current', () => {
+  const d = loop(probe(2, 0), probe(10, 0), probe(5, 8), probe(12, 1), probe(0, 2));
+  for (const [id, v, i] of [[4, 6, 0.2], [5, 4, 0.2], [6, 0, -0.2], [7, 4, 0.2]]) { near(read(d, id).v, v); near(read(d, id).i, i); }
+  near(read(d, 8).v, 6); near(Math.abs(read(d, 8).i), 0.2);
+});
+test('a probe changes nothing in the circuit, and the wire under it stays whole', () => {
+  const plain = loop(), probed = loop(probe(2, 0), probe(5, 8));
+  assert.deepEqual(probed.wires, plain.wires);
+  assert.equal(read(probed, 2).i, read(plain, 2).i);
+});
+test('a turned direction changes the sign', () => {
+  near(read(loop(probe(2, 0, { flip: true })), 4).i, -0.2);
+  assert.deepEqual(probeDirection(loop(), { x: 2, y: 0, flip: true }), [-1, 0]);
+});
+test('no current where wires branch, and nothing in empty space', () => {
+  const d = build([...loop().wires, [2, 0, 2, -4]], ...loop().comps.map((c) => [c.type, c.x, c.y, c.rot, c]), probe(2, 0), probe(2, -2), probe(30, 30));
+  near(read(d, 4).v, 6); assert.ok(Number.isNaN(read(d, 4).i));
+  near(read(d, 5).i, 0);
+  assert.ok(Number.isNaN(read(d, 6).v));
+});
+test('a part without a source has no potential', () => {
+  const d = build([[20, 0, 24, 0]], ['battery', 0, 4, 1], ['resistor', 18, 0, 0], probe(22, 0));
+  assert.ok(Number.isNaN(read(d, 3).v));
+});
+test('a probe follows its wire when a component moves', () => {
+  const start = loop(probe(2, 0), probe(10, 0), probe(5, 8), probe(8, 0));
+  const before = [4, 5, 6, 7].map((id) => read(start, id).v);
+  let moved = 0;
+  for (let dx = -3; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) for (const id of [1, 2, 3]) {
+    const d = transform(start, new Set([id]), new Set(), (c) => ({ x: c.x + dx, y: c.y + dy }));
+    if (!d || new Set(connections(d).elements.flatMap((e) => [e.a, e.b])).size !== 3) continue; // the component landed on another terminal
+    moved++;
+    [4, 5, 6, 7].forEach((p, i) => { const v = read(d, p).v; assert.ok(Math.abs(v - before[i]) < 1e-4, `${id} by ${dx},${dy}: probe ${p} shows ${v}, not ${before[i]}`); });
+  }
+  assert.ok(moved > 200);
+});
+test('alternating potential has an effective value', () => {
+  const sim = run(build([[0, 0, 0, 2], [0, 0, 4, 0], [8, 0, 8, 8], [0, 8, 8, 8], [0, 6, 0, 8]], ['ac', 0, 4, 1, { u: 5 }], ['resistor', 6, 0, 0], probe(2, 0)));
+  sim.run(0.045, 0.001);
+  near(sim.reading(3).v, 5, 1e-2); near(sim.reading(3).i, 0.5, 1e-3);
+});
+test('a probe survives a link', () => {
+  const d = loop(probe(2, 0, { current: true }));
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(d))), d);
+});

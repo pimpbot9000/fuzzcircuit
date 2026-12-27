@@ -1,5 +1,5 @@
 // Drawing with a mouse, a finger or a pen: placing, moving, wiring, choosing, and moving the view.
-import { newComponent, normalize, transform, overlaps, route, terminals, points } from './model.js';
+import { newComponent, normalize, transform, overlaps, route, terminals, points, isProbe, keepProbes } from './model.js';
 import { GRID, drawCircuit, glowGradients, PALETTES } from './symbols.js';
 
 /**
@@ -48,8 +48,19 @@ export function createEditor(svg, app) {
 
   // What is under the pointer
   const reach = (event) => (event.pointerType === 'mouse' ? 9 : 18) / view.k / GRID;
-  function componentAt([x, y]) {
+  /** The probe under the pointer. Its handle goes out from the tip at an angle of 45 degrees. */
+  function probeAt([x, y]) {
     return app.doc.comps.findLast((c) => {
+      if (!isProbe(c)) return false;
+      const sx = c.rot < 2 ? 1 : -1, sy = c.rot === 0 || c.rot === 3 ? -1 : 1, u = (x - c.x) * sx, v = (y - c.y) * sy;
+      const along = Math.max(0, Math.min(1.35, (u + v) / 2));
+      return Math.hypot(u - along, v - along) < 0.45;
+    });
+  }
+  const onHandle = (c, [x, y]) => c && isProbe(c) && Math.hypot(x - c.x, y - c.y) > 0.5;
+  function componentAt([x, y]) {
+    return probeAt([x, y]) || app.doc.comps.findLast((c) => {
+      if (isProbe(c)) return false;
       const [u, v] = c.rot % 2 ? [y - c.y, x - c.x] : [x - c.x, y - c.y];
       return Math.abs(u) < 1.9 && Math.abs(v) < 1;
     });
@@ -76,7 +87,7 @@ export function createEditor(svg, app) {
     if (!armed || !at) { overlay.innerHTML = ''; return null; }
     const [x, y] = snap(at);
     let rot = armed.rot;
-    if (!turned) { // lie along the wire that is under the new component
+    if (!turned && armed.type !== 'probe') { // lie along the wire that is under the new component
       const under = app.doc.wires.find(([x1, y1, x2, y2]) => x1 === x2 ? x1 === x && Math.min(y1, y2) < y && Math.max(y1, y2) > y : y1 === y && Math.min(x1, x2) < x && Math.max(x1, x2) > x);
       if (under) rot = under[0] === under[2] ? 1 : 0;
     }
@@ -91,7 +102,7 @@ export function createEditor(svg, app) {
     if (!comp) return;
     arm(null);
     app.selection = new Set([comp.id]); app.wires = new Set();
-    app.commit(normalize({ comps: [...app.doc.comps, comp], wires: app.doc.wires }));
+    app.commit(keepProbes(app.doc, normalize({ comps: [...app.doc.comps, comp], wires: app.doc.wires }), new Set([comp.id])));
   }
 
   function arm(type) {
@@ -172,7 +183,7 @@ export function createEditor(svg, app) {
     if (wiring || tool === 'wire') { action = { kind: 'wire' }; if (wiring) drawWire(wirePoint(p, event).point); return; }
     if (tool === 'erase') { action = { kind: 'erase', at: p, comps: new Set(), wires: new Set() }; erase(p, event); return; }
     const comp = componentAt(p), wire = wireAt(p, event);
-    const terminal = terminalAt(p, event);
+    const terminal = !onHandle(comp, p) && terminalAt(p, event);
     if (terminal) { action = { kind: 'end', from: p, comp }; return; } // a click starts a wire, dragging moves the component
     if (comp) {
       const more = event.shiftKey || event.ctrlKey || event.metaKey;
@@ -205,7 +216,7 @@ export function createEditor(svg, app) {
       if (armed) { ghost(p); return; }
       if (wiring) { drawWire(wirePoint(p, event).point); return; }
       if (event.pointerType === 'touch') return;
-      const terminal = terminalAt(p, event), comp = !terminal && componentAt(p);
+      const over = componentAt(p), terminal = !onHandle(over, p) && terminalAt(p, event), comp = !terminal && over;
       if (tool === 'erase') return;
       if (tool === 'wire') cursor('wire');
       else cursor(terminal ? 'wire' : comp ? (comp.type === 'switch' ? 'hit' : 'move') : wireAt(p, event) >= 0 ? 'hit' : '');

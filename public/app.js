@@ -1,6 +1,6 @@
 // Ties the drawing, the simulation and the panels together.
 import { t, onLanguageChange, localNumber } from './i18n.js';
-import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, overlaps } from './model.js';
+import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps } from './model.js';
 import { Simulation } from './solver.js';
 import { PALETTES, LED, symbol, drawCircuit, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
@@ -35,14 +35,22 @@ const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
   labels: () => ({ showName: show.names, showValue: show.values }),
   tone: () => tone, gridLines: () => gridLines,
-  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned() }),
+  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
-  commit(doc) { keep(); app.doc = doc; restartFlow(); changed(); inspect(); },
+  commit(doc) {
+    keep();
+    const old = new Set(app.doc.comps.map((c) => c.id));
+    app.doc = doc; restartFlow(); changed();
+    const against = doc.comps.filter((c) => isProbe(c) && !old.has(c.id) && sim.results.get(c.id).i < 0);
+    for (const c of against) c.flip = !c.flip; // a new probe looks along the current
+    if (against.length) changed();
+    inspect();
+  },
   toggle(id) { app.set(id, 'closed', !app.doc.comps.find((c) => c.id === id).closed, true); inspect(); },
   /** Changes one value. Typing one number is one step in the history: last ends it. */
   set(id, name, value, last) {
     const c = app.doc.comps.find((comp) => comp.id === id);
-    if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; changed(); }
+    if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; if (value && isProbe(c) && ['current', 'scopeI'].includes(name) && !(name === 'current' ? c.scopeI : c.current) && sim.results.get(id)?.i < 0) c.flip = !c.flip; changed(); }
     if (last) editing = false;
   },
   setAll(name, value) {
@@ -57,8 +65,12 @@ const app = {
     for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
     for (const button of document.querySelectorAll('[data-type]')) button.ariaPressed = String(button.dataset.type === type);
   },
-  meters: () => app.doc.comps.filter((c) => c.type === 'ammeter' || c.type === 'voltmeter'),
-  read: (meter) => { const r = sim.reading(meter.id, meter.mode); return meter.type === 'ammeter' ? r.i : r.v; },
+  meters: () => app.doc.comps.filter((c) => c.type === 'ammeter' || c.type === 'voltmeter' || isProbe(c)),
+  /** The text that a meter or a probe shows. */
+  read(meter) {
+    const r = sim.reading(meter.id, meter.mode), [u, i] = isProbe(meter) ? [meter.potential, meter.current] : [meter.type === 'voltmeter', meter.type === 'ammeter'];
+    return [u && measured(r.v, 'V'), i && measured(r.i, 'A')].filter(Boolean).join('  ');
+  },
 };
 
 let sayTimer;
@@ -77,8 +89,8 @@ function travel(from, to) {
 // ---- Changes ----
 function changed() {
   const wasAlternating = sim.period > 0;
-  sim.load(connections(app.doc).elements);
   flowOf = wireCurrents(app.doc);
+  sim.load(connections(app.doc).elements, probesOf(app.doc, flowOf));
   shorted = new Set(sim.shorted());
   if (sim.period && !wasAlternating && speed === 1) { // slow enough to see
     setSpeed(0.01);
@@ -141,7 +153,7 @@ function findLiveParts() {
   offsets.wires.length = parts.wires.length;
 }
 function readingTexts() {
-  return new Map(app.meters().map((m) => [m.id, measured(app.read(m), m.type === 'ammeter' ? 'A' : 'V')]));
+  return new Map(app.meters().map((m) => [m.id, app.read(m)]));
 }
 
 /** The readings that are drawn. A circuit without power has none. */
@@ -174,7 +186,7 @@ function live(now) {
 /** Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit. */
 function flow(seconds, currentOf) {
   let top = 0;
-  for (const c of app.doc.comps) top = Math.max(top, Math.abs(currentOf(c.id)));
+  for (const c of app.doc.comps) if (!isProbe(c)) top = Math.max(top, Math.abs(currentOf(c.id)));
   peak = Math.max(top, peak * Math.exp(-seconds / 3));
   const scale = peak > 1e-7 && !shorted.size ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
   const move = (element, i, before) => {
@@ -227,7 +239,7 @@ const ACTIONS = {
   /** Changes the poles over. The wires stay where they are. */
   flip() {
     if (!app.selection.size) return;
-    app.commit({ ...app.doc, comps: app.doc.comps.map((c) => app.selection.has(c.id) ? { ...c, rot: (c.rot + 2) % 4 } : { ...c }) });
+    app.commit({ ...app.doc, comps: app.doc.comps.map((c) => !app.selection.has(c.id) ? { ...c } : isProbe(c) ? { ...c, flip: !c.flip } : { ...c, rot: (c.rot + 2) % 4 }) });
   },
   remove() {
     if (!app.selection.size && !app.wires.size) return;
@@ -239,7 +251,7 @@ const ACTIONS = {
     if (!app.selection.size) return;
     // Far enough below that the copy does not touch the circuit
     const bottom = Math.max(...app.doc.comps.flatMap((c) => terminals(c).map(([, y]) => y)), ...app.doc.wires.flatMap(([, a, , b]) => [a, b]));
-    const top = Math.min(...chosen().flatMap((c) => terminals(c).map(([, y]) => y)));
+    const top = Math.min(...chosen().flatMap((c) => [c.y, ...terminals(c).map(([, y]) => y)]));
     const near = chosen().map((c) => ({ ...c, y: c.y + 3 }));
     const touches = (c) => overlaps(app.doc, { ...c, id: -1 }) || terminals(c).some(([x, y]) => app.doc.wires.some(([a, b, d, e]) => x >= Math.min(a, d) && x <= Math.max(a, d) && y >= Math.min(b, e) && y <= Math.max(b, e)) || app.doc.comps.some((o) => terminals(o).some((p) => p[0] === x && p[1] === y)));
     const dy = app.wires.size || near.some(touches) ? bottom - top + 3 : 3;
@@ -274,7 +286,7 @@ function open(doc, settings = {}) {
 function picture() {
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   holder.style.cssText = 'position:absolute;visibility:hidden';
-  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { readings: visibleReadings(), live: false });
+  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { readings: visibleReadings(), zeros: sim.zeros, live: false });
   document.body.append(holder);
   const box = holder.firstChild.getBBox();
   holder.remove();
@@ -341,7 +353,7 @@ const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
 for (const [type, { values }] of Object.entries(TYPES)) {
   const button = document.createElement('button');
   button.dataset.type = type;
-  button.innerHTML = `<svg viewBox="-42 -24 84 47" aria-hidden="true">${symbol({ type, ...values }, icons)}</svg><span data-i18n="type.${type}"></span>`;
+  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : '-42 -24'} 84 47" aria-hidden="true">${symbol({ type, ...values }, icons)}</svg><span data-i18n="type.${type}"></span>`;
   button.onpointerdown = (event) => {
     if (event.button) return;
     button.dataset.was = String(editor.armed === type);

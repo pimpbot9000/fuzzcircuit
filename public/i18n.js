@@ -12,7 +12,7 @@ const texts = {
 
     'type.battery': 'Paristo', 'type.ac': 'Vaihtojännite', 'type.resistor': 'Vastus', 'type.rheostat': 'Säätövastus',
     'type.lamp': 'Lamppu', 'type.switch': 'Kytkin', 'type.ammeter': 'Virtamittari', 'type.voltmeter': 'Jännitemittari',
-    'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi',
+    'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää',
 
     'palette': 'Komponentit',
     'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi',
@@ -49,7 +49,8 @@ const texts = {
     'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
     'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
     'invalid': 'Kirjoita luku väliltä {min} – {max}.',
-    'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
+    'probe.measures': 'Mittaa', 'probe.note': 'Potentiaali on 0 V jännitelähteen miinusnavassa. Virran voi mitata johtimesta, mutta ei haarautumiskohdasta.',
+    'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
 
     'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi',
@@ -70,7 +71,7 @@ const texts = {
 
     'type.battery': 'Battery', 'type.ac': 'AC source', 'type.resistor': 'Resistor', 'type.rheostat': 'Rheostat',
     'type.lamp': 'Lamp', 'type.switch': 'Switch', 'type.ammeter': 'Ammeter', 'type.voltmeter': 'Voltmeter',
-    'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor',
+    'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe',
 
     'palette': 'Components',
     'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser',
@@ -107,7 +108,8 @@ const texts = {
     'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
     'switch.open': 'Open the switch', 'switch.close': 'Close the switch',
     'invalid': 'Enter a number from {min} to {max}.',
-    'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
+    'probe.measures': 'Measures', 'probe.note': 'The potential is 0 V at the negative pole of the source. The current can be measured in a wire, but not where wires branch.',
+    'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
     'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
 
     'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope',

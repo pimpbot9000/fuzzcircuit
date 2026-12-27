@@ -34,7 +34,7 @@ export class Scope {
   sample(time, results) {
     for (const trace of this.traces) {
       const r = results.get(trace.id), last = trace.t.at(-1);
-      if (!r || (last !== undefined && time - last < this.window / SAMPLES)) continue;
+      if (!r || !Number.isFinite(trace.kind === 'u' ? r.v : r.i) || (last !== undefined && time - last < this.window / SAMPLES)) continue;
       trace.t.push(time); trace.y.push(trace.kind === 'u' ? r.v : r.i);
       if (trace.t.length > 6000) {
         const old = trace.t.findIndex((x) => x > time - 2.5 * this.window);
