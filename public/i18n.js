@@ -51,9 +51,7 @@ const texts = {
 
     'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi',
 
-    'data': 'Mittaukset', 'data.record': 'Kirjaa mittaus', 'data.copy': 'Kopioi taulukko', 'data.clear': 'Tyhjennä',
-    'data.empty': 'Kirjaa mittareiden lukemat taulukkoon ja avaa ne FuzzPlotissa.', 'data.noMeters': 'Lisää piiriin ensin mittari.',
-    'data.x': 'Vaaka-akseli', 'data.y': 'Pystyakseli', 'data.time': 'aika', 'data.removeRow': 'Poista rivi', 'plot': 'Näytä FuzzPlotissa',
+    'data.time': 'aika',
     'quantity.voltage': 'jännite', 'quantity.current': 'virta',
 
     'warn.short': 'Oikosulku! Jännitelähteen navat on yhdistetty ilman vastusta.',
@@ -108,9 +106,7 @@ const texts = {
 
     'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope',
 
-    'data': 'Measurements', 'data.record': 'Record', 'data.copy': 'Copy the table', 'data.clear': 'Clear',
-    'data.empty': 'Record the readings of the meters in a table and open them in FuzzPlot.', 'data.noMeters': 'Add a meter to the circuit first.',
-    'data.x': 'Horizontal axis', 'data.y': 'Vertical axis', 'data.time': 'time', 'data.removeRow': 'Remove the row', 'plot': 'Show in FuzzPlot',
+    'data.time': 'time',
     'quantity.voltage': 'voltage', 'quantity.current': 'current',
 
     'warn.short': 'Short circuit! The poles of a source are joined without any resistance.',

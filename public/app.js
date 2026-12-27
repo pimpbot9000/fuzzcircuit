@@ -4,7 +4,7 @@ import { TYPES, validate, normalize, newComponent, transform, terminals, connect
 import { Simulation } from './solver.js';
 import { PALETTES, LED, symbol, drawCircuit } from './symbols.js';
 import { createEditor } from './editor.js';
-import { createInspector, createTable, openPlot } from './panel.js';
+import { createInspector, openPlot } from './panel.js';
 import { Scope, WINDOWS } from './scope.js';
 import { COLORS, fuzzPlotUrl } from './fuzzplot.js';
 import { measured } from './format.js';
@@ -52,8 +52,6 @@ const app = {
   },
   meters: () => app.doc.comps.filter((c) => c.type === 'ammeter' || c.type === 'voltmeter'),
   read: (meter) => { const r = sim.reading(meter.id, meter.mode); return meter.type === 'ammeter' ? r.i : r.v; },
-  time: () => sim.t, dynamic: () => sim.dynamic, powered: () => state !== 'stop',
-  say,
 };
 
 let sayTimer;
@@ -99,7 +97,6 @@ function showParts() {
     const item = document.createElement('span'), line = document.createElement('i');
     line.style.background = TRACES[tone][COLORS.indexOf(x.color)]; item.append(line, x.name); return item;
   }));
-  table.show();
 }
 
 function inspect() {
@@ -310,7 +307,6 @@ async function openLink() {
 
 // ---- Controls ----
 const inspector = createInspector($('inspector'), app);
-const table = createTable(app);
 const editor = createEditor($('drawing'), app);
 
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };

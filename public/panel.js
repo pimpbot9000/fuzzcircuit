@@ -1,9 +1,8 @@
-// The side panel: values and readings of the chosen component, and the table of measurements.
+// The side panel: values and readings of the chosen component.
 import { t, localNumber } from './i18n.js';
 import { UNITS, unitFor, given, measured, parse } from './format.js';
 import { LIMITS, LED_COLORS } from './model.js';
 import { hasValue } from './symbols.js';
-import { fuzzPlotUrl } from './fuzzplot.js';
 
 // [value, text, unit, [slider from, to, step]]
 const FIELDS = {
@@ -140,67 +139,6 @@ export function createInspector(root, app) {
       cells.effective.hidden = !alternating || ['ammeter', 'voltmeter'].includes(shown.type);
     },
   };
-}
-
-const STORE = 'fuzzcircuit.data';
-
-/** app: { meters(), read(meter), time(), dynamic(), say(key) } */
-export function createTable(app) {
-  const $ = (id) => document.getElementById(id);
-  let data = { columns: [], rows: [] }; // columns: { key, name, unit }, rows: { key: value }
-  try {
-    const old = JSON.parse(localStorage.getItem(STORE));
-    if (Array.isArray(old?.rows) && Array.isArray(old.columns) && old.columns.every((c) => typeof c.key === 'string' && typeof c.name === 'string' && ['V', 'A', 's'].includes(c.unit))) data = old;
-  } catch { /* Nothing to restore. */ }
-
-  const digits = (value) => value === undefined ? '' : localNumber(Math.abs(value) < 1e-9 ? 0 : Number(value.toPrecision(4)));
-  const title = (c) => `${c.key === 'time' ? 't' : c.name} (${c.unit})`;
-  const used = () => data.columns.filter((c) => data.rows.some((r) => c.key in r));
-
-  function show() {
-    try { localStorage.setItem(STORE, JSON.stringify(data)); } catch { /* The table still works. */ }
-    const columns = used(), has = data.rows.length > 0;
-    $('record').disabled = !app.meters().length || !app.powered();
-    $('data-hint').hidden = has; $('data-hint').textContent = t(app.meters().length ? 'data.empty' : 'data.noMeters');
-    $('data-clear').hidden = $('data-copy').hidden = !has;
-    $('data-plot').hidden = columns.length < 2;
-    const head = make('tr', {}, ...columns.map((c) => make('th', { textContent: title(c) })), make('th'));
-    const rows = data.rows.map((row, i) => make('tr', {}, ...columns.map((c) => make('td', { textContent: digits(row[c.key]) })),
-      make('td', {}, make('button', { textContent: '×', ariaLabel: t('data.removeRow'), title: t('data.removeRow'), onclick: () => { data.rows.splice(i, 1); show(); } }))));
-    $('table').replaceChildren(...(has ? [head, ...rows] : []));
-    for (const [id, preferred] of [['x-axis', columns.find((c) => c.unit === 'A') || columns[0]], ['y-axis', columns.find((c) => c.unit === 'V') || columns[1]]]) {
-      const before = $(id).value;
-      const chosen = columns.some((c) => c.key === before) ? before : preferred?.key;
-      $(id).replaceChildren(...columns.map((c) => make('option', { value: c.key, textContent: title(c), selected: c.key === chosen })));
-    }
-  }
-
-  $('record').onclick = () => {
-    const row = {};
-    const add = (key, name, unit, value) => {
-      const column = data.columns.find((c) => c.key === key);
-      if (column) column.name = name; else data.columns.push({ key, name, unit });
-      row[key] = value;
-    };
-    if (app.dynamic()) add('time', 't', 's', app.time());
-    for (const meter of app.meters()) add(`${meter.type}-${meter.id}`, meter.name, meter.type === 'ammeter' ? 'A' : 'V', app.read(meter));
-    data.rows.push(row);
-    show();
-    document.querySelector('.table').scrollTop = 1e6;
-  };
-  $('data-clear').onclick = () => { data = { columns: [], rows: [] }; show(); };
-  $('data-copy').onclick = async () => {
-    const columns = used();
-    const text = [columns.map(title), ...data.rows.map((r) => columns.map((c) => digits(r[c.key])))].map((r) => r.join('\t')).join('\n');
-    try { await navigator.clipboard.writeText(text); app.say('say.copied'); } catch { app.say('say.failed'); }
-  };
-  $('plot').onclick = () => {
-    const [x, y] = ['x-axis', 'y-axis'].map((id) => data.columns.find((c) => c.key === $(id).value));
-    const label = (c) => `${t({ V: 'quantity.voltage', A: 'quantity.current', s: 'data.time' }[c.unit])} (${c.unit})`;
-    const rows = data.rows.filter((r) => x.key in r && y.key in r).map((r) => [digits(r[x.key]), digits(r[y.key])]);
-    openPlot(async () => fuzzPlotUrl({ rows, names: [y.name], xTitle: label(x), yTitle: label(y) }), app.say);
-  };
-  return { show };
 }
 
 /** Opens FuzzPlot in a new tab. The tab must be opened before the link is ready, or the browser would block it. */

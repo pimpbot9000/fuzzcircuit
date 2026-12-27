@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FuzzCircuit</title>
 <meta name="description" content="A free, no-fuss circuit simulator for physics education. Draw a circuit diagram, see the current flow, measure it and plot it.">
-<meta name="claude:search" content="A circuit simulator for physics lessons. Draw a circuit diagram on a grid from batteries, AC sources, resistors, lamps, switches, meters, diodes, LEDs, capacitors and inductors, and see currents, readings and an oscilloscope at once. Measurements can be recorded in a table. In Finnish and English.">
+<meta name="claude:search" content="A circuit simulator for physics lessons. Draw a circuit diagram on a grid from batteries, AC sources, resistors, lamps, switches, meters, diodes, LEDs, capacitors and inductors, and see currents, readings and an oscilloscope at once. In Finnish and English.">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -79,17 +79,6 @@
 
   <aside class="panel">
     <section id="inspector"></section>
-    <section id="data">
-      <div class="data-head"><h2 data-i18n="data">Mittaukset</h2><button id="data-clear" class="plain" data-i18n="data.clear">Tyhjennä</button><button id="data-copy" class="plain" data-i18n-label="data.copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
-      <button id="record" class="main" data-i18n="data.record">Kirjaa mittaus</button>
-      <p id="data-hint"></p>
-      <div class="table"><table id="table"></table></div>
-      <div id="data-plot">
-        <label><span data-i18n="data.x">Vaaka-akseli</span><select id="x-axis"></select></label>
-        <label><span data-i18n="data.y">Pystyakseli</span><select id="y-axis"></select></label>
-        <button id="plot" data-i18n="plot">Näytä FuzzPlotissa</button>
-      </div>
-    </section>
   </aside>
 </main>
 </body>
