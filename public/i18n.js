@@ -1,0 +1,160 @@
+// Finnish and English texts. The first choice is what the user picked before, then the browser's
+// languages, then English, as in FuzzPlot and FuzzMotion.
+
+const STORE = 'fuzzcircuit.language';
+
+const texts = {
+  fi: {
+    decimal: ',',
+    'language': 'Kieli',
+    'about.link': 'Tietoja',
+    'theme': 'Vaalea tai tumma',
+
+    'type.battery': 'Paristo', 'type.ac': 'Vaihtojännite', 'type.resistor': 'Vastus', 'type.rheostat': 'Säätövastus',
+    'type.lamp': 'Lamppu', 'type.switch': 'Kytkin', 'type.ammeter': 'Virtamittari', 'type.voltmeter': 'Jännitemittari',
+    'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi',
+
+    'palette': 'Komponentit',
+    'tool.select': 'Valitse', 'tool.wire': 'Johdin',
+    'edit': 'Muokkaus',
+    'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
+    'examples': 'Esimerkit…', 'clear': 'Tyhjennä',
+    'copy': 'Kopioi kuva', 'share': 'Kopioi linkki', 'png': 'Lataa PNG', 'svg': 'Lataa SVG',
+    'show.values': 'Arvot', 'show.readings': 'Lukemat', 'show.current': 'Virta',
+    'area': 'Kytkentäkaavio',
+
+    'example.lamp': 'Lampun virta ja jännite', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
+    'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä',
+
+    'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Pysäytä (välilyönti)', 'time.reset': 'Alusta', 'time.speed': 'Ajan nopeus',
+    'time.normal': 'Normaali nopeus', 'time.slow': '1/{n} nopeus',
+
+    'empty.title': 'Näin pääset alkuun',
+    'empty.1': 'Vedä komponentteja piirtoalueelle.',
+    'empty.2': 'Vedä johdin komponentin päästä toiseen.',
+    'empty.3': 'Klikkaa komponenttia, niin voit muuttaa sen arvoja. Kytkin kääntyy klikkaamalla.',
+    'empty.4': 'R kääntää, Delete poistaa.',
+    'many': '{count} valittua',
+    'wire': 'Johdin',
+    'rotate': 'Käännä (R)', 'flip': 'Vaihda navat (F)', 'duplicate': 'Monista (Ctrl+D)', 'remove': 'Poista (Delete)',
+    'name': 'Nimi',
+    'field.voltage': 'Jännite', 'field.effective': 'Tehollinen jännite', 'field.frequency': 'Taajuus', 'field.internal': 'Sisäinen resistanssi',
+    'field.resistance': 'Resistanssi', 'field.maximum': 'Suurin resistanssi', 'field.position': 'Säätö',
+    'field.ratedVoltage': 'Nimellisjännite', 'field.ratedCurrent': 'Nimellisvirta', 'field.heats': 'Hehkulanka lämpenee',
+    'field.capacitance': 'Kapasitanssi', 'field.inductance': 'Induktanssi', 'field.color': 'Väri', 'field.mode': 'Mittari näyttää',
+    'mode.auto': 'Automaattinen', 'mode.mean': 'Tasa-arvo (=)', 'mode.rms': 'Tehollisarvo (~)',
+    'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
+    'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
+    'invalid': 'Kirjoita luku väliltä {min} – {max}.',
+    'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
+    'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
+
+    'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.close': 'Sulje oskilloskooppi',
+
+    'data': 'Mittaukset', 'data.record': 'Kirjaa mittaus', 'data.copy': 'Kopioi taulukko', 'data.clear': 'Tyhjennä',
+    'data.empty': 'Kirjaa mittareiden lukemat taulukkoon ja avaa ne FuzzPlotissa.', 'data.noMeters': 'Lisää piiriin ensin mittari.',
+    'data.x': 'Vaaka-akseli', 'data.y': 'Pystyakseli', 'data.time': 'aika', 'data.removeRow': 'Poista rivi', 'plot': 'Näytä FuzzPlotissa',
+    'quantity.voltage': 'jännite', 'quantity.current': 'virta',
+
+    'warn.short': 'Oikosulku! Jännitelähteen navat on yhdistetty ilman vastusta.',
+    'say.copied': 'Kopioitu', 'say.linkCopied': 'Linkki kopioitu', 'say.failed': 'Kopiointi ei onnistunut', 'say.badLink': 'Linkin piiriä ei voitu avata',
+    'say.tooLong': 'Piiri on liian suuri linkkiin', 'say.plotFailed': 'FuzzPlotin avaaminen ei onnistunut', 'say.cleared': 'Tyhjennetty. Kumoa: Ctrl+Z',
+  },
+  en: {
+    decimal: '.',
+    'language': 'Language',
+    'about.link': 'About',
+    'theme': 'Light or dark',
+
+    'type.battery': 'Battery', 'type.ac': 'AC source', 'type.resistor': 'Resistor', 'type.rheostat': 'Rheostat',
+    'type.lamp': 'Lamp', 'type.switch': 'Switch', 'type.ammeter': 'Ammeter', 'type.voltmeter': 'Voltmeter',
+    'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor',
+
+    'palette': 'Components',
+    'tool.select': 'Select', 'tool.wire': 'Wire',
+    'edit': 'Editing',
+    'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
+    'examples': 'Examples…', 'clear': 'Clear',
+    'copy': 'Copy image', 'share': 'Copy link', 'png': 'Download PNG', 'svg': 'Download SVG',
+    'show.values': 'Values', 'show.readings': 'Readings', 'show.current': 'Current',
+    'area': 'Circuit diagram',
+
+    'example.lamp': 'Current and voltage of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',
+    'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC',
+
+    'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.reset': 'Restart', 'time.speed': 'Speed of time',
+    'time.normal': 'Normal speed', 'time.slow': '1/{n} speed',
+
+    'empty.title': 'Getting started',
+    'empty.1': 'Drag components onto the drawing area.',
+    'empty.2': 'Drag a wire from the end of one component to another.',
+    'empty.3': 'Click a component to change its values. Click a switch to flip it.',
+    'empty.4': 'R rotates, Delete removes.',
+    'many': '{count} selected',
+    'wire': 'Wire',
+    'rotate': 'Rotate (R)', 'flip': 'Swap the poles (F)', 'duplicate': 'Duplicate (Ctrl+D)', 'remove': 'Remove (Delete)',
+    'name': 'Name',
+    'field.voltage': 'Voltage', 'field.effective': 'Effective voltage (RMS)', 'field.frequency': 'Frequency', 'field.internal': 'Internal resistance',
+    'field.resistance': 'Resistance', 'field.maximum': 'Maximum resistance', 'field.position': 'Setting',
+    'field.ratedVoltage': 'Rated voltage', 'field.ratedCurrent': 'Rated current', 'field.heats': 'The filament heats up',
+    'field.capacitance': 'Capacitance', 'field.inductance': 'Inductance', 'field.color': 'Colour', 'field.mode': 'The meter shows',
+    'mode.auto': 'Automatic', 'mode.mean': 'Mean value (=)', 'mode.rms': 'Effective value (~)',
+    'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
+    'switch.open': 'Open the switch', 'switch.close': 'Close the switch',
+    'invalid': 'Enter a number from {min} to {max}.',
+    'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.effective': 'Effective values, mean power',
+    'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
+
+    'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.close': 'Close the oscilloscope',
+
+    'data': 'Measurements', 'data.record': 'Record', 'data.copy': 'Copy the table', 'data.clear': 'Clear',
+    'data.empty': 'Record the readings of the meters in a table and open them in FuzzPlot.', 'data.noMeters': 'Add a meter to the circuit first.',
+    'data.x': 'Horizontal axis', 'data.y': 'Vertical axis', 'data.time': 'time', 'data.removeRow': 'Remove the row', 'plot': 'Show in FuzzPlot',
+    'quantity.voltage': 'voltage', 'quantity.current': 'current',
+
+    'warn.short': 'Short circuit! The poles of a source are joined without any resistance.',
+    'say.copied': 'Copied', 'say.linkCopied': 'Link copied', 'say.failed': 'Copying failed', 'say.badLink': 'The circuit in the link could not be opened',
+    'say.tooLong': 'The circuit is too large for a link', 'say.plotFailed': 'Could not open FuzzPlot', 'say.cleared': 'Cleared. Undo: Ctrl+Z',
+  },
+};
+
+let stored;
+try { stored = localStorage.getItem(STORE); } catch { /* Storage can be disabled. */ }
+let language = [stored, ...navigator.languages.map((l) => l.slice(0, 2).toLowerCase())].find((l) => Object.hasOwn(texts, l ?? '')) || 'en';
+const listeners = [];
+
+export const t = (key, values = {}) => (texts[language][key] ?? texts.en[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole);
+
+/** A number with the decimal separator of the language. */
+export const localNumber = (text) => String(text).replace('.', t('decimal'));
+
+export const onLanguageChange = (listener) => listeners.push(listener);
+
+/** Fills in the texts of an element: data-i18n for its text and data-i18n-label for its name and tooltip. */
+export function translate(root = document) {
+  for (const element of root.querySelectorAll('[data-i18n]')) element.textContent = t(element.dataset.i18n);
+  for (const element of root.querySelectorAll('[data-i18n-label]')) {
+    element.ariaLabel = t(element.dataset.i18nLabel);
+    if (element.matches('button, select, a')) element.title = element.ariaLabel;
+  }
+}
+
+function apply() {
+  document.documentElement.lang = language;
+  translate();
+  for (const button of document.querySelectorAll('#language button')) button.ariaPressed = String(button.lang === language);
+}
+
+for (const code of Object.keys(texts)) {
+  const button = document.createElement('button');
+  button.lang = code;
+  button.textContent = code.toUpperCase();
+  button.onclick = () => {
+    language = code;
+    try { localStorage.setItem(STORE, code); } catch { /* Switching still works. */ }
+    apply();
+    for (const listener of listeners) listener();
+  };
+  document.getElementById('language').append(button);
+}
+apply();

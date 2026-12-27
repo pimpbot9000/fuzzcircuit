@@ -1,0 +1,351 @@
+// The drawing: components and wires on a grid, and what is connected to what.
+// doc = { comps: [{ id, type, x, y, rot, name, ...values }], wires: [[x1, y1, x2, y2]] }, in grid units.
+// A component is four units long and lies around (x, y). Its first terminal is on the left when rot is 0
+// and turns clockwise. The first terminal is the positive one, or the anode.
+
+export const TYPES = {
+  battery: { letter: 'E', values: { u: 4.5, r: 0 } },
+  ac: { letter: 'G', values: { u: 5, freq: 50 } },
+  resistor: { letter: 'R', values: { r: 10 } },
+  rheostat: { letter: 'R', values: { r: 100, position: 0.5 } },
+  lamp: { letter: 'L', values: { u: 3.5, i: 0.2, heats: true } },
+  switch: { letter: 'S', values: { closed: false } },
+  ammeter: { letter: 'A', values: { mode: 'auto' } },
+  voltmeter: { letter: 'V', values: { mode: 'auto' } },
+  diode: { letter: 'D', values: {} },
+  led: { letter: 'D', values: { color: 'red' } },
+  capacitor: { letter: 'C', values: { c: 1e-3 } },
+  inductor: { letter: 'L', values: { l: 0.1, r: 1 } },
+};
+export const LED_COLORS = ['red', 'yellow', 'green', 'blue', 'white'];
+/** Allowed values of the number fields. */
+export const LIMITS = {
+  battery: { u: [0, 1e4], r: [0, 1e6] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
+  resistor: { r: [0.01, 1e9] }, rheostat: { r: [0.1, 1e9], position: [0, 1] },
+  lamp: { u: [0.1, 1e4], i: [1e-3, 1e3] },
+  capacitor: { c: [1e-12, 100] }, inductor: { l: [1e-6, 1e3], r: [0, 1e6] },
+};
+
+const DIRECTIONS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const key = (x, y) => `${x},${y}`;
+const clone = (doc) => ({ comps: doc.comps.map((c) => ({ ...c })), wires: doc.wires.map((w) => [...w]) });
+
+export const along = (c) => DIRECTIONS[c.rot];
+export function terminals(c) {
+  const [dx, dy] = along(c);
+  return [[c.x - 2 * dx, c.y - 2 * dy], [c.x + 2 * dx, c.y + 2 * dy]];
+}
+const inside = (c) => { const [dx, dy] = along(c); return [-1, 0, 1].map((n) => [c.x + n * dx, c.y + n * dy]); };
+
+export function newComponent(doc, type, x, y, rot = 0) {
+  const { letter, values } = TYPES[type];
+  const taken = new Set(doc.comps.map((c) => c.name));
+  let number = 1;
+  while (taken.has(letter + number)) number++;
+  return { id: Math.max(0, ...doc.comps.map((c) => c.id)) + 1, type, x, y, rot, name: letter + number, ...values, scopeU: false, scopeI: false };
+}
+
+const isOn = ([x1, y1, x2, y2], x, y) => x1 === x2
+  ? x === x1 && y > Math.min(y1, y2) && y < Math.max(y1, y2)
+  : y === y1 && x > Math.min(x1, x2) && x < Math.max(x1, x2);
+const ends = ([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]];
+
+/** The number of wire ends and terminals in every point that has any. */
+export function points(doc) {
+  const map = new Map();
+  const at = (x, y) => { const k = key(x, y); if (!map.has(k)) map.set(k, { x, y, wires: [], comps: [] }); return map.get(k); };
+  doc.wires.forEach((w, i) => { for (const [x, y] of ends(w)) at(x, y).wires.push(i); });
+  for (const c of doc.comps) terminals(c).forEach(([x, y], end) => at(x, y).comps.push({ id: c.id, end }));
+  return map;
+}
+
+/** Splits wires where something is connected, removes doubles and the wires under components, and joins straight pieces. */
+export function normalize(doc) {
+  const nodes = [...points(doc).values()];
+  const pieces = new Map();
+  for (const w of doc.wires) {
+    const vertical = w[0] === w[2];
+    const stops = [...ends(w), ...nodes.filter((p) => isOn(w, p.x, p.y)).map((p) => [p.x, p.y])]
+      .sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    for (let i = 1; i < stops.length; i++) {
+      const [[x1, y1], [x2, y2]] = [stops[i - 1], stops[i]];
+      if (x1 === x2 && y1 === y2) continue;
+      const covered = doc.comps.some((c) => (along(c)[0] === 0) === vertical && (vertical
+        ? c.x === x1 && Math.min(y1, y2) >= c.y - 2 && Math.max(y1, y2) <= c.y + 2
+        : c.y === y1 && Math.min(x1, x2) >= c.x - 2 && Math.max(x1, x2) <= c.x + 2));
+      if (!covered) pieces.set([x1, y1, x2, y2].join(), [x1, y1, x2, y2]);
+    }
+  }
+  const next = { comps: doc.comps.map((c) => ({ ...c })), wires: [...pieces.values()] };
+  for (const p of points(next).values()) {
+    if (p.comps.length || p.wires.length !== 2) continue;
+    const [i, j] = p.wires, v = next.wires[i], w = next.wires[j];
+    if ((v[0] === v[2]) !== (w[0] === w[2])) continue;
+    const [a, , , d] = [...ends(v), ...ends(w)].sort((q, r) => q[0] - r[0] || q[1] - r[1]);
+    next.wires[i] = [...a, ...d];
+    next.wires[j] = next.wires[i]; // the same array, so that later joins see it from both places
+    for (let n = 0; n < next.wires.length; n++) if (next.wires[n] === v || next.wires[n] === w) next.wires[n] = next.wires[i];
+  }
+  next.wires = [...new Set(next.wires)];
+  return next;
+}
+
+export function overlaps(doc, comp) {
+  const mine = new Set(inside(comp).map(([x, y]) => key(x, y)));
+  const all = new Set([...mine, ...terminals(comp).map(([x, y]) => key(x, y))]);
+  return doc.comps.some((c) => c.id !== comp.id
+    && (inside(c).some(([x, y]) => all.has(key(x, y))) || terminals(c).some(([x, y]) => mine.has(key(x, y)))));
+}
+
+/** What stands in the way of a new wire. */
+function obstacles(doc) {
+  const o = { blocked: new Set(), near: new Set(), nodes: new Set(), across: new Set(), outward: new Map(), laid: new Set(), box: [Infinity, Infinity, -Infinity, -Infinity] };
+  const grow = (x, y) => { o.box = [Math.min(o.box[0], x), Math.min(o.box[1], y), Math.max(o.box[2], x), Math.max(o.box[3], y)]; };
+  for (const c of doc.comps) {
+    const [dx, dy] = along(c);
+    for (const [x, y] of inside(c)) { o.blocked.add(key(x, y)); o.near.add(key(x + dy, y + dx)); o.near.add(key(x - dy, y - dx)); }
+    terminals(c).forEach(([x, y], end) => { grow(x, y); o.nodes.add(key(x, y)); o.outward.set(key(x, y), end ? c.rot : (c.rot + 2) % 4); });
+  }
+  for (const w of doc.wires) {
+    for (const [x, y] of ends(w)) { o.nodes.add(key(x, y)); grow(x, y); }
+    const list = steps(w);
+    for (let i = 1; i < list.length; i++) {
+      o.laid.add(`${list[i - 1]},${list[i]}`); o.laid.add(`${list[i]},${list[i - 1]}`);
+      if (i < list.length - 1) o.across.add(key(...list[i]));
+    }
+  }
+  return o;
+}
+
+/** Every grid point of a wire, from its beginning to its end. */
+function steps([x1, y1, x2, y2]) {
+  const n = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+  return Array.from({ length: n + 1 }, (_, i) => n ? [x1 + (x2 - x1) / n * i, y1 + (y2 - y1) / n * i] : [x1, y1]);
+}
+
+/** A tidy path of wires from one point to another, around components and without touching other wires. */
+export function route(doc, [sx, sy], [ex, ey]) {
+  if (sx === ex && sy === ey) return [];
+  const { blocked, near, nodes, across, outward, laid, box } = obstacles(doc);
+  const x0 = Math.min(box[0], sx, ex) - 4, y0 = Math.min(box[1], sy, ey) - 4, x1 = Math.max(box[2], sx, ex) + 4, y1 = Math.max(box[3], sy, ey) + 4;
+  const startKey = key(sx, sy), endKey = key(ex, ey);
+  const heap = [], best = new Map();
+  const push = (item) => {
+    let i = heap.push(item) - 1;
+    while (i && heap[(i - 1) >> 1].f > item.f) { heap[i] = heap[(i - 1) >> 1]; i = (i - 1) >> 1; }
+    heap[i] = item;
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= heap.length) break;
+        if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++;
+        if (heap[c].f >= last.f) break;
+        heap[i] = heap[c]; i = c;
+      }
+      heap[i] = last;
+    }
+    return top;
+  };
+  push({ x: sx, y: sy, dir: -1, g: 0, f: 0, from: null });
+  while (heap.length) {
+    const at = pop();
+    if (at.x === ex && at.y === ey) {
+      const path = [[at.x, at.y]];
+      for (let p = at; p.from; p = p.from) if (!p.from.from || p.from.dir !== p.dir) path.push([p.from.x, p.from.y]);
+      return path.slice(1).map((p, i) => [...path[i], ...p]);
+    }
+    const here = key(at.x, at.y);
+    const state = `${here},${at.dir}`;
+    if (best.get(state) < at.g) continue;
+    for (let dir = 0; dir < 4; dir++) {
+      if (at.dir >= 0 && dir === (at.dir + 2) % 4) continue;
+      if (here !== startKey && across.has(here) && dir !== at.dir) continue; // cross a wire, never turn on it
+      const x = at.x + DIRECTIONS[dir][0], y = at.y + DIRECTIONS[dir][1], there = key(x, y);
+      if (x < x0 || x > x1 || y < y0 || y > y1 || blocked.has(there) || laid.has(`${here},${there}`)) continue;
+      if (there !== endKey && there !== startKey && nodes.has(there)) continue;
+      let g = at.g + 1;
+      if (at.dir >= 0 && dir !== at.dir) g += 3;
+      if (here === startKey && outward.has(here) && outward.get(here) !== dir) g += 1.5;
+      if (there === endKey && outward.has(there) && outward.get(there) !== (dir + 2) % 4) g += 1.5;
+      if (near.has(there) && there !== endKey) g += 0.6;
+      if (across.has(there) && there !== endKey) g += 2;
+      const id = `${there},${dir}`;
+      if (best.get(id) <= g) continue;
+      best.set(id, g);
+      push({ x, y, dir, g, f: g + Math.abs(x - ex) + Math.abs(y - ey), from: at });
+    }
+  }
+  return [[sx, sy, ex, sy], [ex, sy, ex, ey]].filter((w) => w[0] !== w[2] || w[1] !== w[3]);
+}
+
+/** Keeps the shape of a path when its first point moves: the first corner slides along. Null if that is not possible. */
+function stretch(path, [x, y]) {
+  if (path[0][0] === x && path[0][1] === y) return path;
+  const level = path[0][1] === path[1][1];
+  const next = path.map((p) => [...p]);
+  next[0] = [x, y];
+  if (path.length > 2) next[1][level ? 1 : 0] = level ? y : x;
+  else if (level ? y !== path[1][1] : x !== path[1][0]) return null;
+  for (let i = 0; i < Math.min(2, path.length - 1); i++) for (const n of [0, 1]) {
+    if (Math.sign(next[i + 1][n] - next[i][n]) !== Math.sign(path[i + 1][n] - path[i][n])) return null;
+  }
+  return next;
+}
+
+function isClear(doc, path) {
+  const { blocked, nodes, across, laid } = obstacles(doc);
+  const last = path.length - 1;
+  return path.every((p, i) => {
+    if (i && i < last && across.has(key(...p))) return false; // a corner on another wire
+    if (i === last) return true;
+    const list = steps([...p, ...path[i + 1]]);
+    return list.every((q, n) => {
+      const isEnd = (i === 0 && n === 0) || (i === last - 1 && n === list.length - 1);
+      return (isEnd || !(blocked.has(key(...q)) || nodes.has(key(...q)))) && !(n && laid.has(`${list[n - 1]},${q}`));
+    });
+  });
+}
+
+/**
+ * Moves or turns components, and the wires follow. change(component) returns the new { x, y, rot }.
+ * wires: numbers of selected wires, which move by [dx, dy]. Returns null if components would overlap.
+ */
+export function transform(doc, ids, wires, change, [dx, dy] = [0, 0]) {
+  const next = clone(doc), at = points(doc), moved = new Map();
+  for (const c of next.comps) {
+    if (!ids.has(c.id)) continue;
+    const before = terminals(c);
+    Object.assign(c, change(c));
+    const after = terminals(c);
+    if (key(...after[0]) === key(...before[1]) && key(...after[1]) === key(...before[0])) after.reverse(); // turned around: the wires stay
+    after.forEach((p, i) => moved.set(key(...before[i]), p));
+  }
+  if (next.comps.some((c) => ids.has(c.id) && overlaps(next, c))) return null;
+  for (const i of wires) for (const [x, y] of ends(doc.wires[i])) if (!at.get(key(x, y)).comps.length) moved.set(key(x, y), [x + dx, y + dy]);
+  const place = ([x, y]) => moved.get(key(x, y)) || [x, y];
+  const used = new Set(), jobs = [];
+  for (const k of moved.keys()) {
+    const start = at.get(k);
+    if (start.comps.some((c) => !ids.has(c.id))) jobs.push([[start.x, start.y], moved.get(k)]);
+    for (const first of start.wires) {
+      if (used.has(first)) continue;
+      const chain = [], path = [[start.x, start.y]];
+      let point = start, wire = first;
+      for (;;) { // follow the wire over its corners to the next connection
+        used.add(wire); chain.push(wire);
+        const [p, q] = ends(doc.wires[wire]);
+        point = at.get(p[0] === point.x && p[1] === point.y ? key(...q) : key(...p));
+        path.push([point.x, point.y]);
+        if (moved.has(key(point.x, point.y)) || point.comps.length || point.wires.length !== 2) break;
+        const other = point.wires.find((i) => i !== wire);
+        if (other === undefined || used.has(other)) break;
+        wire = other;
+      }
+      const [a, b] = [place([start.x, start.y]), place([point.x, point.y])];
+      const [mx, my] = [a[0] - start.x, a[1] - start.y];
+      if (b[0] - point.x === mx && b[1] - point.y === my) for (const i of chain) next.wires[i] = doc.wires[i].map((v, n) => v + (n % 2 ? my : mx));
+      else { for (const i of chain) next.wires[i] = null; jobs.push([a, b, path]); }
+    }
+  }
+  next.wires = next.wires.filter(Boolean);
+  const length = ([[ax, ay], [bx, by]]) => Math.abs(ax - bx) + Math.abs(ay - by);
+  for (const [a, b, path] of jobs.sort((p, q) => length(p) - length(q))) {
+    const half = path && stretch(path, a), whole = half && stretch(half.reverse(), b);
+    next.wires.push(...(whole && isClear(next, whole) ? whole.slice(1).map((p, i) => [...whole[i], ...p]) : route(next, a, b)));
+  }
+  return normalize(next);
+}
+
+/** What is connected: node number of every wire and the elements for the simulation. */
+export function connections(doc) {
+  const at = points(doc), node = new Map();
+  let count = 0;
+  for (const [k, p] of at) {
+    if (node.has(k)) continue;
+    const queue = [p];
+    node.set(k, count);
+    while (queue.length) for (const i of queue.pop().wires) for (const [x, y] of ends(doc.wires[i])) {
+      const other = key(x, y);
+      if (!node.has(other)) { node.set(other, count); queue.push(at.get(other)); }
+    }
+    count++;
+  }
+  return {
+    points: at,
+    wireNodes: doc.wires.map((w) => node.get(key(w[0], w[1]))),
+    elements: doc.comps.map((c) => { const [a, b] = terminals(c).map((p) => node.get(key(...p))); return { ...c, a, b }; }),
+  };
+}
+
+/**
+ * How the current divides between the wires. The wires have no resistance in the simulation, so here they are
+ * thought to resist in proportion to their length. Returns (current of a component) => currents of the wires.
+ */
+export function wireCurrents(doc) {
+  const { points: at, wireNodes } = connections(doc);
+  const nets = new Map();
+  doc.wires.forEach((w, i) => { const n = wireNodes[i]; if (!nets.has(n)) nets.set(n, []); nets.get(n).push(i); });
+  const parts = [];
+  for (const wires of nets.values()) {
+    const index = new Map(), list = [];
+    for (const i of wires) for (const p of ends(doc.wires[i])) { const k = key(...p); if (!index.has(k)) { index.set(k, list.length); list.push(at.get(k)); } }
+    const n = list.length - 1; // the last point is the reference
+    const m = Array.from({ length: n }, (_, r) => Array.from({ length: 2 * n }, (_, c) => c === n + r ? 1 : 0));
+    const g = (i) => { const [x1, y1, x2, y2] = doc.wires[i]; return 1 / (Math.abs(x2 - x1) + Math.abs(y2 - y1)); };
+    const pair = (i) => ends(doc.wires[i]).map((p) => index.get(key(...p)));
+    for (const i of wires) {
+      const [a, b] = pair(i);
+      if (a < n) m[a][a] += g(i);
+      if (b < n) m[b][b] += g(i);
+      if (a < n && b < n) { m[a][b] -= g(i); m[b][a] -= g(i); }
+    }
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r;
+      [m[p], m[c]] = [m[c], m[p]];
+      const d = m[c][c];
+      for (let k = c; k < 2 * n; k++) m[c][k] /= d;
+      for (let r = 0; r < n; r++) if (r !== c && m[r][c]) { const f = m[r][c]; for (let k = c; k < 2 * n; k++) m[r][k] -= f * m[c][k]; }
+    }
+    parts.push({ wires, list, n, m, g, pair });
+  }
+  return (currentOf) => {
+    const result = new Float64Array(doc.wires.length);
+    for (const { wires, list, n, m, g, pair } of parts) {
+      const into = list.map((p) => p.comps.reduce((sum, { id, end }) => sum + (end ? 1 : -1) * currentOf(id), 0));
+      const v = list.map((_, r) => { let sum = 0; if (r < n) for (let k = 0; k < n; k++) sum += m[r][n + k] * into[k]; return sum; });
+      for (const i of wires) { const [a, b] = pair(i); result[i] = (v[a] - v[b]) * g(i); }
+    }
+    return result;
+  };
+}
+
+/** Checks a circuit that comes from a link or from storage. Throws if it is not a circuit. */
+export function validate(value) {
+  const whole = (n) => Number.isInteger(n) && Math.abs(n) <= 2000;
+  if (!value || !Array.isArray(value.comps) || !Array.isArray(value.wires) || value.comps.length > 300 || value.wires.length > 2000) throw new Error('Not a circuit');
+  const ids = new Set();
+  const comps = value.comps.map((c) => {
+    const type = Object.hasOwn(TYPES, c?.type) && TYPES[c.type];
+    if (!type || !Number.isInteger(c.id) || c.id < 1 || ids.has(c.id) || !whole(c.x) || !whole(c.y) || ![0, 1, 2, 3].includes(c.rot)) throw new Error('Bad component');
+    ids.add(c.id);
+    const clean = { id: c.id, type: c.type, x: c.x, y: c.y, rot: c.rot, name: String(c.name ?? '').slice(0, 12), scopeU: Boolean(c.scopeU), scopeI: Boolean(c.scopeI) };
+    for (const [name, normal] of Object.entries(type.values)) {
+      const given = c[name], limits = LIMITS[c.type]?.[name];
+      clean[name] = typeof given !== typeof normal ? normal
+        : limits ? (Number.isFinite(given) ? Math.min(limits[1], Math.max(limits[0], given)) : normal)
+        : name === 'color' && !LED_COLORS.includes(given) ? normal
+        : name === 'mode' && !['auto', 'mean', 'rms'].includes(given) ? normal : given;
+    }
+    return clean;
+  });
+  const wires = value.wires.map((w) => {
+    if (!Array.isArray(w) || w.length !== 4 || !w.every(whole) || (w[0] !== w[2] && w[1] !== w[3])) throw new Error('Bad wire');
+    return [...w];
+  });
+  return normalize({ comps, wires });
+}

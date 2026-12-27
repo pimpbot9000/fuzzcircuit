@@ -1,0 +1,47 @@
+// Ready-made circuits. A component is [type, x, y, rot, values].
+import { newComponent, normalize } from './model.js';
+
+const recipes = {
+  lamp: {
+    comps: [['battery', 0, 4, 1, { u: 4.5 }], ['switch', 5, 0, 0, { closed: true }], ['ammeter', 11, 0, 0], ['lamp', 16, 4, 1, { u: 3.5 }], ['voltmeter', 21, 4, 1]],
+    wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 9, 0], [13, 0, 21, 0], [16, 0, 16, 2], [21, 0, 21, 2], [0, 6, 0, 8], [0, 8, 21, 8], [16, 6, 16, 8], [21, 6, 21, 8]],
+  },
+  series: {
+    comps: [['battery', 0, 4, 1, { u: 4.5 }], ['ammeter', 4, 0, 0], ['lamp', 10, 0, 0], ['lamp', 16, 0, 0], ['battery', 0, 16, 1, { u: 4.5 }], ['ammeter', 4, 12, 0], ['lamp', 11, 16, 1], ['lamp', 19, 16, 1]],
+    wires: [[0, 0, 0, 2], [0, 0, 2, 0], [6, 0, 8, 0], [12, 0, 14, 0], [18, 0, 19, 0], [19, 0, 19, 8], [19, 8, 0, 8], [0, 8, 0, 6],
+      [0, 12, 0, 14], [0, 12, 2, 12], [6, 12, 19, 12], [11, 12, 11, 14], [19, 12, 19, 14], [11, 18, 11, 20], [19, 18, 19, 20], [0, 20, 19, 20], [0, 18, 0, 20]],
+  },
+  led: {
+    comps: [['battery', 0, 4, 1, { u: 3 }], ['resistor', 5, 0, 0, { r: 100 }], ['ammeter', 11, 0, 0], ['led', 16, 4, 1], ['voltmeter', 21, 4, 1]],
+    wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 9, 0], [13, 0, 21, 0], [16, 0, 16, 2], [21, 0, 21, 2], [0, 6, 0, 8], [0, 8, 21, 8], [16, 6, 16, 8], [21, 6, 21, 8]],
+  },
+  rc: {
+    window: 10,
+    comps: [['battery', 0, 4, 1, { u: 9 }], ['switch', 5, 0, 0, { closed: true }], ['resistor', 11, 0, 0, { r: 1000 }], ['capacitor', 16, 4, 1, { c: 1e-3, scopeU: true, scopeI: true }], ['switch', 8, 4, 1], ['voltmeter', 21, 4, 1]],
+    wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 9, 0], [8, 0, 8, 2], [8, 6, 8, 8], [13, 0, 21, 0], [16, 0, 16, 2], [21, 0, 21, 2], [0, 6, 0, 8], [0, 8, 21, 8], [16, 6, 16, 8], [21, 6, 21, 8]],
+  },
+  lc: {
+    window: 2,
+    comps: [['battery', 0, 4, 1, { u: 9, r: 1 }], ['switch', 5, 0, 0, { closed: true }], ['capacitor', 10, 4, 1, { c: 1e-3, scopeU: true }], ['switch', 15, 0, 0], ['inductor', 20, 4, 1, { l: 1, r: 2, scopeI: true }]],
+    wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 13, 0], [10, 0, 10, 2], [17, 0, 20, 0], [20, 0, 20, 2], [0, 6, 0, 8], [0, 8, 20, 8], [10, 6, 10, 8], [20, 6, 20, 8]],
+  },
+  rectifier: {
+    window: 0.1, speed: 0.01,
+    comps: [['ac', -3, 6, 1, { u: 6, scopeU: true }], ['diode', 6, 2, 3], ['diode', 12, 2, 3], ['diode', 6, 10, 3], ['diode', 12, 10, 3], ['resistor', 24, 6, 1, { r: 200, scopeU: true }], ['switch', 18, 2, 1], ['capacitor', 18, 8, 1, { c: 1e-4 }]],
+    wires: [[-3, 4, 6, 4], [6, 4, 6, 8], [-3, 8, -3, 9], [-3, 9, 3, 9], [3, 9, 3, 6], [3, 6, 12, 6], [12, 4, 12, 8], [6, 0, 24, 0], [24, 0, 24, 4], [24, 8, 24, 12], [6, 12, 24, 12], [18, 4, 18, 6], [18, 10, 18, 12]],
+  },
+  rlc: {
+    window: 0.1, speed: 0.01,
+    comps: [['ac', 0, 4, 1, { u: 5, freq: 50, scopeU: true }], ['ammeter', 4, 0, 0], ['resistor', 10, 0, 0, { r: 20, scopeI: true }], ['inductor', 16, 0, 0, { l: 0.1 }], ['capacitor', 20, 4, 1, { c: 1e-4 }], ['voltmeter', 25, 4, 1]],
+    wires: [[0, 0, 0, 2], [0, 0, 2, 0], [6, 0, 8, 0], [12, 0, 14, 0], [18, 0, 25, 0], [20, 0, 20, 2], [25, 0, 25, 2], [20, 6, 20, 8], [25, 6, 25, 8], [0, 6, 0, 8], [0, 8, 25, 8]],
+  },
+};
+
+export const EXAMPLES = Object.keys(recipes);
+/** { doc, window, speed } */
+export function example(name) {
+  const { comps, wires, window = null, speed = 1 } = recipes[name];
+  const doc = { comps: [], wires };
+  for (const [type, x, y, rot, values] of comps) doc.comps.push({ ...newComponent(doc, type, x, y, rot), ...values });
+  return { doc: normalize(doc), window, speed };
+}

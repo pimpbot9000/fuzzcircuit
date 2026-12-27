@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newComponent, normalize, transform, connections, wireCurrents, route, validate, overlaps, terminals } from '../public/model.js';
+
+const doc = (wires, ...comps) => { const d = { comps: [], wires }; for (const [type, x, y, rot] of comps) d.comps.push(newComponent(d, type, x, y, rot)); return normalize(d); };
+const node = (d, id) => { const e = connections(d).elements.find((c) => c.id === id); return [e.a, e.b]; };
+
+test('a component dropped on a wire cuts it', () => {
+  const d = doc([[0, 0, 10, 0]], ['resistor', 5, 0, 0]);
+  assert.deepEqual(d.wires, [[0, 0, 3, 0], [7, 0, 10, 0]]);
+});
+test('crossing wires are not connected, but a wire that ends on another is', () => {
+  const crossing = doc([[0, 0, 10, 0], [5, -5, 5, 5]]);
+  assert.equal(new Set(connections(crossing).wireNodes).size, 2);
+  const joint = doc([[0, 0, 10, 0], [5, 0, 5, 5]]);
+  assert.equal(joint.wires.length, 3);
+  assert.equal(new Set(connections(joint).wireNodes).size, 1);
+  assert.deepEqual(normalize({ comps: [], wires: joint.wires.filter((w) => w[1] === w[3]) }).wires, [[0, 0, 10, 0]]);
+});
+test('long straight wires join into one', () => {
+  assert.deepEqual(doc([[0, 0, 2, 0], [2, 0, 4, 0], [4, 0, 9, 0], [8, 0, 6, 0]]).wires, [[0, 0, 9, 0]]);
+});
+const loop = () => doc([[0, 0, 0, 8], [0, 8, 10, 8], [10, 8, 10, 0], [0, 0, 10, 0]], ['battery', 0, 4, 1], ['resistor', 5, 0, 0]);
+test('wires follow a component wherever it goes', () => {
+  const start = loop();
+  for (let dx = -7; dx <= 12; dx++) for (let dy = -7; dy <= 12; dy++) {
+    const d = transform(start, new Set([2]), new Set(), (c) => ({ x: c.x + dx, y: c.y + dy }));
+    if (!d) continue;
+    const [[a, b], [c, e]] = [node(d, 1), node(d, 2)];
+    assert.ok(a === c || b === c || a === e || b === e, `${dx},${dy}`);
+    if (terminals(d.comps[1]).every(([x, y]) => x > 0 && x < 10 && y < 0)) assert.deepEqual([a, b], [c, e], `${dx},${dy}`);
+  }
+  const back = transform(transform(start, new Set([2]), new Set(), (c) => ({ y: c.y - 3 })), new Set([2]), new Set(), (c) => ({ y: c.y + 3 }));
+  assert.deepEqual(node(back, 1), node(back, 2)); assert.equal(back.wires.length, start.wires.length);
+});
+test('turning keeps the connections, and overlapping is refused', () => {
+  const d = transform(loop(), new Set([2]), new Set(), (c) => ({ rot: 2 }));
+  assert.deepEqual(node(d, 1), node(d, 2).reverse());
+  assert.equal(transform(loop(), new Set([2]), new Set(), () => ({ x: 0, y: 4 })), null);
+});
+test('everything moves together when everything is chosen', () => {
+  const start = loop(), d = transform(start, new Set([1, 2]), new Set(start.wires.keys()), (c) => ({ x: c.x + 3, y: c.y + 1 }), [3, 1]);
+  const sort = (w) => w.map(String).sort();
+  assert.deepEqual(sort(d.wires), sort(start.wires.map(([a, b, c, e]) => [a + 3, b + 1, c + 3, e + 1])));
+});
+test('a route goes around components', () => {
+  const d = doc([], ['resistor', 5, 0, 1]);
+  const path = route(d, [0, 0], [10, 0]);
+  assert.ok(path.length >= 3);
+  assert.ok(!path.some(([x1, y1, x2, y2]) => y1 === y2 && Math.abs(y1) < 2 && Math.min(x1, x2) < 5 && Math.max(x1, x2) > 5));
+});
+test('currents divide at a junction', () => {
+  const d = doc([[0, 0, 0, 4], [0, 0, 10, 0]], ['resistor', 2, 4, 0], ['resistor', 12, 0, 0], ['battery', -2, 0, 0]);
+  const i = wireCurrents(d)((id) => ({ 1: 1, 2: 2, 3: 3 })[id]);
+  assert.deepEqual([...i].map((v) => Math.round(Math.abs(v) * 1e6) / 1e6).sort(), [1, 2]);
+});
+test('bad circuits are refused and bad values repaired', () => {
+  for (const bad of [null, {}, { comps: [{ type: 'constructor', id: 1, x: 0, y: 0, rot: 0 }], wires: [] }, { comps: [], wires: [[0, 0, 1, 1]] }]) assert.throws(() => validate(bad));
+  assert.equal(validate({ comps: [{ id: 1, type: 'resistor', x: 0, y: 0, rot: 0, r: -5 }], wires: [] }).comps[0].r, 0.01);
+  assert.ok(overlaps(loop(), { id: 9, x: 5, y: 1, rot: 1 }));
+});

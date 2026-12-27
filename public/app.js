@@ -1,0 +1,414 @@
+// Ties the drawing, the simulation and the panels together.
+import { t, onLanguageChange, localNumber } from './i18n.js';
+import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, overlaps } from './model.js';
+import { Simulation } from './solver.js';
+import { PALETTES, LED, symbol, drawCircuit } from './symbols.js';
+import { createEditor } from './editor.js';
+import { createInspector, createTable, openPlot } from './panel.js';
+import { Scope, WINDOWS } from './scope.js';
+import { COLORS, fuzzPlotUrl } from './fuzzplot.js';
+import { measured } from './format.js';
+import { EXAMPLES, example } from './examples.js';
+
+const $ = (id) => document.getElementById(id);
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme';
+const SPEEDS = [1, 0.1, 0.01, 0.001];
+const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
+const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
+const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+
+const sim = new Simulation();
+const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i').querySelector('canvas') });
+let tone = recall(THEME) === 'dark' ? 'dark' : 'light';
+let running = true, speed = 1;
+let past = [], future = [], editing = false;
+let flowOf = () => [];
+let shorted = new Set();
+
+const app = {
+  doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
+  tone: () => tone,
+  drawOptions: () => ({ values: $('show-values').checked, readings: $('show-readings').checked ? readingTexts() : undefined, flow: $('show-flow').checked, shorted }),
+  select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
+  commit(doc) { keep(); app.doc = doc; restartFlow(); changed(); inspect(); },
+  toggle(id) { app.set(id, 'closed', !app.doc.comps.find((c) => c.id === id).closed, true); inspect(); },
+  /** Changes one value. Typing one number is one step in the history: last ends it. */
+  set(id, name, value, last) {
+    const c = app.doc.comps.find((comp) => comp.id === id);
+    if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; changed(); }
+    if (last) editing = false;
+  },
+  act(name) { ACTIONS[name](); },
+  redrawn() { findLiveParts(); live(true); },
+  toolChanged(tool, type) {
+    for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
+    for (const button of document.querySelectorAll('[data-type]')) button.ariaPressed = String(button.dataset.type === type);
+  },
+  meters: () => app.doc.comps.filter((c) => c.type === 'ammeter' || c.type === 'voltmeter'),
+  read: (meter) => { const r = sim.reading(meter.id, meter.mode); return meter.type === 'ammeter' ? r.i : r.v; },
+  time: () => sim.t, dynamic: () => sim.dynamic,
+  say,
+};
+
+let sayTimer;
+function say(key) { $('status').textContent = t(key); clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('status').textContent = ''; }, 3500); }
+
+// ---- History ----
+const snapshot = () => JSON.stringify(app.doc);
+function keep() { past.push(snapshot()); if (past.length > 200) past.shift(); future = []; }
+function travel(from, to) {
+  if (!from.length) return;
+  to.push(snapshot()); app.doc = JSON.parse(from.pop()); editing = false; restartFlow();
+  app.selection = new Set([...app.selection].filter((id) => app.doc.comps.some((c) => c.id === id))); app.wires = new Set();
+  changed(); inspect();
+}
+
+// ---- Changes ----
+function changed() {
+  const wasAlternating = sim.period > 0;
+  sim.load(connections(app.doc).elements);
+  flowOf = wireCurrents(app.doc);
+  shorted = new Set(sim.shorted());
+  if (sim.period && !wasAlternating && speed === 1) { // slow enough to see
+    setSpeed(0.01);
+    if (scope.window > 1) setWindow(0.1);
+  }
+  scope.setTraces(sim.dynamic ? app.doc.comps : []);
+  save(); showParts(); editor.draw();
+  peak = 0;
+}
+const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed }));
+
+function showParts() {
+  $('undo').disabled = !past.length; $('redo').disabled = !future.length;
+  $('clear').disabled = $('copy').disabled = $('share').disabled = $('png').disabled = $('svg').disabled = !app.doc.comps.length && !app.doc.wires.length;
+  $('warning').hidden = !shorted.size; $('warning').textContent = t('warn.short');
+  $('time').hidden = !sim.dynamic;
+  $('scope').hidden = !scope.traces.length;
+  $('graph-u').hidden = !scope.traces.some((x) => x.kind === 'u'); $('graph-i').hidden = !scope.traces.some((x) => x.kind === 'i');
+  $('play').toggleAttribute('data-running', running);
+  $('play').ariaLabel = $('play').title = t(running ? 'time.pause' : 'time.play');
+  $('legend').replaceChildren(...new Map(scope.traces.map((x) => [x.id, x])).values().map((x) => {
+    const item = document.createElement('span'), line = document.createElement('i');
+    line.style.background = TRACES[tone][COLORS.indexOf(x.color)]; item.append(line, x.name); return item;
+  }));
+  table.show();
+}
+
+function inspect() {
+  inspector.show(app.doc.comps.filter((c) => app.selection.has(c.id)), app.wires.size, sim.dynamic);
+  live(true);
+}
+
+// ---- Things that change while time passes ----
+let parts = { readings: [], glows: [], wires: [], comps: [] };
+function findLiveParts() {
+  const all = (name) => [...$('drawing').querySelectorAll(`#circuit [${name}]`)];
+  parts = {
+    readings: all('data-label').map((g) => [Number(g.dataset.label), g.querySelector('.reading')]).filter(([, text]) => text),
+    glows: all('data-glow').map((g) => [Number(g.dataset.glow), g, $('drawing').querySelector(`#circuit [data-comp="${g.dataset.glow}"] .bulb`)]),
+    wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [Number(g.dataset.flowComp), g]),
+  };
+  offsets.wires.length = parts.wires.length;
+}
+function readingTexts() {
+  return new Map(app.meters().map((m) => [m.id, measured(app.read(m), m.type === 'ammeter' ? 'A' : 'V')]));
+}
+
+const offsets = { wires: [], comps: new Map() };
+/** Puts the dots of all wires in step. */
+function restartFlow() { offsets.wires = []; offsets.comps.clear(); }
+let peak = 0, lastText = 0;
+function live(now) {
+  const time = performance.now();
+  if (now || time - lastText > 120) {
+    lastText = time;
+    const texts = readingTexts();
+    for (const [id, element] of parts.readings) element.textContent = texts.get(id) ?? '';
+    inspector.update((c) => sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : 'auto'), sim.period > 0);
+    $('clock').textContent = `${localNumber(sim.t.toFixed(speed < 0.05 ? 4 : speed < 0.5 ? 3 : 1))} s`;
+  }
+  const paper = PALETTES[tone].paper;
+  for (const [id, halo, bulb] of parts.glows) {
+    const c = app.doc.comps.find((x) => x.id === id), glow = shorted.size ? 0 : sim.glow(id);
+    halo.setAttribute('opacity', Math.min(1, glow ** 0.7 * 0.85).toFixed(3));
+    halo.setAttribute('r', (24 + 22 * Math.min(1.6, glow ** 0.4)).toFixed(1));
+    const color = c?.type === 'led' ? LED[c.color] : '#ffd23f';
+    bulb?.setAttribute('fill', glow > 0.004 ? `color-mix(in srgb, ${color} ${Math.round(Math.min(1, glow ** 0.5) * 100)}%, ${paper})` : paper);
+  }
+}
+
+/** Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit. */
+function flow(seconds, currentOf) {
+  let top = 0;
+  for (const c of app.doc.comps) top = Math.max(top, Math.abs(currentOf(c.id)));
+  peak = Math.max(top, peak * Math.exp(-seconds / 3));
+  const scale = peak > 1e-7 && !shorted.size ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
+  const move = (element, i, before) => {
+    const next = ((before || 0) - i * scale * seconds) % 20;
+    const seen = Math.abs(i) * scale > 0.4;
+    element.setAttribute('visibility', seen ? 'visible' : 'hidden');
+    if (seen) element.setAttribute('stroke-dashoffset', next.toFixed(2));
+    return next;
+  };
+  const wires = flowOf(currentOf);
+  parts.wires.forEach((element, n) => { offsets.wires[n] = move(element, wires[n] || 0, offsets.wires[n]); });
+  for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), offsets.comps.get(id)));
+}
+
+let lastFrame = 0;
+function frame(time) {
+  const seconds = Math.min(0.1, (time - lastFrame) / 1000);
+  lastFrame = time;
+  const moving = running && sim.dynamic && !editor.busy;
+  let currentOf = (id) => sim.results?.get(id)?.i ?? 0;
+  if (moving) {
+    const sums = new Map();
+    let steps = 0;
+    sim.run(seconds * speed, speed / 60, (now) => {
+      scope.sample(now, sim.results);
+      steps++;
+      for (const [id, r] of sim.results) sums.set(id, (sums.get(id) || 0) + r.i);
+    });
+    // With fast alternating current the dots stay where they are, as the electrons do.
+    if (steps) currentOf = (id) => (sums.get(id) || 0) / steps;
+  }
+  if (!editor.busy && parts.wires.length + parts.comps.length && (moving || !sim.dynamic)) flow(seconds, currentOf);
+  if (moving) live(false);
+  if (!$('scope').hidden) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
+  requestAnimationFrame(frame);
+}
+
+// ---- Actions ----
+const chosen = () => app.doc.comps.filter((c) => app.selection.has(c.id));
+const ACTIONS = {
+  rotate() {
+    if (editor.armed) { editor.turnGhost(); return; }
+    if (app.selection.size !== 1) return;
+    const next = transform(app.doc, app.selection, [], (c) => ({ rot: (c.rot + 1) % 4 }));
+    if (next) { app.wires = new Set(); app.commit(next); }
+  },
+  /** Changes the poles over. The wires stay where they are. */
+  flip() {
+    if (!app.selection.size) return;
+    app.commit({ ...app.doc, comps: app.doc.comps.map((c) => app.selection.has(c.id) ? { ...c, rot: (c.rot + 2) % 4 } : { ...c }) });
+  },
+  remove() {
+    if (!app.selection.size && !app.wires.size) return;
+    const doc = normalize({ comps: app.doc.comps.filter((c) => !app.selection.has(c.id)), wires: app.doc.wires.filter((_, i) => !app.wires.has(i)) });
+    app.selection = new Set(); app.wires = new Set();
+    app.commit(doc);
+  },
+  duplicate() {
+    if (!app.selection.size) return;
+    // Far enough below that the copy does not touch the circuit
+    const bottom = Math.max(...app.doc.comps.flatMap((c) => terminals(c).map(([, y]) => y)), ...app.doc.wires.flatMap(([, a, , b]) => [a, b]));
+    const top = Math.min(...chosen().flatMap((c) => terminals(c).map(([, y]) => y)));
+    const near = chosen().map((c) => ({ ...c, y: c.y + 3 }));
+    const touches = (c) => overlaps(app.doc, { ...c, id: -1 }) || terminals(c).some(([x, y]) => app.doc.wires.some(([a, b, d, e]) => x >= Math.min(a, d) && x <= Math.max(a, d) && y >= Math.min(b, e) && y <= Math.max(b, e)) || app.doc.comps.some((o) => terminals(o).some((p) => p[0] === x && p[1] === y)));
+    const dy = app.wires.size || near.some(touches) ? bottom - top + 3 : 3;
+    const doc = { comps: [...app.doc.comps], wires: [...app.doc.wires, ...[...app.wires].map((i) => app.doc.wires[i].map((v, n) => n % 2 ? v + dy : v))] };
+    const ids = [];
+    for (const c of chosen()) {
+      const { id, name } = newComponent(doc, c.type, 0, 0);
+      doc.comps.push({ ...c, id, name, y: c.y + dy }); ids.push(id);
+    }
+    app.selection = new Set(ids); app.wires = new Set();
+    app.commit(normalize(doc));
+  },
+};
+
+function setSpeed(value) { speed = SPEEDS.includes(value) ? value : 1; $('speed').value = String(speed); }
+function setWindow(value) { scope.window = WINDOWS.includes(value) ? value : 5; $('window').value = String(scope.window); scope.clear(); }
+
+/** Replaces the whole circuit. */
+function open(doc, settings = {}) {
+  app.doc = doc; app.selection = new Set(); app.wires = new Set(); editing = false;
+  sim.load([]); sim.t = 0; sim.carry = 0;
+  scope.clear(); scope.traces = []; restartFlow();
+  setSpeed(settings.speed || 1); setWindow(settings.window || 5);
+  const wanted = speed;
+  running = true;
+  changed();
+  if (settings.speed) setSpeed(wanted);
+  inspect(); editor.fit(); save();
+}
+
+// ---- Pictures and links ----
+function picture() {
+  const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  holder.style.cssText = 'position:absolute;visibility:hidden';
+  holder.innerHTML = drawCircuit(app.doc, PALETTES.light, { values: $('show-values').checked, readings: $('show-readings').checked ? readingTexts() : undefined, live: false });
+  document.body.append(holder);
+  const box = holder.firstChild.getBBox();
+  holder.remove();
+  const [x, y, w, h] = [box.x - 12, box.y - 12, box.width + 24, box.height + 24].map((v) => Math.round(v));
+  return { w, h, text: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${holder.innerHTML}</svg>` };
+}
+async function png() {
+  const { w, h, text } = picture();
+  const image = new Image(), url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+  try {
+    await new Promise((done, failed) => { image.onload = done; image.onerror = failed; image.src = url; });
+    const canvas = document.createElement('canvas'), scale = Math.min(3, 8000 / Math.max(w, h));
+    canvas.width = w * scale; canvas.height = h * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await new Promise((done, failed) => canvas.toBlob((blob) => blob ? done(blob) : failed(new Error('No picture')), 'image/png'));
+  } finally { URL.revokeObjectURL(url); }
+}
+function download(blob, name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob); link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+async function through(stream, bytes, limit) {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.length) > limit) { reader.cancel(); throw new Error('Too large'); }
+    chunks.push(value);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+async function link() {
+  const bytes = await through(new CompressionStream('deflate'), new TextEncoder().encode(JSON.stringify({ doc: app.doc, window: scope.window, speed })), 1e6);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const url = `${location.origin}${location.pathname}#c=v1.${btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
+  if (url.length > 8000) throw Object.assign(new Error('Too long'), { code: 'too_long' });
+  return url;
+}
+async function openLink() {
+  const code = location.hash.match(/^#c=v1\.([\w-]+)$/)?.[1];
+  if (!code) return false;
+  try {
+    const bytes = Uint8Array.from(atob(code.replaceAll('-', '+').replaceAll('_', '/')), (ch) => ch.charCodeAt(0));
+    const value = JSON.parse(new TextDecoder().decode(await through(new DecompressionStream('deflate'), bytes, 1e6)));
+    const doc = validate(value.doc);
+    if (app.doc.comps.length) keep();
+    open(doc, value);
+    history.replaceState(null, '', location.pathname); // so that reloading keeps later changes
+    return true;
+  } catch { say('say.badLink'); return false; }
+}
+
+// ---- Controls ----
+const inspector = createInspector($('inspector'), app);
+const table = createTable(app);
+const editor = createEditor($('drawing'), app);
+
+const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
+for (const [type, { values }] of Object.entries(TYPES)) {
+  const button = document.createElement('button');
+  button.dataset.type = type;
+  button.innerHTML = `<svg viewBox="-42 -24 84 47" aria-hidden="true">${symbol({ type, ...values }, icons)}</svg><span data-i18n="type.${type}"></span>`;
+  button.onpointerdown = (event) => {
+    if (event.button) return;
+    button.dataset.was = String(editor.armed === type);
+    try { button.releasePointerCapture(event.pointerId); } catch { /* It was not captured. */ }
+    editor.arm(type); editor.dragFromPalette(event);
+  };
+  // A click leaves the component waiting for a place, and another click lets it go.
+  button.onclick = (event) => { if (event.detail === 0) editor.arm(type); else if (button.dataset.was === 'true') editor.arm(null); };
+  $('components').append(button);
+}
+for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
+for (const id of ['show-values', 'show-readings', 'show-flow']) $(id).onchange = () => editor.draw();
+
+$('undo').onclick = () => travel(past, future);
+$('redo').onclick = () => travel(future, past);
+$('fit').onclick = () => editor.fit();
+$('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cleared'); };
+$('examples').onchange = () => {
+  const { doc, ...settings } = example($('examples').value);
+  $('examples').value = '';
+  if (app.doc.comps.length) keep();
+  open(doc, settings);
+};
+$('play').onclick = () => { running = !running; showParts(); };
+$('reset').onclick = () => { sim.reset(); scope.clear(); live(true); };
+$('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); live(true); };
+$('window').onchange = () => { setWindow(Number($('window').value)); save(); };
+$('scope-close').onclick = () => { keep(); for (const c of app.doc.comps) c.scopeU = c.scopeI = false; changed(); inspect(); };
+for (const button of document.querySelectorAll('[data-plot]')) button.onclick = () => {
+  const kind = button.dataset.plot, milli = scope.window < 1;
+  const traces = scope.points(kind, scope.visible(sim.t, sim.period, speed)).filter((x) => x.list.length > 1);
+  if (!traces.length) return;
+  openPlot(async () => {
+    const start = traces[0].list[0][0];
+    for (let count = 160; ; count = Math.floor(count * 0.7)) { // fewer points until they fit in a link
+      const each = Math.floor(count / traces.length);
+      const length = Math.min(...traces.map((x) => x.list.length)), n = Math.min(each, length);
+      const text = (v) => localNumber(Number(v.toPrecision(4)));
+      const rows = Array.from({ length: n }, (_, r) => {
+        const at = n > 1 ? Math.round(r * (length - 1) / (n - 1)) : 0;
+        return [text((traces[0].list[at][0] - start) * (milli ? 1000 : 1)), ...traces.map((x) => text(Math.abs(x.list[at][1]) < 1e-9 ? 0 : x.list[at][1]))];
+      });
+      try {
+        return await fuzzPlotUrl({ rows, names: traces.map((x) => x.name), xTitle: `${t('data.time')} (${milli ? 'ms' : 's'})`, yTitle: kind === 'u' ? `${t('quantity.voltage')} (V)` : `${t('quantity.current')} (A)` });
+      } catch (error) { if (error.code !== 'too_long' || n < 5) throw error; }
+    }
+  }, say);
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); say('say.copied'); } catch { say('say.failed'); }
+};
+$('share').onclick = async () => {
+  try { await navigator.clipboard.writeText(await link()); say('say.linkCopied'); } catch (error) { say(error.code === 'too_long' ? 'say.tooLong' : 'say.failed'); }
+};
+$('png').onclick = async () => download(await png(), 'fuzzcircuit.png');
+$('svg').onclick = () => download(new Blob([picture().text], { type: 'image/svg+xml' }), 'fuzzcircuit.svg');
+
+function paint() { document.documentElement.dataset.tone = tone; }
+$('theme').onclick = () => { tone = tone === 'dark' ? 'light' : 'dark'; remember(THEME, tone); paint(); showParts(); editor.draw(); };
+
+addEventListener('keydown', (event) => {
+  const target = event.target;
+  if (target.matches?.('input:not([type=checkbox], [type=range]), select, textarea')) return;
+  const command = event.ctrlKey || event.metaKey, k = event.key.toLowerCase();
+  const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  const run = (f) => { event.preventDefault(); f(); };
+  if (command && k === 'z') run(() => event.shiftKey ? travel(future, past) : travel(past, future));
+  else if (command && k === 'y') run(() => travel(future, past));
+  else if (command && k === 'd') run(ACTIONS.duplicate);
+  else if (command && k === 'a') run(() => app.select(app.doc.comps.map((c) => c.id), app.doc.wires.keys()));
+  else if (command || event.altKey) return;
+  else if (k === 'delete' || k === 'backspace') run(ACTIONS.remove);
+  else if (k === 'escape') editor.cancel();
+  else if (k === 'r') ACTIONS.rotate();
+  else if (k === 'f') ACTIONS.flip();
+  else if (k === 'w') editor.setTool('wire');
+  else if (k === 'v') editor.setTool('select');
+  else if (k === ' ' && !target.matches?.('button, a, input')) run(() => { if (sim.dynamic && !event.repeat) $('play').click(); editor.setSpace(true); });
+  else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
+    const [dx, dy] = arrows, next = transform(app.doc, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), arrows);
+    if (next) { app.wires = new Set(); app.commit(next); }
+  });
+});
+addEventListener('keyup', (event) => { if (event.key === ' ') editor.setSpace(false); });
+addEventListener('blur', () => editor.setSpace(false));
+addEventListener('hashchange', openLink);
+
+function fillLists() {
+  const option = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
+  $('examples').replaceChildren(Object.assign(option('', t('examples')), { hidden: true }), ...EXAMPLES.map((name) => option(name, t(`example.${name}`))));
+  $('speed').replaceChildren(...SPEEDS.map((v) => option(v, v === 1 ? t('time.normal') : t('time.slow', { n: Math.round(1 / v) }))));
+  $('window').replaceChildren(...WINDOWS.map((v) => option(v, v < 1 ? `${v * 1000} ms` : `${v} s`)));
+  $('speed').value = String(speed); $('window').value = String(scope.window);
+  for (const span of document.querySelectorAll('#components [data-i18n]')) span.textContent = t(span.dataset.i18n);
+}
+onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
+
+paint(); fillLists(); editor.setTool('select');
+let saved;
+try { const value = JSON.parse(recall(STORE)); if (value) saved = { ...value, doc: validate(value.doc) }; } catch { /* Start with the example. */ }
+if (!await openLink()) { const { doc, ...settings } = saved?.doc.comps.length ? saved : example('lamp'); open(doc, settings); }
+let svgSeen = false;
+new ResizeObserver(() => { if (!svgSeen) { svgSeen = true; editor.fit(); } }).observe($('drawing'));
+
+requestAnimationFrame(frame);

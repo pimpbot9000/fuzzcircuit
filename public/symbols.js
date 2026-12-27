@@ -1,0 +1,105 @@
+// Draws the circuit as SVG. Colors are written into the elements, so the same picture works outside the page.
+import { terminals, points } from './model.js';
+import { given } from './format.js';
+
+export const GRID = 20;
+export const PALETTES = {
+  light: { ink: '#1e293b', paper: '#ffffff', muted: '#64748b', accent: '#2563eb', reading: '#1d4ed8', flow: '#f59e0b', danger: '#dc2626', glow: '#ffd23f', soft: '#eaf1ff', dots: '#ccd5e1' },
+  dark: { ink: '#dbe6ee', paper: '#0b202b', muted: '#a6b7c6', accent: '#9dbfff', reading: '#9dbfff', flow: '#ffc24b', danger: '#ff8796', glow: '#ffd23f', soft: '#203957', dots: '#294653' },
+};
+export const LED = { red: '#ff3b30', yellow: '#ffcc00', green: '#22c55e', blue: '#3b82f6', white: '#ffffff' };
+
+const escape = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const FONT = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"';
+
+/** The symbol of a component around the origin with its first terminal on the left. */
+export function symbol(c, p, turn = 0) {
+  const line = (d, extra = '') => `<path d="${d}" ${extra}/>`;
+  const letter = (text, size = 17) => `<text ${FONT} font-size="${size}" font-weight="600" text-anchor="middle" y="${size * 0.355}" fill="${p.ink}" stroke="none" transform="rotate(${-turn})">${text}</text>`;
+  const plus = (x) => line(`M${x - 3.5} -11h7M${x} -14.5v7`, `stroke-width="1.5" stroke="${p.muted}"`);
+  const circle = (r = 16) => `<circle r="${r}" fill="${p.paper}"/>`;
+  const triangle = `<path d="M-9 -10V10L9 0Z" fill="${p.paper}"/>${line('M9 -10V10')}`;
+  switch (c.type) {
+    case 'battery': return line('M-40 0H-5M5 0H40') + line('M-5 -15V15') + line('M5 -7V7', 'stroke-width="4.5"') + plus(-15);
+    case 'ac': return line('M-40 0H-16M16 0H40') + circle() + `<path transform="rotate(${-turn})" d="M-8.500 0c2.800-7.500 5.700-7.500 8.500 0s5.700 7.500 8.500 0"/>`;
+    case 'resistor': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>`;
+    case 'rheostat': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>` + line('M-15 15L14 -14', 'stroke-width="1.7"') + `<path d="M17 -17L14.500 -8.500L8.500 -14.500Z" fill="${p.ink}" stroke="none"/>`;
+    case 'lamp': return line('M-40 0H-16M16 0H40') + `<circle class="bulb" r="16" fill="${p.paper}"/>` + line('M-11.300 -11.300L11.300 11.300M11.300 -11.300L-11.300 11.300');
+    case 'switch': return line('M-40 0H-16M16 0H40') + line(c.closed ? 'M-16 0H16' : 'M-16 0L13 -15', 'stroke-width="2.4"') + [-16, 16].map((x) => `<circle cx="${x}" r="2.800" fill="${p.ink}" stroke="none"/>`).join('');
+    case 'ammeter': return line('M-40 0H-16M16 0H40') + circle() + letter('A') + plus(-24);
+    case 'voltmeter': return line('M-40 0H-16M16 0H40') + circle() + letter('V') + plus(-24);
+    case 'diode': return line('M-40 0H40') + triangle;
+    case 'led': return line('M-40 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M2 -13L9 -20M9 -10L16 -17', 'stroke-width="1.5"') + `<path d="M11 -22l-1.200 5l-3.800 -3.800ZM18 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
+    case 'capacitor': return line('M-40 0H-4M4 0H40') + line('M-4 -14V14M4 -14V14', 'stroke-width="2.4"');
+    case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
+  }
+}
+
+/** The value that is written next to a component. */
+function valueText(c) {
+  switch (c.type) {
+    case 'battery': return given(c.u, 'V');
+    case 'ac': return `${given(c.u, 'V')}, ${given(c.freq, 'Hz')}`;
+    case 'resistor': return given(c.r, 'Ω');
+    case 'rheostat': return given(Number((c.r * c.position).toPrecision(3)), 'Ω');
+    case 'lamp': return `${given(c.u, 'V')}/${given(c.i, 'A')}`;
+    case 'capacitor': return given(c.c, 'F');
+    case 'inductor': return given(c.l, 'H');
+    default: return '';
+  }
+}
+
+const subscript = (name) => name.replace(/\d+$/, (n) => [...n].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join(''));
+
+/** The texts of a component: above it, or on its right side if it stands upright. */
+function labels(c, p, { values, reading }) {
+  const text = (x, y, anchor, content, extra) => `<text ${FONT} x="${x}" y="${y}" text-anchor="${anchor}" ${extra}>${content}</text>`;
+  const upright = c.rot % 2 === 1;
+  const value = values ? valueText(c) : '';
+  const name = `<tspan font-weight="600">${escape(subscript(c.name))}</tspan>${c.name && value ? '  ' : ''}${escape(value)}`;
+  const style = `font-size="13" fill="${p.ink}" style="white-space:pre"`;
+  const readingStyle = `class="reading" font-size="14" font-weight="700" fill="${p.reading}"`;
+  const x = c.x * GRID, y = c.y * GRID;
+  const hasReading = reading !== undefined;
+  if (upright) { // one thing on each line, because there is often another branch on the right
+    const title = c.name && `<tspan font-weight="600">${escape(subscript(c.name))}</tspan>`;
+    const lines = [...(title ? [[title, style]] : []), ...value.split(/, |\//).filter(Boolean).map((v) => [escape(v), style]), ...(hasReading ? [[escape(reading), readingStyle]] : [])];
+    return lines.map(([content, extra], i) => text(x + 24, y + 5 + (i - (lines.length - 1) / 2) * 17, 'start', content, extra)).join('');
+  }
+  return text(x, y - ((c.type === 'led' || (c.type === 'switch' && !c.closed)) && c.rot === 0 ? 26 : c.type === 'switch' ? 14 : 22), 'middle', name, style) + (hasReading ? text(x, y + 33, 'middle', escape(reading), readingStyle) : '');
+}
+
+const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter';
+
+/**
+ * The whole circuit. options: { values, readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow }
+ */
+export function drawCircuit(doc, p, { values = true, readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true } = {}) {
+  const px = (n) => n * GRID;
+  const out = [];
+  doc.wires.forEach(([x1, y1, x2, y2], i) => {
+    out.push(`<path data-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" stroke="${wires.has(i) ? p.accent : p.ink}" stroke-width="${wires.has(i) ? 3.5 : 2}"/>`);
+  });
+  for (const c of doc.comps) {
+    const color = shorted.has(c.id) ? p.danger : p.ink;
+    const place = `transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})"`;
+    if (selection.has(c.id)) out.push(`<rect ${place} x="-37" y="-19" width="74" height="38" rx="8" fill="${p.soft}" stroke="${p.accent}" stroke-width="1.500"/>`);
+    if (live && (c.type === 'lamp' || c.type === 'led')) out.push(`<circle data-glow="${c.id}" ${place} r="38" fill="url(#glow-${c.type === 'led' ? c.color : 'lamp'})" stroke="none" opacity="0"/>`);
+    out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(c, { ...p, ink: color }, c.rot * 90)}</g>`);
+  }
+  if (flow) {
+    const dots = `stroke="${p.flow}" stroke-width="6" stroke-dasharray="0 20" stroke-linecap="round" visibility="hidden"`;
+    doc.wires.forEach(([x1, y1, x2, y2], i) => out.push(`<path data-flow-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" ${dots}/>`));
+    for (const c of doc.comps) out.push(`<path data-flow-comp="${c.id}" transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})" d="M-40 0H-20M20 0H40" ${dots}/>`);
+  }
+  for (const { x, y, wires: w, comps } of points(doc).values()) {
+    const n = w.length + comps.length;
+    if (n > 2) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.ink}" stroke="none"/>`);
+    else if (n === 1 && live) out.push(`<circle cx="${px(x)}" cy="${px(y)}" r="4" fill="${p.paper}" stroke="${p.muted}" stroke-width="1.500"/>`);
+  }
+  for (const c of doc.comps) out.push(`<g data-label="${c.id}" stroke="none">${labels(c, p, { values, reading: isMeter(c) ? readings?.get(c.id) : undefined })}</g>`);
+  return `<g fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g>`;
+}
+
+export const glowGradients = Object.entries({ lamp: '#ffd23f', ...LED, white: '#cfe4ff' })
+  .map(([name, color]) => `<radialGradient id="glow-${name}"><stop offset="0.25" stop-color="${color}" stop-opacity="0.95"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`).join('');
