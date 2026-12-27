@@ -210,8 +210,8 @@ function flow(seconds, currentOf, moments) {
   const time = performance.now(), ids = app.doc.comps.filter((c) => !isProbe(c)).map((c) => c.id);
   peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
   const scale = peak > 1e-7 && !shorted.size ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
-  // An alternating current is zero for a moment twice in a period, and the dots must not blink then
-  const patience = sim.period ? Math.min(1500, 250 + 250 * sim.period / speed) : 0;
+  // An alternating or oscillating current is zero for a moment twice in a period, and the dots must not blink then
+  const patience = sim.dynamic ? Math.min(1500, 250 + 250 * sim.period / speed) : 0;
   const move = (element, i, most, before) => {
     const next = ((before || 0) - i * scale * seconds) % 20;
     if (most * scale > 0.4) element.seenAt = time;
