@@ -97,13 +97,30 @@ export function createEditor(svg, app) {
     if (wiring) stopWire();
     armed = type && { type, rot: 0 }; turned = false;
     overlay.innerHTML = '';
-    cursor(armed ? 'wire' : tool === 'wire' ? 'wire' : '');
+    cursor(armed ? 'wire' : idle());
     app.toolChanged(tool, type);
   }
 
+  const idle = () => tool === 'select' ? '' : tool; // the cursor when nothing is happening
   const cursor = (name) => { svg.dataset.cursor = name; };
 
-  function stop() { action = null; preview = null; overlay.innerHTML = ''; cursor(tool === 'wire' ? 'wire' : ''); if (wiring) drawWire(); }
+  function stop() { action = null; preview = null; overlay.innerHTML = ''; cursor(idle()); if (wiring) drawWire(); }
+
+  /** Wipes what lies between the previous place of the eraser and this one. The circuit changes when it is lifted. */
+  function erase(p, event) {
+    const { at, comps, wires } = action, before = comps.size + wires.size;
+    const count = Math.max(1, Math.ceil(Math.hypot(p[0] - at[0], p[1] - at[1]) / 0.3));
+    for (let i = 1; i <= count; i++) {
+      const q = [0, 1].map((n) => at[n] + (p[n] - at[n]) * i / count);
+      const comp = componentAt(q), wire = comp ? -1 : wireAt(q, event);
+      if (comp) comps.add(comp.id);
+      if (wire >= 0) wires.add(wire);
+    }
+    action.at = p;
+    if (comps.size + wires.size === before) return;
+    preview = normalize({ comps: app.doc.comps.filter((c) => !comps.has(c.id)), wires: app.doc.wires.filter((_, i) => !wires.has(i)) });
+    draw();
+  }
 
   // A wire is drawn by clicking its beginning and the points that it goes through. It is ready when it reaches
   // a component or another wire, when the last point is clicked again, or with Enter.
@@ -152,6 +169,7 @@ export function createEditor(svg, app) {
     if (event.button === 1 || space) { action = { kind: 'pan', at }; cursor('drag'); event.preventDefault(); return; }
     if (armed) { action = { kind: 'place' }; ghost(p); return; }
     if (wiring || tool === 'wire') { action = { kind: 'wire' }; if (wiring) drawWire(wirePoint(p, event).point); return; }
+    if (tool === 'erase') { action = { kind: 'erase', at: p, comps: new Set(), wires: new Set() }; erase(p, event); return; }
     const comp = componentAt(p), wire = wireAt(p, event);
     const terminal = terminalAt(p, event);
     if (terminal) { action = { kind: 'end', from: p, comp }; return; } // a click starts a wire, dragging moves the component
@@ -187,6 +205,7 @@ export function createEditor(svg, app) {
       if (wiring) { drawWire(wirePoint(p, event).point); return; }
       if (event.pointerType === 'touch') return;
       const terminal = terminalAt(p, event), comp = !terminal && componentAt(p);
+      if (tool === 'erase') return;
       if (tool === 'wire') cursor('wire');
       else cursor(terminal ? 'wire' : comp ? (comp.type === 'switch' ? 'hit' : 'move') : wireAt(p, event) >= 0 ? 'hit' : '');
       overlay.innerHTML = terminal ? ring(terminal) : '';
@@ -205,6 +224,7 @@ export function createEditor(svg, app) {
       const next = transform(action.base, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), [dx, dy]);
       if (next) { preview = next; cursor('drag'); draw(); }
     }
+    if (action.kind === 'erase') erase(p, event);
     if (action.kind === 'wire' && wiring) drawWire(wirePoint(p, event).point);
     if (action.kind === 'box') {
       const [[x1, y1], [x2, y2]] = [action.from, p];
@@ -237,6 +257,10 @@ export function createEditor(svg, app) {
       else draw();
     }
     if (done.kind === 'wire' || (done.kind === 'end' && Math.hypot(p[0] - done.from[0], p[1] - done.from[1]) < 0.4)) clickWire(wirePoint(p, event));
+    if (done.kind === 'erase' && result) {
+      app.selection = new Set([...app.selection].filter((id) => !done.comps.has(id))); app.wires = new Set();
+      app.commit(result);
+    }
     if (done.kind === 'choose') app.select([], [done.wire]);
     if ((done.kind === 'box' && !done.moved && !done.keep) || (done.kind === 'pan' && done.empty && !done.moved)) app.select([], []);
   }
@@ -259,7 +283,7 @@ export function createEditor(svg, app) {
     get armed() { return armed?.type; },
     setTool(name) { tool = name; arm(null); },
     setSpace(on) { space = on; },
-    cancel() { if (wiring) { stopWire(); return; } const had = armed || action; if (action) { stop(); draw(); } arm(null); if (!had) { if (tool === 'wire') this.setTool('select'); else app.select([], []); } },
+    cancel() { if (wiring) { stopWire(); return; } const had = armed || action; if (action) { stop(); draw(); } arm(null); if (!had) { if (tool !== 'select') this.setTool('select'); else app.select([], []); } },
     turnGhost() { armed.rot = (armed.rot + 1) % 4; turned = true; ghost(hover); },
     /** Dragging a button from the palette: the component appears when the pointer is over the drawing. */
     dragFromPalette(event) {

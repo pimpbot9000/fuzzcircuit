@@ -7,6 +7,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
   (tai Johdin-työkalulla mitä tahansa kohtaa) ja kulkee klikattujen pisteiden kautta. Se on valmis, kun se osuu komponenttiin tai johtimeen,
   tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia.
   Risteävät johtimet ovat yhteydessä vain, jos risteyksessä on piste.
+- **Pyyhekumi** poistaa komponentin tai johtimen klikkaamalla tai useita vetämällä niiden yli.
 - **Nimet ja arvot:** komponentin nimen ja arvon näkymisen kaaviossa voi valita komponentti-ikkunasta, myös usealle kerralla.
 - **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
 - **Mittaaminen:** **Kirjaa mittaus** tallentaa mittareiden lukemat taulukkoon, jonka voi kopioida tai avata [FuzzPlotissa](https://fuzzplot.app).
@@ -17,7 +18,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 | Näppäin | Toiminto |
 |---|---|
 | R / F | Käännä / vaihda navat |
-| W / V / Esc | Johdin / valinta / peruuta |
+| W / E / V / Esc | Johdin / pyyhekumi / valinta / peruuta |
 | Delete, Ctrl+Z, Ctrl+Y, Ctrl+D, Ctrl+A | Poista, kumoa, tee uudelleen, monista, valitse kaikki |
 | Nuolet, välilyönti | Siirrä valittuja, käynnistä tai pysäytä aika |
 | Välilyönti + veto, rulla | Siirrä ja suurenna näkymää |

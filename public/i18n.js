@@ -15,7 +15,7 @@ const texts = {
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi',
 
     'palette': 'Komponentit',
-    'tool.select': 'Valitse', 'tool.wire': 'Johdin',
+    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
     'examples': 'Esimerkit…', 'clear': 'Tyhjennä',
@@ -72,7 +72,7 @@ const texts = {
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor',
 
     'palette': 'Components',
-    'tool.select': 'Select', 'tool.wire': 'Wire',
+    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
     'examples': 'Examples…', 'clear': 'Clear',

@@ -398,6 +398,7 @@ addEventListener('keydown', (event) => {
   else if (k === 'r') ACTIONS.rotate();
   else if (k === 'f') ACTIONS.flip();
   else if (k === 'w') editor.setTool('wire');
+  else if (k === 'e') editor.setTool('erase');
   else if (k === 'v') editor.setTool('select');
   else if (k === ' ' && !target.matches?.('button, a, input')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
   else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
