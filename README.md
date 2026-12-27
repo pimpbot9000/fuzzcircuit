@@ -14,7 +14,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 - **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
 - **Oskilloskooppi:** valitse komponentti ja rastita jännite tai virta. Valinta näkyy, kun piirissä on kondensaattori, käämi tai vaihtojännite.
   Alareunan palkki näyttää ja piilottaa oskilloskoopin, ja valitut käyrät säilyvät. Korkeutta säädetään vetämällä kahvasta kaavion ja oskilloskoopin välissä, ja kaksoisklikkaus palauttaa sen.
-- **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.
+- **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Nopeassa vaihtovirrassa virran pallerot värähtelevät paikallaan. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.
 - **Jakaminen:** kuva leikepöydälle, PNG tai SVG. Linkki sisältää koko piirin #-osassaan, joten se ei mene palvelimelle.
 
 | Näppäin | Toiminto |

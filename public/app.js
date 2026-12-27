@@ -201,44 +201,54 @@ function live(now) {
   }
 }
 
-/** Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit. */
-function flow(seconds, currentOf) {
-  let top = 0;
-  for (const c of app.doc.comps) if (!isProbe(c)) top = Math.max(top, Math.abs(currentOf(c.id)));
-  peak = Math.max(top, peak * Math.exp(-seconds / 3));
+/**
+ * Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit.
+ * currentOf gives the mean current since the last picture, which moves the dots. moments are functions like it for
+ * single moments, and tell where there is current at all: the mean of a fast alternating current is zero.
+ */
+function flow(seconds, currentOf, moments) {
+  const time = performance.now(), ids = app.doc.comps.filter((c) => !isProbe(c)).map((c) => c.id);
+  peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
   const scale = peak > 1e-7 && !shorted.size ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
-  const move = (element, i, before) => {
+  // An alternating current is zero for a moment twice in a period, and the dots must not blink then
+  const patience = sim.period ? Math.min(1500, 250 + 250 * sim.period / speed) : 0;
+  const move = (element, i, most, before) => {
     const next = ((before || 0) - i * scale * seconds) % 20;
-    const seen = Math.abs(i) * scale > 0.4;
+    if (most * scale > 0.4) element.seenAt = time;
+    const seen = time - element.seenAt <= patience || !seconds && element.getAttribute('visibility') === 'visible';
     element.setAttribute('visibility', seen ? 'visible' : 'hidden');
     if (seen) element.setAttribute('stroke-dashoffset', next.toFixed(2));
     return next;
   };
-  const wires = flowOf(currentOf);
-  parts.wires.forEach((element, n) => { offsets.wires[n] = move(element, wires[n] || 0, offsets.wires[n]); });
-  for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), offsets.comps.get(id)));
+  const wires = flowOf(currentOf), now = moments.map(flowOf);
+  const most = (list) => Math.max(0, ...list.map((i) => Math.abs(i || 0)));
+  parts.wires.forEach((element, n) => { offsets.wires[n] = move(element, wires[n] || 0, most(now.map((of) => of[n])), offsets.wires[n]); });
+  for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), most(moments.map((of) => of(id))), offsets.comps.get(id)));
 }
 
-let lastFrame = 0, lastCurrent = null; // lastCurrent: what the dots showed when time stopped
+let lastFrame = 0, lastCurrent = null, steps = 0; // lastCurrent: what the dots showed when time stopped
 function frame(time) {
   const seconds = Math.min(0.1, (time - lastFrame) / 1000);
   lastFrame = time;
   const moving = state === 'run' && sim.dynamic && !editor.busy;
-  let currentOf = (state === 'pause' && lastCurrent) || ((id) => sim.results?.get(id)?.i ?? 0);
+  const present = (id) => sim.results?.get(id)?.i ?? 0;
+  let [currentOf, moments] = (state === 'pause' && lastCurrent) || [present, [present]];
   if (moving) {
-    const sums = new Map();
-    let steps = 0;
+    const sums = new Map(), first = steps;
     sim.run(seconds * speed, speed / 60, (now) => {
       scope.sample(now, sim.results);
       steps++;
+      // An alternating current can be zero at one moment, but not at two moments 10 steps apart
+      if (steps % 10 === 0) { const then = new Map([...sim.results].map(([id, r]) => [id, r.i])); moments = [...moments.slice(-1), (id) => then.get(id) || 0]; }
       for (const [id, r] of sim.results) sums.set(id, (sums.get(id) || 0) + r.i);
     });
     // With fast alternating current the dots stay where they are, as the electrons do.
-    if (steps) currentOf = (id) => (sums.get(id) || 0) / steps;
+    if (steps > first) currentOf = (id) => (sums.get(id) || 0) / (steps - first);
   }
   if (!editor.busy && parts.wires.length + parts.comps.length && state !== 'stop') {
-    flow(state === 'run' ? seconds : 0, currentOf); // on pause the dots stand still
-    lastCurrent = currentOf;
+    flow(state === 'run' ? seconds : 0, currentOf, moments); // on pause the dots stand still
+    const still = new Map(app.doc.comps.map((c) => [c.id, currentOf(c.id)])), last = moments.map((of) => new Map(app.doc.comps.map((c) => [c.id, of(c.id)])));
+    lastCurrent = [(id) => still.get(id) ?? 0, last.map((map) => (id) => map.get(id) ?? 0)];
   }
   if (moving) live(false);
   if (scopeOpen) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
