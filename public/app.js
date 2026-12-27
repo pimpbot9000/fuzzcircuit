@@ -394,6 +394,9 @@ for (const [type, { values }] of Object.entries(TYPES)) {
   $('components').append(button);
 }
 for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
+// The hand is a switch: another click brings the pointer back
+const toggleHand = () => editor.setTool(editor.tool === 'pan' && !editor.armed ? 'select' : 'pan');
+document.querySelector('[data-tool=pan]').onclick = toggleHand;
 for (const button of document.querySelectorAll('[data-show]')) button.onclick = () => {
   const name = button.dataset.show;
   show[name] = shown(name) !== true;
@@ -486,6 +489,7 @@ addEventListener('keydown', (event) => {
   else if (k === 'w') editor.setTool('wire');
   else if (k === 'e') editor.setTool('erase');
   else if (k === 'v') editor.setTool('select');
+  else if (k === 'h') toggleHand();
   else if (k === ' ' && !target.matches?.('button, a, input, summary')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
   else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
     const [dx, dy] = arrows, next = transform(app.doc, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), arrows);

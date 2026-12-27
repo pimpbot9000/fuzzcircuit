@@ -190,7 +190,7 @@ export function createEditor(svg, app) {
       return;
     }
     if (pointers.size > 2 || event.button === 2) return;
-    if (event.button === 1 || space) { action = { kind: 'pan', at }; cursor('drag'); event.preventDefault(); return; }
+    if (event.button === 1 || space || (tool === 'pan' && !armed)) { action = { kind: 'pan', at }; cursor('drag'); event.preventDefault(); return; }
     if (armed) { action = { kind: 'place' }; ghost(p); return; }
     if (wiring || tool === 'wire') { action = { kind: 'wire' }; if (wiring) drawWire(wirePoint(p, event).point); return; }
     if (tool === 'erase') { action = { kind: 'erase', at: p, comps: new Set(), wires: new Set() }; erase(p, event); return; }
@@ -229,7 +229,7 @@ export function createEditor(svg, app) {
       if (wiring) { drawWire(wirePoint(p, event).point); return; }
       if (event.pointerType === 'touch') return;
       const over = componentAt(p), terminal = !onHandle(over, p) && terminalAt(p, event), comp = !terminal && over;
-      if (tool === 'erase') return;
+      if (tool === 'erase' || tool === 'pan') return;
       if (tool === 'wire') cursor('wire');
       else cursor(terminal ? 'wire' : comp ? (comp.type === 'switch' ? 'hit' : 'move') : wireAt(p, event) >= 0 ? 'hit' : '');
       overlay.innerHTML = terminal ? ring(terminal) : '';
@@ -305,6 +305,7 @@ export function createEditor(svg, app) {
     /** Takes back the last point of the wire. */
     unwire() { if (wiring.points.length < 2) { stopWire(); return; } wiring.points.pop(); wiring.paths.pop(); drawWire(hover && snap(hover)); },
     get armed() { return armed?.type; },
+    get tool() { return tool; },
     setTool(name) { tool = name; arm(null); },
     setSpace(on) { space = on; },
     cancel() { if (wiring) { stopWire(); return; } const had = armed || action; if (action) { stop(); draw(); } arm(null); if (!had) { if (tool !== 'select') this.setTool('select'); else app.select([], []); } },

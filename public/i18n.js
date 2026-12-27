@@ -15,7 +15,7 @@ const texts = {
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää',
 
     'palette': 'Komponentit',
-    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi',
+    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tool.pan': 'Siirrä näkymää (H)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
     'grid.lines': 'Näytä ruudukko', 'grid.points': 'Näytä pisteet',
@@ -74,7 +74,7 @@ const texts = {
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe',
 
     'palette': 'Components',
-    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser',
+    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tool.pan': 'Move the view (H)',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
     'grid.lines': 'Show grid lines', 'grid.points': 'Show dots',

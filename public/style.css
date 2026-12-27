@@ -68,16 +68,17 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .check { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 
 #middle { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-#board { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--panel); }
+#board { position: relative; container-type: inline-size; flex: 1; min-height: 0; overflow: hidden; background: var(--panel); }
 #drawing { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: default; }
 #drawing[data-cursor=wire] { cursor: crosshair; }
 #drawing[data-cursor=erase] { cursor: url(eraser.svg) 12 12, crosshair; }
-#drawing[data-cursor=move] { cursor: grab; }
+#drawing:is([data-cursor=move], [data-cursor=pan]) { cursor: grab; }
 #drawing[data-cursor=hit] { cursor: pointer; }
 #drawing[data-cursor=drag] { cursor: grabbing; }
 .bar { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; top: 8px; }
 .bar.left { left: 8px; } .bar.right { right: 8px; } .bar.bottom { top: auto; bottom: 8px; }
 .bar button { padding-inline: 9px; font-size: 13px; }
+.bar button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 .bar select { width: auto; border-color: transparent; background: var(--button); font-size: 13px; font-weight: 550; }
 #examples { width: 116px; }
 #status { padding: 3px 8px; border-radius: 6px; background: var(--panel); color: var(--accent); font-size: 13px; font-weight: 600; }
@@ -138,13 +139,27 @@ aside > section { padding: 12px; }
 .readings small { grid-column: 1 / -1; color: var(--muted); }
 .choices { display: flex; gap: 16px; }
 
+/* The buttons over the drawing take less room when it is narrow. */
+#clear svg { display: none; }
+@container (max-width: 575px) { .bar .main span { display: none; } }
+@container (max-width: 490px) {
+  #clear span { display: none; }
+  #clear svg { display: inline; }
+  #examples { width: 84px; }
+  #speed { width: 92px; }
+}
+@container (max-width: 405px) {
+  .bar { gap: 3px; }
+  .bar button { padding-inline: 5px; }
+  #clock { min-width: 0; padding-inline: 2px; }
+}
+
 @media (max-width: 1000px) {
   .tagline { display: none; }
   main { grid-template-columns: 92px minmax(0, 1fr) 236px; gap: 8px; padding-inline: 8px; }
   .tools, #components { grid-template-columns: 1fr; }
   #palette .options { grid-template-columns: auto auto; margin-inline: 4px; }
   #palette .options button { font-size: 9px; }
-  .bar .main span { display: none; }
 }
 @media (max-width: 720px) {
   body { overflow: auto; height: auto; }
@@ -161,8 +176,5 @@ aside > section { padding: 12px; }
   #board { flex: none; height: 62vh; }
   #scope { flex: none; height: 230px; }
   #sizer { display: none; }
-  #examples { width: 84px; }
-  .bar { gap: 3px; }
-  .bar button { padding-inline: 5px; }
   aside { overflow: visible; }
 }

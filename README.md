@@ -20,7 +20,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 | Näppäin | Toiminto |
 |---|---|
 | R / F | Käännä / vaihda navat |
-| W / E / V / Esc | Johdin / pyyhekumi / valinta / peruuta |
+| W / E / V / H / Esc | Johdin / pyyhekumi / valinta / näkymän siirto (käsi) / peruuta |
 | Delete, Ctrl+Z, Ctrl+Y, Ctrl+D, Ctrl+A | Poista, kumoa, tee uudelleen, monista, valitse kaikki |
 | Nuolet, välilyönti | Siirrä valittuja, käynnistä tai pysäytä aika |
 | Välilyönti + veto, rulla | Siirrä ja suurenna näkymää |
