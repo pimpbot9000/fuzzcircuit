@@ -24,6 +24,8 @@ let tone = recall(THEME) === 'light' ? 'light' : 'dark';
 // and only the buttons change it.
 const show = { readings: true, names: true, values: false, flow: true };
 try { const old = JSON.parse(recall(SHOW)); for (const name in show) if (typeof old?.[name] === 'boolean') show[name] = old[name]; } catch { /* Use these. */ }
+const chosenShow = { ...show }; // the user's own choices. An example can show less without changing them.
+function setView(view) { for (const name in show) show[name] = typeof view?.[name] === 'boolean' ? view[name] : chosenShow[name]; }
 const LABELS = { names: 'showName', values: 'showValue' };
 let gridLines = recall(GRID_STYLE) === 'lines';
 let scopeOpen = false; // shut, only its heading shows, but the curves go on
@@ -110,7 +112,7 @@ function changed() {
   save();
   peak = 0; lastCurrent = null;
 }
-const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed, scope: scopeOpen }));
+const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed, scope: scopeOpen, view: show }));
 
 /** Opens or shuts the oscilloscope, and shows everything again. A circuit that was in view stays so. */
 function showScope(open) {
@@ -327,13 +329,14 @@ function open(doc, settings = {}) {
   app.doc = doc; app.selection = new Set(); app.wires = new Set(); editing = false;
   sim.load([]); sim.t = 0; sim.carry = 0;
   clearSmoke();
+  setView(settings.view);
   scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; restartFlow();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
   state = 'run';
   changed();
   if (settings.speed) setSpeed(wanted);
-  if (settings.scope === false) showScope(false); // it was shut last time
+  if (settings.scope === false) showScope(false);
   inspect(); editor.fit(); save();
 }
 
@@ -426,8 +429,8 @@ const toggleHand = () => editor.setTool(editor.tool === 'pan' && !editor.armed ?
 document.querySelector('[data-tool=pan]').onclick = toggleHand;
 for (const button of document.querySelectorAll('[data-show]')) button.onclick = () => {
   const name = button.dataset.show;
-  show[name] = shown(name) !== true;
-  remember(SHOW, JSON.stringify(show));
+  show[name] = chosenShow[name] = shown(name) !== true;
+  remember(SHOW, JSON.stringify(chosenShow)); save();
   if (LABELS[name] && app.doc.comps.length) {
     keep();
     for (const c of app.doc.comps) c[LABELS[name]] = show[name];
@@ -443,6 +446,7 @@ $('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cl
 $('examples').onchange = () => {
   const { doc, ...settings } = example($('examples').value);
   $('examples').value = '';
+  setView(settings.view);
   for (const c of doc.comps) Object.assign(c, app.labels());
   if (app.doc.comps.length) keep();
   open(doc, settings);

@@ -26,9 +26,9 @@ const recipes = {
     wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 13, 0], [10, 0, 10, 2], [17, 0, 20, 0], [20, 0, 20, 2], [0, 6, 0, 8], [0, 8, 20, 8], [10, 6, 10, 8], [20, 6, 20, 8]],
   },
   dcac: { // the same circuit twice: the effective value of the alternating voltage equals the direct voltage
-    window: 0.1, speed: 0.01,
-    comps: [0, 16].flatMap((x) => [[x ? 'ac' : 'battery', x + 5, 8, 0, { u: 6 }], ['ammeter', x + 10, 4, 1], ['lamp', x + 5, 0, 0, { u: 6, scopeU: true }], ['voltmeter', x + 5, 4, 0]]),
-    wires: [0, 16].flatMap((x) => [[x, 0, x, 8], [x, 8, x + 3, 8], [x, 0, x + 3, 0], [x + 3, 0, x + 3, 4], [x + 7, 0, x + 7, 4], [x + 7, 0, x + 10, 0], [x + 10, 0, x + 10, 2], [x + 10, 6, x + 10, 8], [x + 7, 8, x + 10, 8]]),
+    window: 0.1, speed: 0.01, scope: false, view: { readings: false, names: false, values: false, flow: true },
+    comps: [0, 16].flatMap((x) => [[x ? 'ac' : 'battery', x + 5, 8, 0, { u: 6 }], ['ammeter', x + 10, 4, 1], ['lamp', x + 5, 0, 0, { u: 6, scopeU: true }]]),
+    wires: [0, 16].flatMap((x) => [[x, 0, x, 8], [x, 8, x + 3, 8], [x, 0, x + 3, 0], [x + 7, 0, x + 10, 0], [x + 10, 0, x + 10, 2], [x + 10, 6, x + 10, 8], [x + 7, 8, x + 10, 8]]),
   },
   rectifier: {
     window: 0.1, speed: 0.01,
@@ -43,10 +43,10 @@ const recipes = {
 };
 
 export const EXAMPLES = Object.keys(recipes);
-/** { doc, window, speed } */
+/** { doc, window, speed, scope: false when it stays shut, view: what the drawing shows, if not what the user has chosen } */
 export function example(name) {
-  const { comps, wires, window = null, speed = 1 } = recipes[name];
+  const { comps, wires, window = null, speed = 1, scope, view } = recipes[name];
   const doc = { comps: [], wires };
   for (const [type, x, y, rot, values] of comps) doc.comps.push({ ...newComponent(doc, type, x, y, rot), ...values });
-  return { doc: normalize(doc), window, speed };
+  return { doc: normalize(doc), window, speed, scope, view };
 }
