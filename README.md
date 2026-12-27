@@ -36,7 +36,7 @@ Pelkkiä staattisia tiedostoja: ei palvelinkoodia, käännösvaihetta eikä kirj
 | `public/symbols.js` | Piirrosmerkit SVG:nä |
 | `public/editor.js` | Hiiri, kosketus ja näkymän siirto |
 | `public/panel.js` | Komponentin arvot ja lukemat |
-| `public/scope.js` | Oskilloskooppi |
+| `public/scope.js`, `axis.js` | Oskilloskooppi ja sen pystyasteikko |
 | `public/examples.js` | Valmiit esimerkkipiirit |
 | `public/i18n.js`, `format.js` | Tekstit suomeksi ja englanniksi, lukujen esitys |
 | `public/app.js` | Yhdistää osat: historia, tallennus, animaatio, jakaminen |

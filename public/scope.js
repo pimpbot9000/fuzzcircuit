@@ -1,19 +1,15 @@
 // The oscilloscope: voltages in one graph and currents in another, on the same time axis.
 import { t, localNumber } from './i18n.js';
+import { Axis, niceStep } from './axis.js';
 
 export const COLORS = ['#2563eb', '#ff0000', '#059669', '#9333ea', '#0891b2', '#b45309'];
 export const WINDOWS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60];
 const SAMPLES = 1500; // in one window
 
-const niceStep = (span, count) => {
-  const rough = span / count, power = 10 ** Math.floor(Math.log10(rough));
-  return power * [1, 2, 5, 10].find((n) => n * power >= rough * 0.999);
-};
-
 export class Scope {
   window = 5;
   traces = [];       // { id, kind: 'u' | 'i', name, color, t: [], y: [] }
-  ranges = { u: null, i: null };
+  axes = { u: new Axis([0, 1], 1e-3), i: new Axis([0, 0.1], 1e-6) };
 
   constructor(canvases) { this.canvases = canvases; }
 
@@ -35,7 +31,7 @@ export class Scope {
     return !probes ? 'U' : probes === list.length ? 'V' : 'U, V';
   }
 
-  clear() { for (const trace of this.traces) { trace.t = []; trace.y = []; } this.ranges = { u: null, i: null }; }
+  clear() { for (const trace of this.traces) { trace.t = []; trace.y = []; } for (const axis of Object.values(this.axes)) axis.clear(); }
 
   sample(time, results) {
     for (const trace of this.traces) {
@@ -66,19 +62,15 @@ export class Scope {
     });
   }
 
-  #range(kind, lists) {
+  #range(kind, lists, moving, clock) {
     let low = 0, high = 0;
     for (const { list } of lists) for (const [, y] of list) { if (y < low) low = y; if (y > high) high = y; }
-    const old = this.ranges[kind], span = high - low;
-    if (span < 1e-9) return old || (kind === 'u' ? [0, 1] : [0, 0.1]);
-    if (old && low >= old[0] && high <= old[1] && span > 0.45 * (old[1] - old[0])) return old;
-    const step = niceStep(span * 1.1, 4);
-    const tidy = (v) => Number(v.toPrecision(10));
-    return this.ranges[kind] = [low < -span * 1e-3 ? tidy(Math.floor(low * 1.05 / step) * step) : 0, high > span * 1e-3 ? tidy(Math.ceil(high * 1.05 / step) * step) : 0];
+    return this.axes[kind].range(low, high, moving, clock);
   }
 
   draw(now, period, speed, p) {
-    const time = this.visible(now, period, speed);
+    const time = this.visible(now, period, speed), clock = performance.now(), moving = now !== this.drawn;
+    this.drawn = now;
     for (const kind of ['u', 'i']) {
       const canvas = this.canvases[kind], w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) continue;
@@ -87,7 +79,7 @@ export class Scope {
       const ctx = canvas.getContext('2d');
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const lists = this.points(kind, time), [low, high] = this.#range(kind, lists);
+      const lists = this.points(kind, time), [low, high] = this.#range(kind, lists, moving, clock);
       const left = 46, right = w - 12, top = 26, bottom = h - 26;
       const X = (v) => left + (v - time[0]) / this.window * (right - left), Y = (v) => bottom - (v - low) / (high - low) * (bottom - top);
       ctx.font = '12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
