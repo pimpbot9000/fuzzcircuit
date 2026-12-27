@@ -19,7 +19,7 @@ const recall = (key) => { try { return localStorage.getItem(key); } catch { retu
 
 const sim = new Simulation();
 const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i').querySelector('canvas') });
-let tone = recall(THEME) === 'dark' ? 'dark' : 'light';
+let tone = recall(THEME) === 'light' ? 'light' : 'dark';
 // What the drawing shows. Names and values belong to the components; here is what a new component gets,
 // and only the buttons change it.
 const show = { readings: true, names: true, values: false, flow: true };
