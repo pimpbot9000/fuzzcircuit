@@ -90,3 +90,21 @@ test('loose and separate parts do not break anything', () => {
   for (const r of s.results.values()) assert.ok(Number.isFinite(r.v) && Number.isFinite(r.i));
   near(s.reading(3).v, 0); near(s.reading(5).v, 9);
 });
+
+test('a LED burns when its current is too large for too long', () => {
+  const led = { id: 3, type: 'led', a: 2, b: 0, color: 'red', max: 0.03, burns: true, burnt: false };
+  const circuit = (u, r, values = {}) => sim(battery(u), { id: 2, type: 'resistor', a: 1, b: 2, r }, { ...led, ...values });
+  const life = (s) => { for (let n = 0; n < 1200; n++) { s.age(1 / 60); if (s.burnt.length) return n / 60; } return Infinity; };
+  assert.equal(life(circuit(4.5, 150)), Infinity, '17 mA is safe');
+  assert.equal(life(circuit(9, 50, { burns: false })), Infinity);
+  assert.equal(life(circuit(-9, 50)), Infinity, 'the wrong way round');
+  const little = life(circuit(4.5, 78)), much = life(circuit(9, 50));
+  assert.ok(little > 0.3 && little < 5, `a little too much: ${little} s`); assert.ok(much < 0.1);
+  const s = circuit(9, 50, { burnt: true });
+  near(s.results.get(3).i, 0); near(s.results.get(2).v, 0, 1e-3);
+});
+test('a LED burns during a simulation in time, and cuts the current', () => {
+  const s = sim(battery(9), { id: 2, type: 'resistor', a: 1, b: 2, r: 50 }, { id: 3, type: 'led', a: 2, b: 0, color: 'blue', max: 0.03, burns: true, burnt: false }, { id: 4, type: 'capacitor', a: 1, b: 0, c: 1e-6 });
+  assert.ok(s.results.get(3).i > 0.05); pass(s, 0.5);
+  assert.deepEqual(s.burnt, [3]); near(s.results.get(3).i, 0);
+});

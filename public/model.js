@@ -13,7 +13,8 @@ export const TYPES = {
   ammeter: { letter: 'A', values: { mode: 'auto' } },
   voltmeter: { letter: 'V', values: { mode: 'auto' } },
   diode: { letter: 'D', values: {} },
-  led: { letter: 'D', values: { color: 'red' } },
+  // max: the largest current that it stands, burnt: it has had too much
+  led: { letter: 'D', values: { color: 'red', max: 0.03, burns: true, burnt: false } },
   capacitor: { letter: 'C', values: { c: 1e-3 } },
   inductor: { letter: 'L', values: { l: 0.1, r: 1 } },
   // A measuring probe is no part of the circuit: its tip only touches the point (x, y).
@@ -25,6 +26,7 @@ export const LIMITS = {
   battery: { u: [0, 1e4], r: [0, 1e6] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
   resistor: { r: [0.01, 1e9] }, rheostat: { r: [0.1, 1e9], position: [0, 1] },
   lamp: { u: [0.1, 1e4], i: [1e-3, 1e3] },
+  led: { max: [1e-3, 10] },
   capacitor: { c: [1e-12, 100] }, inductor: { l: [1e-6, 1e3], r: [0, 1e6] },
 };
 

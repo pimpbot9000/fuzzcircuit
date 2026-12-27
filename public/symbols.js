@@ -29,7 +29,8 @@ export function symbol(c, p, turn = 0) {
     case 'ammeter': return line('M-40 0H-16M16 0H40') + circle() + letter('A') + plus(-24);
     case 'voltmeter': return line('M-40 0H-16M16 0H40') + circle() + letter('V') + plus(-24);
     case 'diode': return line('M-40 0H-9M9 0H40') + triangle;
-    case 'led': return line('M-40 0H-9M9 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M5 -13L12 -20M12.500 -10L19.500 -17', 'stroke-width="1.5"') + `<path d="M14 -22l-1.200 5l-3.800 -3.800ZM21.500 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
+    case 'led': if (c.burnt) return line('M-40 0H-9M9 0H40') + triangle.replace(p.paper, p.muted) + line('M-9 -17L9 17M9 -17L-9 17', `stroke="${p.danger}" stroke-width="2.6"`);
+      return line('M-40 0H-9M9 0H40') + triangle.replace('<path', '<path class="bulb"') + line('M5 -13L12 -20M12.500 -10L19.500 -17', 'stroke-width="1.5"') + `<path d="M14 -22l-1.200 5l-3.800 -3.800ZM21.500 -19l-1.200 5l-3.800 -3.800Z" fill="${p.ink}" stroke="none"/>`;
     case 'capacitor': return line('M-40 0H-4M4 0H40') + line('M-4 -15V15M4 -15V15', 'stroke-width="2.4" stroke-linecap="butt"');
     case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
     case 'probe': return line('M0 0L11 -11', 'stroke-width="1.7"') + `<path d="M8.500 -12.500L12.500 -8.500L27 -23A2.830 2.830 0 0 0 23 -27Z" fill="${p.accent || p.ink}" stroke="${p.accent || p.ink}" stroke-width="1.500"/>`;

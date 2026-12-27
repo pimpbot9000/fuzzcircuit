@@ -53,6 +53,8 @@ const app = {
     if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; if (value && isProbe(c) && ['current', 'scopeI'].includes(name) && !(name === 'current' ? c.scopeI : c.current) && sim.results.get(id)?.i < 0) c.flip = !c.flip; changed(); if (value && (name === 'scopeU' || name === 'scopeI') && scope.traces.length) { showScope(true); save(); } }
     if (last) editing = false;
   },
+  /** Puts a new LED in the place of a burnt one. */
+  replace(id) { app.set(id, 'burnt', false, true); inspect(); },
   setAll(name, value) {
     keep();
     for (const c of chosen()) c[name] = value;
@@ -226,6 +228,22 @@ function flow(seconds, currentOf, moments) {
   for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), most(moments.map((of) => of(id))), offsets.comps.get(id)));
 }
 
+/** The LEDs that have just burnt. This is no step in the history, so undoing what burnt a LED also mends it. */
+function burn(ids) {
+  for (const id of ids) {
+    const c = app.doc.comps.find((x) => x.id === id);
+    if (!c) continue;
+    c.burnt = true;
+    const puff = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    puff.setAttribute('transform', `translate(${c.x * 20} ${c.y * 20})`); puff.style.pointerEvents = 'none';
+    puff.innerHTML = `<circle class="flash" r="0"/>${[-6, 4, -1].map((x, n) => `<circle class="smoke" cx="${x}" r="0" style="animation-delay:${0.1 + n * 0.25}s"/>`).join('')}`;
+    $('world').append(puff);
+    setTimeout(() => puff.remove(), 2600);
+  }
+  changed(); say('say.burnt');
+  if (ids.some((id) => app.selection.has(id))) inspect();
+}
+
 let lastFrame = 0, lastCurrent = null, steps = 0; // lastCurrent: what the dots showed when time stopped
 function frame(time) {
   const seconds = Math.min(0.1, (time - lastFrame) / 1000);
@@ -244,6 +262,10 @@ function frame(time) {
     });
     // With fast alternating current the dots stay where they are, as the electrons do.
     if (steps > first) currentOf = (id) => (sums.get(id) || 0) / (steps - first);
+  }
+  if (state === 'run' && !editor.busy) {
+    sim.age(seconds);
+    if (sim.burnt.length) burn(sim.burnt);
   }
   if (!editor.busy && parts.wires.length + parts.comps.length && state !== 'stop') {
     flow(state === 'run' ? seconds : 0, currentOf, moments); // on pause the dots stand still
@@ -287,7 +309,7 @@ const ACTIONS = {
     const ids = [];
     for (const c of chosen()) {
       const { id, name } = newComponent(doc, c.type, 0, 0);
-      doc.comps.push({ ...c, id, name, y: c.y + dy }); ids.push(id);
+      doc.comps.push({ ...c, id, name, y: c.y + dy, ...(c.burnt && { burnt: false }) }); ids.push(id);
     }
     app.selection = new Set(ids); app.wires = new Set();
     app.commit(normalize(doc));

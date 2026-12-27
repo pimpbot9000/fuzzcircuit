@@ -2,7 +2,8 @@
 import { t, localNumber } from './i18n.js';
 import { UNITS, unitFor, given, measured, parse } from './format.js';
 import { LIMITS, LED_COLORS } from './model.js';
-import { hasValue } from './symbols.js';
+import { hasValue, LED } from './symbols.js';
+import { thresholdOf } from './solver.js';
 
 // [value, text, unit, [slider from, to, step]]
 const FIELDS = {
@@ -11,7 +12,7 @@ const FIELDS = {
   resistor: [['r', 'field.resistance', 'Ω']],
   rheostat: [['r', 'field.maximum', 'Ω'], ['position', 'field.position', '%', [0, 1, 0.005]]],
   lamp: [['heats', 'field.heats', 'check']],
-  led: [['color', 'field.color', LED_COLORS.map((c) => [c, `color.${c}`])]],
+  led: [['color', 'field.color', 'color']],
   ammeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   voltmeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   capacitor: [['c', 'field.capacitance', 'F']],
@@ -20,7 +21,7 @@ const FIELDS = {
 };
 
 // Values that are seldom changed: folded, last in the panel.
-const RATINGS = { lamp: [['u', 'field.ratedVoltage', 'V'], ['i', 'field.ratedCurrent', 'A']] };
+const RATINGS = { led: [['max', 'field.maxCurrent', 'A'], ['burns', 'field.burns', 'check']], lamp: [['u', 'field.ratedVoltage', 'V'], ['i', 'field.ratedCurrent', 'A']] };
 
 const make = (tag, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props);
@@ -72,10 +73,27 @@ export function createInspector(root, app) {
   function field(c, spec) {
     const [name, label, kind] = spec;
     if (kind === 'check') return checkbox(c, name, label);
+    if (kind === 'color') return colors(c, name, label);
     if (!Array.isArray(kind)) return unitField(c, spec);
     const select = make('select', { id: `value-${name}` }, ...kind.map(([value, text]) => make('option', { value, textContent: t(text), selected: value === c[name] })));
     select.onchange = () => app.set(c.id, name, select.value, true);
     return make('label', { className: 'field' }, make('span', { textContent: t(label) }), select);
+  }
+
+  /** The colors of a LED, and the voltage that the chosen one needs. */
+  function colors(c, name, label) {
+    const text = make('small'), buttons = LED_COLORS.map((color) => {
+      const button = make('button', { ariaLabel: t(`color.${color}`), title: t(`color.${color}`), onclick: () => { app.set(c.id, name, color, true); follow(color); } }, make('i'));
+      button.firstChild.style.background = LED[color];
+      return button;
+    });
+    const follow = (chosen) => {
+      buttons.forEach((button, i) => { button.ariaPressed = String(LED_COLORS[i] === chosen); });
+      text.textContent = `${t(`color.${chosen}`)}: ${t('threshold', { u: `${localNumber(thresholdOf(chosen).toFixed(1))} V` })}`;
+    };
+    follow(c[name]);
+    const group = make('div', { className: 'colors', role: 'group', ariaLabel: t(label) }, ...buttons);
+    return make('div', { className: 'field' }, make('span', { textContent: t(label) }), group, text);
   }
 
   function checkbox(c, name, label) {
@@ -122,6 +140,7 @@ export function createInspector(root, app) {
       const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'capacitor', 'inductor', 'ac'].includes(c.type);
       const parts = [make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
+      if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t('burnt', { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t('led.replace'), onclick: () => app.replace(c.id) }));
       parts.push(labelChoices([c]));
       const fields = (FIELDS[c.type] || []).map((spec) => field(c, spec));
       if (c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('probe.measures') }), make('div', { className: 'choices' }, ...fields)));

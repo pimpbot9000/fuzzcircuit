@@ -24,6 +24,9 @@ const DIODES = {
   ...Object.fromEntries(Object.entries({ red: 1.8, yellow: 2.0, green: 2.2, blue: 2.9, white: 2.9 })
     .map(([color, vf]) => [color, { nVt: 0.05, is: 0.02 / Math.exp(vf / 0.05), rs: 5 }])),
 };
+const LED_TAU = 0.5;       // s, how fast a LED warms up
+/** The voltage that a LED needs to shine properly, at 20 mA. */
+export const thresholdOf = (color) => DIODES[color].nVt * Math.log(0.02 / DIODES[color].is);
 const diodeOf = (e) => e.type === 'led' ? DIODES[e.color] || DIODES.red : DIODES.silicon;
 
 const isStiff = (type) => ['battery', 'ac', 'ammeter', 'switch', 'capacitor'].includes(type);
@@ -68,6 +71,7 @@ export class Simulation {
   t = 0;
   states = new Map();   // what a component remembers: charge, coil current, filament heat
   carry = 0;
+  burnt = [];           // ids of the LEDs that have burnt since the last look
 
   /**
    * Takes a new circuit into use. Components with a familiar id keep their charge and current.
@@ -79,6 +83,7 @@ export class Simulation {
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
       ? old.get(e.id) : { type: e.type, v: 0, i: 0, heat: 0, vd: 0 }]));
+    this.burnt = [];
     this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
     this.results = new Map([...this.elements.map((e) => [e.id, { v: 0, i: 0 }]), ...probes.map((e) => [e.id, { v: NaN, i: NaN }])]);
     this.#index();
@@ -122,7 +127,7 @@ export class Simulation {
   /** mode 'dc': the final steady state. Otherwise k = D * h and history(state) gives the fixed part of v or i. */
   #solve(mode, t, k, history) {
     const { n, elements } = this;
-    const diodes = elements.filter((e) => e.type === 'diode' || e.type === 'led');
+    const diodes = elements.filter((e) => e.type === 'diode' || (e.type === 'led' && !e.burnt));
     const lamps = mode === 'dc' ? elements.filter((e) => e.type === 'lamp' && e.heats) : [];
     let x;
     for (let round = 0; round < 200; round++) {
@@ -162,6 +167,7 @@ export class Simulation {
           }
           case 'diode': case 'led': {
             const { nVt, is, rs } = diodeOf(e);
+            if (e.burnt) { conductance(e.na, e.row, GMIN); conductance(e.row, e.nb, 1 / rs); break; }
             const grow = Math.exp(Math.min(s.vd / nVt, 200));
             const g = is / nVt * grow + GMIN, i = is * (grow - 1) + GMIN * s.vd;
             conductance(e.na, e.row, g); current(e.na, e.row, i - g * s.vd);
@@ -218,7 +224,7 @@ export class Simulation {
       case 'rheostat': out.i = v / Math.max(e.r * e.position, 1e-3); break;
       case 'lamp': out.i = v / this.#lampR(e, s); break;
       case 'switch': out.i = e.closed ? x[e.row] : 0; break;
-      case 'diode': case 'led': out.i = (x[e.row] - this.#at(x, e.nb)) / diodeOf(e).rs; break;
+      case 'diode': case 'led': out.i = e.burnt ? 0 : (x[e.row] - this.#at(x, e.nb)) / diodeOf(e).rs; break;
       case 'capacitor': out.i = mode === 'dc' ? 0 : x[e.row]; out.inner = v - CAPACITOR_R * out.i; break;
       case 'inductor': {
         if (mode === 'dc') { out.i = v / Math.max(e.r, TINY_R); break; }
@@ -248,6 +254,21 @@ export class Simulation {
     }
   }
 
+  /**
+   * Too much current burns a LED. Its heat goes towards the square of the current, and 1 is what it stands: a little
+   * too much takes a few seconds, and much too much no time at all.
+   */
+  #warm(h) {
+    for (const e of this.elements) if (e.type === 'led' && e.burns && !e.burnt) {
+      const s = this.states.get(e.id);
+      s.heat += ((Math.max(0, this.results.get(e.id).i) / e.max) ** 2 - s.heat) * (1 - Math.exp(-h / LED_TAU));
+      if (s.heat > 1.0001) { e.burnt = true; s.heat = 0; s.vd = 0; this.burnt.push(e.id); }
+    }
+  }
+
+  /** Real time goes by in a circuit where nothing else changes with time. */
+  age(dt) { if (!this.dynamic && this.n) this.#warm(dt); }
+
   #step(h) {
     const k = D * h;
     this.#solve('step', this.t + GAMMA * h, k, (s, key, q) => s[key] + q * s.slope);
@@ -259,6 +280,7 @@ export class Simulation {
     this.#solve('step', this.t + h, k, (s, key) => A * s.middle - B * s[key]);
     this.#remember(true);
     this.t += h;
+    this.#warm(h);
     for (const e of this.elements) if (e.type === 'lamp') {
       const s = this.states.get(e.id);
       s.heat += ((this.results.get(e.id).v / e.u) ** 2 - s.heat) * (1 - Math.exp(-h / LAMP_TAU));
