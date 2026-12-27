@@ -158,9 +158,11 @@ export class Simulation {
     const diodes = elements.filter((e) => e.type === 'diode' || (e.type === 'led' && !e.burnt));
     const transistors = elements.filter((e) => e.type === 'npn');
     const lamps = mode === 'dc' ? elements.filter((e) => e.type === 'lamp' && e.heats) : [];
+    if (this.matrix?.length !== n) { this.matrix = Array.from({ length: n }, () => new Float64Array(n)); }
+    const m = this.matrix; // the same memory every time, because this runs thousands of times a second
     let x;
     for (let round = 0; round < 200; round++) {
-      const m = Array.from({ length: n }, () => new Float64Array(n));
+      for (const row of m) row.fill(0);
       const rhs = new Float64Array(n);
       const conductance = (a, b, g) => {
         if (a >= 0) m[a][a] += g;
@@ -347,7 +349,8 @@ export class Simulation {
     let h = Math.min(frame, 0.005);
     if (resistances.length) h = Math.min(h, c * Math.min(...resistances) / 10, l / Math.max(...resistances) / 10);
     h = Math.min(h, 2 * Math.PI * Math.sqrt(l * c) / 80, ...of('ac', 'freq').map((f) => 1 / f / 100));
-    const budget = Math.min(600, Math.max(15, 2e6 / (this.n + 4) ** 3 * 20));
+    const heavy = this.elements.some((e) => e.type === 'npn'); // each step takes several rounds
+    const budget = Math.min(heavy ? 100 : 600, Math.max(15, 2e6 / (this.n + 4) ** 3 * 20));
     h = Math.max(h, frame / budget);
     // A whole number of steps in a period makes the effective values exact.
     return this.period ? this.period / Math.ceil(this.period / Math.min(h, this.period / 40)) : h;
