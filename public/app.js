@@ -2,10 +2,11 @@
 import { t, onLanguageChange, localNumber } from './i18n.js';
 import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps } from './model.js';
 import { Simulation } from './solver.js';
-import { PALETTES, LED, symbol, hasValue } from './symbols.js';
+import { PALETTES, symbol, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
 import { createInspector } from './panel.js';
 import { createQuick } from './quick.js';
+import { createLive } from './live.js';
 import { Scope, WINDOWS, COLORS } from './scope.js';
 import { measured } from './format.js';
 import { EXAMPLES, example } from './examples.js';
@@ -19,6 +20,7 @@ const remember = (key, value) => { try { localStorage.setItem(key, value); } cat
 const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 const sim = new Simulation();
+const live = createLive($('drawing'));
 const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i').querySelector('canvas') });
 let tone = recall(THEME) === 'light' ? 'light' : 'dark';
 // What the drawing shows. Names and values belong to the components; here is what a new component gets,
@@ -45,7 +47,7 @@ const app = {
   commit(doc) {
     keep();
     const old = new Set(app.doc.comps.map((c) => c.id));
-    app.doc = doc; restartFlow(); changed();
+    app.doc = doc; live.restart(); changed();
     const against = doc.comps.filter((c) => isProbe(c) && !old.has(c.id) && sim.results.get(c.id).i < 0);
     for (const c of against) c.flip = !c.flip; // a new probe looks along the current
     if (against.length) changed();
@@ -69,7 +71,7 @@ const app = {
   wiring(on) { clearTimeout(sayTimer); $('status').textContent = on ? t('say.wire') : ''; },
   viewed(view, doc) { quick.show(app.selection.size === 1 && !app.wires.size ? doc.comps.find((c) => app.selection.has(c.id)) : undefined, view); },
   largest: () => demo ? 3 : 1.6, // how much a small circuit is enlarged to fill the view
-  redrawn() { findLiveParts(); live(true); },
+  redrawn() { live.find(); refresh(true); },
   toolChanged(tool, type) {
     for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
     for (const button of document.querySelectorAll('[data-type]')) button.ariaPressed = String(button.dataset.type === type);
@@ -93,7 +95,7 @@ const snapshot = () => JSON.stringify(app.doc);
 function keep() { past.push(snapshot()); if (past.length > 200) past.shift(); future = []; }
 function travel(from, to) {
   if (!from.length) return;
-  to.push(snapshot()); app.doc = JSON.parse(from.pop()); editing = false; restartFlow();
+  to.push(snapshot()); app.doc = JSON.parse(from.pop()); editing = false; live.restart();
   app.selection = new Set([...app.selection].filter((id) => app.doc.comps.some((c) => c.id === id))); app.wires = new Set();
   changed(); inspect();
 }
@@ -113,7 +115,7 @@ function changed() {
   // The first curve opens the oscilloscope, and it shuts with the last one
   showScope(!before === !scope.traces.length ? scopeOpen : !before);
   save();
-  peak = 0; lastCurrent = null;
+  live.forget();
 }
 const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed, scope: scopeOpen, view: show }));
 
@@ -165,20 +167,10 @@ function showOptions() {
 
 function inspect() {
   inspector.show(app.doc.comps.filter((c) => app.selection.has(c.id)), app.wires.size, sim.dynamic);
-  live(true);
+  refresh(true);
 }
 
 // ---- Things that change while time passes ----
-let parts = { readings: [], glows: [], wires: [], comps: [] };
-function findLiveParts() {
-  const all = (name) => [...$('drawing').querySelectorAll(`#circuit [${name}]`)];
-  parts = {
-    readings: all('data-label').map((g) => [Number(g.dataset.label), g.querySelector('.reading')]).filter(([, text]) => text),
-    glows: all('data-glow').map((g) => [Number(g.dataset.glow), g, $('drawing').querySelector(`#circuit [data-comp="${g.dataset.glow}"] .bulb`)]),
-    wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [Number(g.dataset.flowComp), g]),
-  };
-  offsets.wires.length = parts.wires.length;
-}
 function readingTexts() {
   return new Map(app.meters().map((m) => [m.id, app.read(m)]));
 }
@@ -187,78 +179,39 @@ function readingTexts() {
 const visibleReadings = () => show.readings && state !== 'stop' ? readingTexts() : undefined;
 const warned = () => state === 'stop' ? new Set() : shorted;
 
-const offsets = { wires: [], comps: new Map() };
-/** Puts the dots of all wires in step. */
-function restartFlow() { offsets.wires = []; offsets.comps.clear(); }
-let peak = 0, lastText = 0;
-function live(now) {
+let lastText = 0;
+/** Shows the readings, the clock and the lights as they are. now: also the texts, which otherwise change only at times. */
+function refresh(now) {
   const time = performance.now();
   if (now || time - lastText > 120) {
     lastText = time;
-    const texts = readingTexts();
-    for (const [id, element] of parts.readings) element.textContent = texts.get(id) ?? '';
+    live.read(readingTexts());
     inspector.update((c) => state === 'stop' ? { v: NaN, i: NaN, p: NaN } : sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : 'auto'), sim.period > 0);
     $('clock').textContent = `${localNumber(sim.t.toFixed(speed < 0.05 ? 4 : speed < 0.5 ? 3 : 1))} s`;
   }
-  const paper = PALETTES[tone].paper;
-  for (const [id, halo, bulb] of parts.glows) {
-    const c = app.doc.comps.find((x) => x.id === id), glow = shorted.size || state === 'stop' ? 0 : sim.glow(id);
-    halo.setAttribute('opacity', Math.min(1, glow ** 0.7 * 0.85).toFixed(3));
-    halo.setAttribute('r', (24 + 22 * Math.min(1.6, glow ** 0.4)).toFixed(1));
-    const color = c?.type === 'led' ? LED[c.color] : '#ffd23f';
-    bulb?.setAttribute('fill', glow > 0.004 ? `color-mix(in srgb, ${color} ${Math.round(Math.min(1, glow ** 0.5) * 100)}%, ${paper})` : paper);
-  }
+  live.shine(app.doc.comps, (id) => shorted.size || state === 'stop' ? 0 : sim.glow(id), PALETTES[tone].paper);
 }
 
-/**
- * Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit.
- * currentOf gives the mean current since the last picture, which moves the dots. moments are functions like it for
- * single moments, and tell where there is current at all: the mean of a fast alternating current is zero.
- */
-function flow(seconds, currentOf, moments) {
-  const time = performance.now(), ids = app.doc.comps.filter((c) => !isProbe(c)).map((c) => c.id);
-  peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
-  const scale = peak > 1e-7 && !shorted.size ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
-  // An alternating or oscillating current is zero for a moment twice in a period, and the dots must not blink then
-  const patience = sim.dynamic ? Math.min(1500, 250 + 250 * sim.period / speed) : 0;
-  const move = (element, i, most, before) => {
-    const next = ((before || 0) - i * scale * seconds) % 20;
-    if (most * scale > 0.4) element.seenAt = time;
-    const seen = time - element.seenAt <= patience || !seconds && element.getAttribute('visibility') === 'visible';
-    element.setAttribute('visibility', seen ? 'visible' : 'hidden');
-    if (seen) element.setAttribute('stroke-dashoffset', next.toFixed(2));
-    return next;
-  };
-  const wires = flowOf(currentOf), now = moments.map(flowOf);
-  const most = (list) => Math.max(0, ...list.map((i) => Math.abs(i || 0)));
-  parts.wires.forEach((element, n) => { offsets.wires[n] = move(element, wires[n] || 0, most(now.map((of) => of[n])), offsets.wires[n]); });
-  for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), most(moments.map((of) => of(id))), offsets.comps.get(id)));
-}
-
-const clearSmoke = () => { document.querySelectorAll('.puff').forEach((puff) => puff.remove()); $('status').textContent = ''; };
+const clearSmoke = () => { live.clearSmoke(); $('status').textContent = ''; };
 /** The LEDs that have just burnt. This is no step in the history, so undoing what burnt a LED also mends it. */
 function burn(ids) {
   for (const id of ids) {
     const c = app.doc.comps.find((x) => x.id === id);
     if (!c) continue;
     c.burnt = true;
-    const puff = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    puff.classList.add('puff'); puff.setAttribute('transform', `translate(${c.x * 20} ${c.y * 20})`); puff.style.pointerEvents = 'none';
-    puff.innerHTML = `<circle class="flash" r="0"/>${[-6, 4, -1].map((x, n) => `<circle class="smoke" cx="${x}" r="0" style="animation-delay:${0.1 + n * 0.25}s"/>`).join('')}`;
-    $('world').append(puff);
-    setTimeout(() => puff.remove(), 2600);
+    live.smoke(c);
   }
   changed(); say('say.burnt');
   if (ids.some((id) => app.selection.has(id))) inspect();
 }
 
-let lastFrame = 0, lastCurrent = null, steps = 0; // lastCurrent: what the dots showed when time stopped
+let lastFrame = 0, steps = 0;
 function frame(time) {
   const seconds = Math.min(0.1, (time - lastFrame) / 1000);
   lastFrame = time;
   const moving = state === 'run' && sim.dynamic && !editor.busy;
   const present = (id) => sim.results?.get(id)?.i ?? 0;
-  let [currentOf, moments] = (state === 'pause' && lastCurrent) || [present, [present]];
+  let [currentOf, moments] = (state === 'pause' && live.last) || [present, [present]];
   if (moving) {
     const sums = new Map(), first = steps;
     sim.run(seconds * speed, speed / 60, (now) => {
@@ -275,12 +228,12 @@ function frame(time) {
     sim.age(seconds);
     if (sim.burnt.length) burn(sim.burnt);
   }
-  if (!editor.busy && parts.wires.length + parts.comps.length && state !== 'stop') {
-    flow(state === 'run' ? seconds : 0, currentOf, moments); // on pause the dots stand still
-    const still = new Map(app.doc.comps.map((c) => [c.id, currentOf(c.id)])), last = moments.map((of) => new Map(app.doc.comps.map((c) => [c.id, of(c.id)])));
-    lastCurrent = [(id) => still.get(id) ?? 0, last.map((map) => (id) => map.get(id) ?? 0)];
+  if (!editor.busy && state !== 'stop') {
+    // An alternating or oscillating current is zero for a moment twice in a period, and the dots must not blink then
+    const patience = sim.dynamic ? Math.min(1500, 250 + 250 * sim.period / speed) : 0;
+    live.flow(state === 'run' ? seconds : 0, [currentOf, moments], { comps: app.doc.comps, flowOf, shorted: shorted.size > 0, patience }); // on pause the dots stand still
   }
-  if (moving) live(false);
+  if (moving) refresh(false);
   if (scopeOpen) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
   requestAnimationFrame(frame);
 }
@@ -333,7 +286,7 @@ function open(doc, settings = {}) {
   sim.load([]); sim.t = 0; sim.carry = 0;
   clearSmoke();
   setView(settings.view);
-  scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; restartFlow();
+  scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; live.restart();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
   state = 'run';
@@ -423,8 +376,8 @@ function mend() {
   for (const c of burnt) c.burnt = false;
   clearSmoke(); changed(); inspect();
 }
-$('stop').onclick = () => { mend(); sim.reset(); scope.clear(); restartFlow(); setState('stop'); };
-$('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); live(true); };
+$('stop').onclick = () => { mend(); sim.reset(); scope.clear(); live.restart(); setState('stop'); };
+$('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); refresh(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
 $('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('label')) { showScope(!scopeOpen); save(); } };
 

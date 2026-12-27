@@ -1,0 +1,83 @@
+// What moves in the drawing while time passes: the dots of the current, the readings, the glow and the smoke.
+// The circuit is drawn once, and this changes only these parts of it. It calculates no physics.
+import { LED } from './symbols.js';
+import { isProbe } from './model.js';
+
+const DOT_GAP = 20; // pixels from dot to dot, as in the dashes of the drawing
+
+export function createLive(drawing) {
+  let parts = { readings: [], glows: [], wires: [], comps: [] };
+  let wireDots = [], compDots = new Map(); // how far the dots of each wire and component have moved
+  let peak = 0, last = null;
+
+  return {
+    /** Finds the parts in a new drawing. */
+    find() {
+      const all = (name) => [...drawing.querySelectorAll(`#circuit [${name}]`)];
+      parts = {
+        readings: all('data-label').map((g) => [Number(g.dataset.label), g.querySelector('.reading')]).filter(([, text]) => text),
+        glows: all('data-glow').map((g) => [Number(g.dataset.glow), g, drawing.querySelector(`#circuit [data-comp="${g.dataset.glow}"] .bulb`)]),
+        wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [Number(g.dataset.flowComp), g]),
+      };
+      wireDots.length = parts.wires.length;
+    },
+
+    /** texts: from the id of a meter to what it shows */
+    read(texts) { for (const [id, element] of parts.readings) element.textContent = texts.get(id) ?? ''; },
+
+    /** glowOf(id): 0 is dark and 1 is the normal brightness. paper: the color of a dark bulb. */
+    shine(comps, glowOf, paper) {
+      for (const [id, halo, bulb] of parts.glows) {
+        const c = comps.find((x) => x.id === id), glow = glowOf(id);
+        halo.setAttribute('opacity', Math.min(1, glow ** 0.7 * 0.85).toFixed(3));
+        halo.setAttribute('r', (24 + 22 * Math.min(1.6, glow ** 0.4)).toFixed(1));
+        const color = c?.type === 'led' ? LED[c.color] : '#ffd23f';
+        bulb?.setAttribute('fill', glow > 0.004 ? `color-mix(in srgb, ${color} ${Math.round(Math.min(1, glow ** 0.5) * 100)}%, ${paper})` : paper);
+      }
+    },
+
+    /** Puts the dots of all wires in step. */
+    restart() { wireDots = []; compDots.clear(); },
+    /** Forgets the currents of the earlier circuit. */
+    forget() { peak = 0; last = null; },
+    /** The [currentOf, moments] that the dots showed last. They stay on view when time stops. */
+    get last() { return last; },
+
+    /**
+     * Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit.
+     * currentOf gives the mean current since the last picture, which moves the dots. moments are functions like it for
+     * single moments, and tell where there is current at all: the mean of a fast alternating current is zero.
+     * flowOf: from the currents of the components to those of the wires. patience: how long (ms) dots stay without current.
+     */
+    flow(seconds, [currentOf, moments], { comps, flowOf, shorted, patience }) {
+      if (!(parts.wires.length + parts.comps.length)) return;
+      const time = performance.now(), ids = comps.filter((c) => !isProbe(c)).map((c) => c.id);
+      peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
+      const scale = peak > 1e-7 && !shorted ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
+      const move = (element, i, most, before) => {
+        const next = ((before || 0) - i * scale * seconds) % DOT_GAP;
+        if (most * scale > 0.4) element.seenAt = time;
+        const seen = time - element.seenAt <= patience || !seconds && element.getAttribute('visibility') === 'visible';
+        element.setAttribute('visibility', seen ? 'visible' : 'hidden');
+        if (seen) element.setAttribute('stroke-dashoffset', next.toFixed(2));
+        return next;
+      };
+      const wires = flowOf(currentOf), now = moments.map(flowOf);
+      const most = (list) => Math.max(0, ...list.map((i) => Math.abs(i || 0)));
+      parts.wires.forEach((element, n) => { wireDots[n] = move(element, wires[n] || 0, most(now.map((of) => of[n])), wireDots[n]); });
+      for (const [id, element] of parts.comps) compDots.set(id, move(element, currentOf(id), most(moments.map((of) => of(id))), compDots.get(id)));
+      const keep = (of) => { const kept = new Map(comps.map((c) => [c.id, of(c.id)])); return (id) => kept.get(id) ?? 0; };
+      last = [keep(currentOf), moments.map(keep)];
+    },
+
+    /** A flash and smoke where a component burns out. */
+    smoke(c) {
+      const puff = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      puff.classList.add('puff'); puff.setAttribute('transform', `translate(${c.x * 20} ${c.y * 20})`); puff.style.pointerEvents = 'none';
+      puff.innerHTML = `<circle class="flash" r="0"/>${[-6, 4, -1].map((x, n) => `<circle class="smoke" cx="${x}" r="0" style="animation-delay:${0.1 + n * 0.25}s"/>`).join('')}`;
+      drawing.querySelector('#world').append(puff);
+      setTimeout(() => puff.remove(), 2600);
+    },
+    clearSmoke() { drawing.querySelectorAll('.puff').forEach((puff) => puff.remove()); },
+  };
+}
