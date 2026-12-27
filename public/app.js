@@ -86,7 +86,7 @@ function changed() {
   }
   scope.setTraces(sim.dynamic ? app.doc.comps : []);
   save(); showParts(); editor.draw();
-  peak = 0;
+  peak = 0; lastCurrent = null;
 }
 const save = () => remember(STORE, JSON.stringify({ doc: app.doc, window: scope.window, speed }));
 
@@ -189,12 +189,12 @@ function flow(seconds, currentOf) {
   for (const [id, element] of parts.comps) offsets.comps.set(id, move(element, currentOf(id), offsets.comps.get(id)));
 }
 
-let lastFrame = 0;
+let lastFrame = 0, lastCurrent = null; // lastCurrent: what the dots showed when time stopped
 function frame(time) {
   const seconds = Math.min(0.1, (time - lastFrame) / 1000);
   lastFrame = time;
   const moving = state === 'run' && sim.dynamic && !editor.busy;
-  let currentOf = (id) => sim.results?.get(id)?.i ?? 0;
+  let currentOf = (state === 'pause' && lastCurrent) || ((id) => sim.results?.get(id)?.i ?? 0);
   if (moving) {
     const sums = new Map();
     let steps = 0;
@@ -206,7 +206,10 @@ function frame(time) {
     // With fast alternating current the dots stay where they are, as the electrons do.
     if (steps) currentOf = (id) => (sums.get(id) || 0) / steps;
   }
-  if (!editor.busy && parts.wires.length + parts.comps.length && state === 'run') flow(seconds, currentOf);
+  if (!editor.busy && parts.wires.length + parts.comps.length && state !== 'stop') {
+    flow(state === 'run' ? seconds : 0, currentOf); // on pause the dots stand still
+    lastCurrent = currentOf;
+  }
   if (moving) live(false);
   if (!$('scope').hidden) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
   requestAnimationFrame(frame);
