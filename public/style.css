@@ -57,8 +57,15 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #components svg { width: 64px; max-width: 100%; height: 38px; pointer-events: none; }
 .tools svg { width: 24px; height: 24px; }
 #palette .tools button { gap: 5px; font-size: 9.5px; }
-.checks { display: grid; gap: 7px; padding: 8px 4px 0; border-top: 1px solid var(--line); }
-.checks label, .check { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.options { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+#palette .options button { position: relative; gap: 3px; min-height: 48px; font-size: 9.5px; font-weight: 600; }
+.options svg { width: 23px; height: 23px; }
+.charge { fill: #f59e0b; stroke: none; }
+#palette .options button[aria-pressed=false] { color: var(--muted); }
+.options button[aria-pressed=false] svg { opacity: .55; }
+.options button[aria-pressed=false]::after { content: ""; position: absolute; top: 16px; width: 25px; height: 2px; background: currentColor; transform: rotate(-45deg); }
+#palette .options button[aria-pressed=mixed] { color: var(--accent); outline: 1px dashed var(--accent); outline-offset: -2px; } /* some components have it */
+.check { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 
 #middle { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 #board { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--panel); }
@@ -118,6 +125,8 @@ aside > section { padding: 12px; }
   .tagline { display: none; }
   main { grid-template-columns: 92px minmax(0, 1fr) 236px; gap: 8px; padding-inline: 8px; }
   .tools, #components { grid-template-columns: 1fr; }
+  #palette .options { grid-template-columns: auto auto; margin-inline: 4px; }
+  #palette .options button { font-size: 9px; }
   .bar .main span { display: none; }
 }
 @media (max-width: 720px) {
@@ -130,7 +139,8 @@ aside > section { padding: 12px; }
   #palette #components { flex: none; padding: 0; overflow: visible; border: 0; }
   .tools, #components { display: flex; }
   #palette button { min-width: 76px; touch-action: pan-x; }
-  .checks { margin: 0; padding: 0 4px; border: 0; }
+  .options { padding: 0; border: 0; }
+  #palette .options button { min-width: 48px; }
   #board { flex: none; height: 62vh; }
   #scope { flex: none; height: 230px; }
   #examples { width: 84px; }

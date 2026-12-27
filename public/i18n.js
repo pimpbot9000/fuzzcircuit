@@ -21,7 +21,9 @@ const texts = {
     'grid.lines': 'Näytä ruudukko', 'grid.points': 'Näytä pisteet',
     'examples': 'Esimerkit…', 'clear': 'Tyhjennä',
     'copy': 'Kopioi kuva', 'share': 'Kopioi linkki', 'png': 'Lataa PNG', 'svg': 'Lataa SVG',
-    'show.name': 'Näytä nimi', 'show.value': 'Näytä arvo', 'show.readings': 'Lukemat', 'show.current': 'Virta',
+    'show.name': 'Näytä nimi', 'show.value': 'Näytä arvo', 'show': 'Näytä', 'show.readings': 'Lukemat', 'show.names': 'Nimet', 'show.values': 'Arvot', 'show.flow': 'Virta',
+    'on.readings': 'Näytä lukemat', 'on.names': 'Näytä nimet', 'on.values': 'Näytä arvot', 'on.flow': 'Näytä virta',
+    'off.readings': 'Piilota lukemat', 'off.names': 'Piilota nimet', 'off.values': 'Piilota arvot', 'off.flow': 'Piilota virta',
     'area': 'Kytkentäkaavio',
 
     'example.lamp': 'Lampun virta ja jännite', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
@@ -77,7 +79,9 @@ const texts = {
     'grid.lines': 'Show grid lines', 'grid.points': 'Show dots',
     'examples': 'Examples…', 'clear': 'Clear',
     'copy': 'Copy image', 'share': 'Copy link', 'png': 'Download PNG', 'svg': 'Download SVG',
-    'show.name': 'Show name', 'show.value': 'Show value', 'show.readings': 'Readings', 'show.current': 'Current',
+    'show.name': 'Show name', 'show.value': 'Show value', 'show': 'Show', 'show.readings': 'Readings', 'show.names': 'Names', 'show.values': 'Values', 'show.flow': 'Current',
+    'on.readings': 'Show readings', 'on.names': 'Show names', 'on.values': 'Show values', 'on.flow': 'Show current',
+    'off.readings': 'Hide readings', 'off.names': 'Hide names', 'off.values': 'Hide values', 'off.flow': 'Hide current',
     'area': 'Circuit diagram',
 
     'example.lamp': 'Current and voltage of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',

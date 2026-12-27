@@ -30,9 +30,11 @@
       <button data-tool="wire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V8h14"/><circle cx="5" cy="19" r="2" fill="currentColor"/><circle cx="19" cy="8" r="2" fill="currentColor"/></svg><span data-i18n="tool.wire">Johdin</span></button>
       <button data-tool="erase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 20l-4.900-4.900a2 2 0 0 1 0-2.800l8.700-8.700a2 2 0 0 1 2.800 0l5.300 5.300a2 2 0 0 1 0 2.800L12 20zM7.800 8.100l8.100 8.100M8.500 20H21"/></svg><span data-i18n="tool.erase">Pyyhekumi</span></button>
     </div>
-    <div class="checks">
-      <label><input type="checkbox" id="show-readings" checked><span data-i18n="show.readings">Lukemat</span></label>
-      <label><input type="checkbox" id="show-flow" checked><span data-i18n="show.current">Virta</span></label>
+    <div class="options" role="group" data-i18n-label="show">
+      <button data-show="readings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 14.500L16 8.500M7 10.500a6 6 0 0 1 10 0" stroke-width="1.700"/></svg><span data-i18n="show.readings">Lukemat</span></button>
+      <button data-show="names"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="16.500" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor" stroke="none">R₁</text></svg><span data-i18n="show.names">Nimet</span></button>
+      <button data-show="values"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="18" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor" stroke="none">Ω</text></svg><span data-i18n="show.values">Arvot</span></button>
+      <button data-show="flow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h16M14 7l5 5-5 5"/><circle class="charge" cx="5" cy="12" r="2.300"/><circle class="charge" cx="11.500" cy="12" r="2.300"/></svg><span data-i18n="show.flow">Virta</span></button>
     </div>
     <div id="components"></div>
   </section>

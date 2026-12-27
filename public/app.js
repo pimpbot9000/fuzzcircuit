@@ -2,7 +2,7 @@
 import { t, onLanguageChange, localNumber } from './i18n.js';
 import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, overlaps } from './model.js';
 import { Simulation } from './solver.js';
-import { PALETTES, LED, symbol, drawCircuit } from './symbols.js';
+import { PALETTES, LED, symbol, drawCircuit, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
 import { createInspector, openPlot } from './panel.js';
 import { Scope, WINDOWS } from './scope.js';
@@ -11,7 +11,7 @@ import { measured } from './format.js';
 import { EXAMPLES, example } from './examples.js';
 
 const $ = (id) => document.getElementById(id);
-const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid';
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show';
 const SPEEDS = [1, 0.1, 0.01, 0.001];
 const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
@@ -20,6 +20,11 @@ const recall = (key) => { try { return localStorage.getItem(key); } catch { retu
 const sim = new Simulation();
 const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i').querySelector('canvas') });
 let tone = recall(THEME) === 'dark' ? 'dark' : 'light';
+// What the drawing shows. Names and values belong to the components; here is what a new component gets,
+// and only the buttons change it.
+const show = { readings: true, names: true, values: false, flow: true };
+try { const old = JSON.parse(recall(SHOW)); for (const name in show) if (typeof old?.[name] === 'boolean') show[name] = old[name]; } catch { /* Use these. */ }
+const LABELS = { names: 'showName', values: 'showValue' };
 let gridLines = recall(GRID_STYLE) === 'lines';
 let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
@@ -28,8 +33,9 @@ let shorted = new Set();
 
 const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
+  labels: () => ({ showName: show.names, showValue: show.values }),
   tone: () => tone, gridLines: () => gridLines,
-  drawOptions: () => ({ readings: visibleReadings(), flow: $('show-flow').checked && state !== 'stop', shorted: warned() }),
+  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned() }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) { keep(); app.doc = doc; restartFlow(); changed(); inspect(); },
   toggle(id) { app.set(id, 'closed', !app.doc.comps.find((c) => c.id === id).closed, true); inspect(); },
@@ -90,6 +96,7 @@ function showParts() {
   $('warning').hidden = !warned().size; $('warning').textContent = t('warn.short');
   $('speed').hidden = $('clock').hidden = !sim.dynamic;
   $('stop').disabled = state === 'stop';
+  showOptions();
   $('grid-style').toggleAttribute('data-lines', gridLines);
   $('grid-style').ariaLabel = $('grid-style').title = t(gridLines ? 'grid.points' : 'grid.lines');
   $('scope').hidden = !scope.traces.length;
@@ -100,6 +107,21 @@ function showParts() {
     const item = document.createElement('span'), line = document.createElement('i');
     line.style.background = TRACES[tone][COLORS.indexOf(x.color)]; item.append(line, x.name); return item;
   }));
+}
+
+/** true or false, or 'mixed' if only some components show their name or value. */
+function shown(name) {
+  const list = name === 'names' ? app.doc.comps : name === 'values' ? app.doc.comps.filter(hasValue) : [];
+  if (!list.length) return show[name];
+  const count = list.filter((c) => c[LABELS[name]]).length;
+  return count === list.length ? true : count ? 'mixed' : false;
+}
+function showOptions() {
+  for (const button of document.querySelectorAll('[data-show]')) {
+    const name = button.dataset.show, now = shown(name);
+    button.ariaPressed = String(now);
+    button.title = t(`${now === true ? 'off' : 'on'}.${name}`);
+  }
 }
 
 function inspect() {
@@ -123,7 +145,7 @@ function readingTexts() {
 }
 
 /** The readings that are drawn. A circuit without power has none. */
-const visibleReadings = () => $('show-readings').checked && state !== 'stop' ? readingTexts() : undefined;
+const visibleReadings = () => show.readings && state !== 'stop' ? readingTexts() : undefined;
 const warned = () => state === 'stop' ? new Set() : shorted;
 
 const offsets = { wires: [], comps: new Map() };
@@ -328,7 +350,16 @@ for (const [type, { values }] of Object.entries(TYPES)) {
   $('components').append(button);
 }
 for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
-for (const id of ['show-readings', 'show-flow']) $(id).onchange = () => editor.draw();
+for (const button of document.querySelectorAll('[data-show]')) button.onclick = () => {
+  const name = button.dataset.show;
+  show[name] = shown(name) !== true;
+  remember(SHOW, JSON.stringify(show));
+  if (LABELS[name] && app.doc.comps.length) {
+    keep();
+    for (const c of app.doc.comps) c[LABELS[name]] = show[name];
+    changed(); inspect();
+  } else { showParts(); editor.draw(); }
+};
 
 $('undo').onclick = () => travel(past, future);
 $('redo').onclick = () => travel(future, past);
@@ -338,6 +369,7 @@ $('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cl
 $('examples').onchange = () => {
   const { doc, ...settings } = example($('examples').value);
   $('examples').value = '';
+  for (const c of doc.comps) Object.assign(c, app.labels());
   if (app.doc.comps.length) keep();
   open(doc, settings);
 };

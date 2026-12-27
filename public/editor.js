@@ -3,7 +3,7 @@ import { newComponent, normalize, transform, overlaps, route, terminals, points 
 import { GRID, drawCircuit, glowGradients, PALETTES } from './symbols.js';
 
 /**
- * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), redrawn() }
+ * app: { doc, selection, wires, tone(), gridLines(), drawOptions(), commit(doc), select(ids, wires), toggle(id), wiring(on), labels(), redrawn() }
  */
 export function createEditor(svg, app) {
   svg.innerHTML = `<defs><pattern id="grid" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse" x="-10" y="-10"><circle cx="10" cy="10" r="1.200" stroke="none"/><path d="M10 0V20M0 10H20" stroke-width="0.700"/></pattern>${glowGradients}</defs>
@@ -80,7 +80,7 @@ export function createEditor(svg, app) {
       const under = app.doc.wires.find(([x1, y1, x2, y2]) => x1 === x2 ? x1 === x && Math.min(y1, y2) < y && Math.max(y1, y2) > y : y1 === y && Math.min(x1, x2) < x && Math.max(x1, x2) > x);
       if (under) rot = under[0] === under[2] ? 1 : 0;
     }
-    const comp = newComponent(app.doc, armed.type, x, y, rot);
+    const comp = { ...newComponent(app.doc, armed.type, x, y, rot), ...app.labels() };
     const bad = overlaps(app.doc, comp);
     overlay.innerHTML = `<g opacity="0.6">${drawCircuit({ comps: [{ ...comp, showName: false }], wires: [] }, palette(), { shorted: new Set(bad ? [comp.id] : []) })}</g>`;
     return bad ? null : comp;

@@ -8,7 +8,8 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
   tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia.
   Risteävät johtimet ovat yhteydessä vain, jos risteyksessä on piste.
 - **Pyyhekumi** poistaa komponentin tai johtimen klikkaamalla tai useita vetämällä niiden yli.
-- **Nimet ja arvot:** komponentin nimen ja arvon näkymisen kaaviossa voi valita komponentti-ikkunasta, myös usealle kerralla.
+- **Näytä-napit** vasemmalla: lukemat, nimet, arvot ja virta. Nimet ja arvot vaihtuvat kaikille komponenteille ja koskevat myös uusia.
+  Yksittäisen komponentin nimen ja arvon voi valita komponentti-ikkunasta.
 - **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
 - **Oskilloskooppi:** valitse komponentti ja rastita jännite tai virta. Valinta näkyy, kun piirissä on kondensaattori, käämi tai vaihtojännite.
   Käyrät voi avata [FuzzPlotissa](https://fuzzplot.app).
