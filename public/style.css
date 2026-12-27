@@ -53,7 +53,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #palette button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 #components svg { width: 68px; height: 38px; pointer-events: none; }
 .tools svg { width: 24px; height: 24px; }
-#palette .tools button { gap: 5px; font-size: 10.5px; }
+#palette .tools button { gap: 5px; font-size: 9.5px; }
 .checks { display: grid; gap: 7px; margin-top: auto; padding: 10px 4px 2px; border-top: 1px solid var(--line); }
 .checks label, .check { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 
