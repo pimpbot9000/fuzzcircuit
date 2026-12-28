@@ -460,6 +460,12 @@ addEventListener('keydown', (event) => { // before the drawing gets the key
 $('png').onclick = async () => download(await toPng(picture()), 'fuzzcircuit.png');
 $('svg').onclick = () => download(new Blob([picture().text], { type: 'image/svg+xml' }), 'fuzzcircuit.svg');
 
+// A button that was pressed with a pointer lets the focus go. Otherwise the browser would frame it at the next key, such as W.
+addEventListener('click', (event) => {
+  const button = event.detail && event.target.closest?.('button, input[type=checkbox]');
+  if (button && button === document.activeElement && !button.closest('#formats, #download')) button.blur();
+});
+
 function paint() { document.documentElement.dataset.tone = tone; }
 $('theme').onclick = () => { tone = tone === 'dark' ? 'light' : 'dark'; remember(THEME, tone); paint(); showParts(); editor.draw(); };
 
