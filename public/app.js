@@ -486,7 +486,7 @@ async function copyPicture(name = 'light') {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(picture(name)) })]); say('say.copied'); } catch { say('say.failed'); }
 }
 $('copy').onclick = () => copyPicture();
-$('copy-themed').onclick = () => copyPicture(tone);
+$('copy-dark').onclick = () => copyPicture('dark');
 $('copy-light').onclick = () => copyPicture();
 $('share').onclick = async () => {
   try { await navigator.clipboard.writeText(await toLink({ doc: app.doc, window: scope.window, speed }, location.origin + location.pathname)); say('say.linkCopied'); } catch (error) { say(error.code === 'too_long' ? 'say.tooLong' : 'say.failed'); }
@@ -514,7 +514,10 @@ addEventListener('click', (event) => {
   if (button && button === document.activeElement && !button.closest('.menu, [aria-controls]')) button.blur();
 });
 
-function paint() { document.documentElement.dataset.tone = tone; }
+function paint() {
+  document.documentElement.dataset.tone = tone;
+  $('copy-more').hidden = tone !== 'dark'; // on white there is nothing to choose
+}
 $('theme').onclick = () => { tone = tone === 'dark' ? 'light' : 'dark'; remember(THEME, tone); paint(); showParts(); editor.draw(); };
 
 addEventListener('keydown', (event) => {

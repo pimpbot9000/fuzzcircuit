@@ -105,7 +105,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #copying > button { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
 #copying > button:is(:hover, [aria-expanded=true]):not(:disabled) { background: var(--hover); }
 #copying > button svg { width: 15px; height: 15px; }
-#copy { border-radius: 6px 0 0 6px; }
+#copy:not(:has(+ [hidden])) { border-radius: 6px 0 0 6px; }
 #copy-more { width: 28px; padding: 0; border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; }
 /* The menus open beside their buttons */
 #formats { right: 0; bottom: 42px; }
