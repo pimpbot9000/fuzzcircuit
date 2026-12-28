@@ -54,7 +54,8 @@ export function createLive(drawing) {
       if (!(parts.wires.length + parts.comps.length)) return;
       const time = performance.now(), ids = comps.flatMap(currentsOf);
       peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
-      const scale = peak > 1e-7 && !shorted ? Math.min(140, Math.max(9, 85 * Math.sqrt(peak / 0.5))) / peak : 0;
+      // The largest current: 23 px/s at 1 mA, 33 at 20 mA and 85 at 0.5 A
+      const scale = peak > 1e-7 && !shorted ? Math.min(140, 20 + 65 * Math.sqrt(peak / 0.5)) / peak : 0;
       const move = (element, i, most, before) => {
         const next = ((before || 0) - i * scale * pace * seconds) % DOT_GAP;
         if (most * scale > 0.4) element.seenAt = time;
