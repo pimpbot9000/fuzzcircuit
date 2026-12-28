@@ -92,10 +92,11 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .bar { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; top: 8px; }
 .bar.left { left: 8px; } .bar.right { right: 8px; } .bar.bottom { top: auto; bottom: 8px; }
 .bar button { padding-inline: 9px; font-size: 13px; }
-/* The buttons at the top are plain, and only the tool in use stands out. */
-.bar:not(.bottom) button { background: none; }
-.bar:not(.bottom) button:hover:not(:disabled) { background: var(--button); }
-.bar:not(.bottom) button[aria-pressed=true] { background: var(--accent-soft); }
+/* The buttons are plain. Only the tool in use, play and copy stand out, and stop when there is something to stop. */
+.bar :is(button, select) { background: none; }
+.bar :is(button, select):hover:not(:disabled) { background: var(--button); }
+.bar :is(#play, #stop:not(:disabled)) { background: var(--button); }
+.bar :is(#play, #stop):hover:not(:disabled) { background: var(--hover); }
 #clear { position: relative; margin-left: 11px; color: var(--danger); }
 .bar #clear:hover:not(:disabled) { background: var(--danger-soft); }
 #clear::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -6px; width: 1px; background: var(--line); }
@@ -111,11 +112,12 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #formats { right: 0; bottom: 42px; }
 #copies { right: 0; top: 42px; width: max-content; }
 .menu { position: absolute; z-index: 2; display: grid; gap: 2px; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px #0005; }
-.bar .menu button { justify-content: space-between; gap: 18px; padding-inline: 10px; background: none; }
+.bar .menu button { justify-content: space-between; gap: 18px; padding-inline: 10px; }
 .bar .menu button:is(:hover, :focus-visible) { background: var(--button); }
 .menu small { color: var(--muted); font-weight: 400; }
 #download[aria-expanded=true] { background: var(--accent-soft); color: var(--accent); }
-.bar select, #examples { width: auto; border-color: transparent; background: var(--button); font-size: 13px; font-weight: 550; }
+#examples { background: var(--button); }
+.bar select, #examples { width: auto; border-color: transparent; font-size: 13px; font-weight: 550; }
 #status { padding: 3px 8px; border-radius: 6px; background: var(--panel); color: var(--accent); font-size: 13px; font-weight: 600; }
 #status:empty { display: none; }
 #clock { min-width: 66px; padding: 3px 6px; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -193,8 +195,8 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .charge { fill: #f59e0b; stroke: none; }
 .options button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 .options button[aria-pressed=false] { background: none; color: var(--muted); }
-.options button[aria-pressed=false] svg { opacity: .55; }
-.options button[aria-pressed=false]::after { content: ""; position: absolute; width: 25px; height: 2px; background: currentColor; transform: rotate(-45deg); }
+.options button[aria-pressed=false] svg { opacity: .5; }
+.options button[aria-pressed=false]:hover svg { opacity: 1; }
 .options button[aria-pressed=mixed] { background: none; color: var(--accent); outline: 1px dashed var(--accent); outline-offset: -2px; } /* some components have it */
 #inspector { display: grid; flex: 1; align-content: start; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; }
 #inspector .heading { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
