@@ -351,7 +351,7 @@ const editor = createEditor($('drawing'), app);
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
 /** The components in the list, under their headings. */
 const GROUPS = {
-  sources: ['battery', 'supply', 'ac', 'vcc'], passive: ['resistor', 'rheostat', 'lamp', 'capacitor', 'inductor'],
+  sources: ['battery', 'supply', 'ac', 'vcc'], passive: ['resistor', 'resistorUS', 'rheostat', 'lamp', 'capacitor', 'inductor'],
   semiconductors: ['diode', 'led', 'npn'], meters: ['ammeter', 'voltmeter', 'probe'], misc: ['switch', 'fuse', 'relay', 'gnd'],
 };
 for (const [name, types] of Object.entries(GROUPS)) {

@@ -12,6 +12,7 @@ const FIELDS = {
   vcc: [['u', 'field.voltage', 'V']],
   ac: [['u', 'field.effective', 'V'], ['freq', 'field.frequency', 'Hz']],
   resistor: [['r', 'field.resistance', 'Ω']],
+  resistorUS: [['r', 'field.resistance', 'Ω']],
   rheostat: [['r', 'field.maximum', 'Ω'], ['position', 'field.position', '%', [0, 1, 0.005]]],
   lamp: [['heats', 'field.heats', 'check']],
   led: [['color', 'field.color', 'color']],
@@ -152,7 +153,7 @@ export function createInspector(root, app) {
       const name = make('input', { id: 'name', value: c.name, maxLength: 12, ariaLabel: t('name'), title: t('name'), autocomplete: 'off' });
       name.oninput = () => app.set(c.id, 'name', name.value, false);
       name.onchange = () => app.set(c.id, 'name', name.value, true);
-      const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'fuse', 'capacitor', 'inductor', 'ac'].includes(c.type);
+      const poles = !['resistor', 'resistorUS', 'rheostat', 'lamp', 'switch', 'fuse', 'capacitor', 'inductor', 'ac'].includes(c.type);
       const parts = [...heading(1), make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), ...(isSingle(c) ? [] : [name])), actions(['rotate', isWide(c) ? 'mirror' : poles && !isSingle(c) && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
       if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t(`${c.type}.burnt`, { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t(`${c.type}.replace`), onclick: () => app.replace(c.id) }));

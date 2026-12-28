@@ -26,6 +26,7 @@ export function symbol(c, p, turn = 0) {
     case 'supply': return line('M-40 0H-5M5 0H40') + line('M-5 -16V16', 'stroke-linecap="butt"') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15, turn % 180 ? 11 : -11) + adjust;
     case 'ac': return line('M-40 0H-16M16 0H40') + circle() + `<path transform="rotate(${-turn})" d="M-8.500 0c2.800-7.500 5.700-7.500 8.500 0s5.700 7.500 8.500 0"/>`;
     case 'resistor': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>`;
+    case 'resistorUS': return line('M-40 0H-20M20 0H40') + line('M-20 0L-16.700 -8L-10 8L-3.300 -8L3.300 8L10 -8L16.700 8L20 0', 'stroke-linejoin="miter"');
     case 'fuse': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-7" width="40" height="14" fill="${p.paper}"/>` + (c.burnt ? line('M-20 0H-9M9 0H20') + line('M-8 -13L8 13M8 -13L-8 13', `stroke="${p.danger}" stroke-width="2.6"`) : line('M-20 0H20', 'stroke-linecap="butt"'));
     case 'rheostat': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>` + adjust;
     case 'lamp': return line('M-40 0H-16M16 0H40') + `<circle class="bulb" r="16" fill="${p.paper}"/>` + line('M-11.300 -11.300L11.300 11.300M11.300 -11.300L-11.300 11.300');
@@ -54,14 +55,14 @@ export function symbol(c, p, turn = 0) {
 /** The lines of a symbol without their own colors and widths, for the halo that follows the shape of its body. */
 const outline = (c, p) => symbol(c, p, c.rot * 90).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h8M[^>]*>/g, '') // no letters or plus signs
   .replace(/<path data-link[^>]*>/g, '').replace(/M-40 0H-\d+M\d+ 0H40/g, '').replace('M0 40V10', '').replace('M-40 0H-13L', 'M-13 0L').replace(/M-40 0H(-\d+)/, 'M$1 0').replace('H40', '') // no legs
-  .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|class)="[^"]*"/g, '');
+  .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|class)="[^"]*"/g, '');
 
 /** The value that is written next to a component. */
 function valueText(c) {
   switch (c.type) {
     case 'battery': case 'supply': return given(c.u, 'V');
     case 'ac': return `${given(c.u, 'V')}, ${given(c.freq, 'Hz')}`;
-    case 'resistor': case 'relay': return given(c.r, 'Ω');
+    case 'resistor': case 'resistorUS': case 'relay': return given(c.r, 'Ω');
     case 'rheostat': return given(Number((c.r * c.position).toPrecision(3)), 'Ω');
     case 'lamp': return `${given(c.u, 'V')}/${given(c.i, 'A')}`;
     case 'fuse': return given(c.max, 'A');
@@ -77,7 +78,7 @@ export const hasValue = (c) => valueText(c) !== '';
 const subscript = (name) => name.replace(/\d+$/, (n) => [...n].map((d) => '₀₁₂₃₄₅₆₇₈₉'[d]).join(''));
 
 /** The name of these is also the symbol of a quantity, so R₁ = 20 Ω. A lamp or an AC source has two values and no equals sign. */
-const EQUALS = ['battery', 'supply', 'resistor', 'rheostat', 'capacitor', 'inductor'];
+const EQUALS = ['battery', 'supply', 'resistor', 'resistorUS', 'rheostat', 'capacitor', 'inductor'];
 
 /** Is there nothing on the right side of an upright component, for a text of this width (px)? */
 function hasRoom(doc, c, width) {

@@ -284,3 +284,9 @@ test('the diodes of the distortion pedal cut the tops of a large signal, but let
   const small = top(0.002), large = top(0.05);
   assert.ok(small > 0.05 && small < 0.1, `${small}`); assert.ok(large > 0.4 && large < 0.5, `${large}, and not 25 times ${small}`);
 });
+test('a resistor with the American symbol works as any other, also with a capacitor', () => {
+  for (const other of [['resistor', 5, 2, 1, { r: 20 }], ['capacitor', 5, 2, 1, { c: 1e-4 }]]) {
+    const run = (type) => { const s = railSim(railDoc([['battery', 0, 2, 1, { u: 6 }], [type, 2, 0, 0, { r: 10 }], other], [[4, 0, 5, 0], [0, 4, 5, 4]])); s.run(0.001, 0.001, () => {}); return s.results.get(2); };
+    const us = run('resistorUS'); assert.ok(us.i > 0.1); assert.deepEqual(us, run('resistor'));
+  }
+});

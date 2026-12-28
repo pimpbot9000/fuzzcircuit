@@ -201,7 +201,7 @@ export class Simulation {
           case 'switch': if (e.closed) branch(e, TINY_R, 0); break;
           case 'voltmeter': conductance(e.na, e.nb, VOLTMETER_G); break;
           case 'fuse': if (!e.burnt) branch(e, TINY_R, 0); break;
-          case 'resistor': conductance(e.na, e.nb, 1 / Math.max(e.r, TINY_R)); break;
+          case 'resistor': case 'resistorUS': conductance(e.na, e.nb, 1 / Math.max(e.r, TINY_R)); break;
           case 'rheostat': conductance(e.na, e.nb, 1 / Math.max(e.r * e.position, 1e-3)); break;
           case 'lamp': conductance(e.na, e.nb, 1 / this.#lampR(e, s)); break;
           case 'capacitor':
@@ -285,7 +285,7 @@ export class Simulation {
     const v = out.v = this.#at(x, e.na) - this.#at(x, e.nb);
     switch (e.type) {
       case 'voltmeter': out.i = 0; break;
-      case 'resistor': out.i = v / Math.max(e.r, TINY_R); break;
+      case 'resistor': case 'resistorUS': out.i = v / Math.max(e.r, TINY_R); break;
       case 'rheostat': out.i = v / Math.max(e.r * e.position, 1e-3); break;
       case 'lamp': out.i = v / this.#lampR(e, s); break;
       case 'switch': case 'fuse': out.i = conducts(e) ? x[e.row] : 0; break;
@@ -386,7 +386,7 @@ export class Simulation {
   /** A step that is short compared with everything that happens in the circuit. */
   #stepSize(frame) {
     const of = (type, key) => this.elements.filter((e) => e.type === type).map((e) => e[key]);
-    const resistances = [...of('resistor', 'r'), ...this.elements.filter((e) => e.type === 'lamp').map((e) => e.u / e.i)].filter((r) => r > 0);
+    const resistances = [...of('resistor', 'r'), ...of('resistorUS', 'r'), ...this.elements.filter((e) => e.type === 'lamp').map((e) => e.u / e.i)].filter((r) => r > 0);
     const c = Math.min(...of('capacitor', 'c')), l = Math.min(...of('inductor', 'l'));
     let h = Math.min(frame, this.relays ? RELAY.delay / 10 : 0.005);
     if (resistances.length) h = Math.min(h, c * Math.min(...resistances) / 10, l / Math.max(...resistances) / 10);
