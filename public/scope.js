@@ -53,6 +53,12 @@ export class Scope {
     return [end - this.window, end];
   }
 
+  /**
+   * The time that the axis calls zero. When the window passes in a moment, nobody could read the running numbers,
+   * and the axis stands still and starts from zero, as in a real oscilloscope. Otherwise it shows the time of the simulation.
+   */
+  zero([from], speed) { return this.window / speed < 1.5 ? from : 0; }
+
   /** The points of the traces of one graph inside the visible time. */
   points(kind, [from, to]) {
     return this.traces.filter((trace) => trace.kind === kind).map((trace) => {
@@ -69,7 +75,7 @@ export class Scope {
   }
 
   draw(now, period, speed, p) {
-    const time = this.visible(now, period, speed), clock = performance.now(), moving = now !== this.drawn;
+    const time = this.visible(now, period, speed), zero = this.zero(time, speed), clock = performance.now(), moving = now !== this.drawn;
     this.drawn = now;
     for (const kind of ['u', 'i']) {
       const canvas = this.canvases[kind], w = canvas.clientWidth, h = canvas.clientHeight;
@@ -97,8 +103,8 @@ export class Scope {
       }
       const xStep = niceStep(this.window, Math.max(2, Math.min(10, (right - left) / 60)));
       ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.strokeStyle = p.dots;
-      for (let n = Math.ceil(time[0] / xStep - 1e-6); n * xStep <= time[1] + xStep * 1e-6; n++) {
-        const x = Math.round(X(n * xStep)) + 0.5;
+      for (let n = Math.ceil((time[0] - zero) / xStep - 1e-6); n * xStep <= time[1] - zero + xStep * 1e-6; n++) {
+        const x = Math.round(X(zero + n * xStep)) + 0.5;
         ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
         if (x < right - 34) ctx.fillText(number(n * xStep * milli, xStep * milli), x, bottom + 9);
       }
