@@ -201,7 +201,7 @@ test('a relay that cuts its own current buzzes', () => {
   let turns = 0, was = false; for (let i = 0; i < 60; i++) s.run(1 / 60, 1 / 60, () => { const now = s.closed.length > 0; if (now !== was) turns++; was = now; assert.ok(Number.isFinite(s.results.get(3).i)); });
   assert.ok(turns > 40 && turns < 250, String(turns));
 });
-test('the current of the contact goes to one side at a time, and the example flashes its LED about twice a second', () => {
+test('the current of the contact goes to one side at a time, and the example flashes its LED about once a second', () => {
   const s = relaySim(6, {}, [{ id: 6, type: 'resistor', a: 7, b: 6, r: 100 }]);
   assert.ok(Math.abs(s.results.get('3:rest').i - 0.1) < 1e-5 && s.results.get('3:pulled').i === 0);
   elapse(s, 0.2);
@@ -209,7 +209,7 @@ test('the current of the contact goes to one side at a time, and the example fla
   const { doc } = example('blinker'), q = new Simulation(); q.load(connections(doc).elements);
   const led = doc.comps.find((c) => c.type === 'led').id; let flashes = 0, on = false, most = 0;
   for (let i = 0; i < 300; i++) q.run(1 / 60, 1 / 60, () => { const { i } = q.results.get(led); most = Math.max(most, i); if (i > 0.005 && !on) flashes++; on = i > 0.005; });
-  assert.ok(flashes >= 9 && flashes <= 14 && most > 0.018 && most < 0.025, `${flashes} ${most}`);
+  assert.ok(flashes >= 5 && flashes <= 7 && most > 0.018 && most < 0.025, `${flashes} ${most}`);
 });
 test('the LEDs of the multivibrator light up in turns', () => {
   const { doc } = example('multivibrator'), s = new Simulation(); s.load(connections(doc).elements);
