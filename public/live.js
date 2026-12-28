@@ -1,13 +1,13 @@
 // What moves in the drawing while time passes: the dots of the current, the readings, the glow and the smoke.
 // The circuit is drawn once, and this changes only these parts of it. It calculates no physics.
 import { LED } from './symbols.js';
-import { currentsOf } from './model.js';
+import { boost, currentsOf } from './model.js';
 
 const DOT_GAP = 20; // pixels from dot to dot, as in the dashes of the drawing
 
 export function createLive(drawing) {
   let parts = { readings: [], glows: [], wires: [], comps: [] };
-  let wireDots = [], compDots = new Map(); // how far the dots of each wire and component have moved
+  let wireDots = [], compDots = new Map(); // of each wire and component: { at: how far its dots have moved, high: its largest current lately, seenAt, seen }
   let peak = 0, last = null;
 
   return {
@@ -39,12 +39,13 @@ export function createLive(drawing) {
     /** Puts the dots of all wires in step. */
     restart() { wireDots = []; compDots.clear(); },
     /** Forgets the currents of the earlier circuit. */
-    forget() { peak = 0; last = null; },
+    forget() { peak = 0; last = null; for (const dots of [...wireDots, ...compDots.values()]) if (dots) Object.assign(dots, { high: 0, seenAt: undefined, seen: false }); },
     /** The [currentOf, moments] that the dots showed last. They stay on view when time stops. */
     get last() { return last; },
 
     /**
-     * Moves the dots. All the speeds are in proportion inside a circuit, and grow slowly from circuit to circuit.
+     * Moves the dots. Inside a circuit the speeds of large currents are in proportion, and small ones get a boost.
+     * From circuit to circuit the speeds grow slowly.
      * currentOf gives the mean current since the last picture, which moves the dots. moments are functions like it for
      * single moments, and tell where there is current at all: the mean of a fast alternating current is zero.
      * flowOf: from the currents of the components to those of the wires. patience: how long (ms) dots stay without current.
@@ -53,16 +54,19 @@ export function createLive(drawing) {
     flow(seconds, [currentOf, moments], { comps, flowOf, shorted, patience, pace = 1 }) {
       if (!(parts.wires.length + parts.comps.length)) return;
       const time = performance.now(), ids = comps.flatMap(currentsOf);
-      peak = Math.max(peak * Math.exp(-seconds / 3), ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
+      peak = Math.max(peak * Math.exp(-seconds / 3), 1e-12, ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
       // The largest current: 23 px/s at 1 mA, 33 at 20 mA and 85 at 0.5 A
       const scale = peak > 1e-7 && !shorted ? Math.min(140, 20 + 65 * Math.sqrt(peak / 0.5)) / peak : 0;
-      const move = (element, i, most, before) => {
-        const next = ((before || 0) - i * Math.min(scale * pace, 400 / peak) * seconds) % DOT_GAP;
-        if (most * scale > 0.4) element.seenAt = time;
-        const seen = time - element.seenAt <= patience || !seconds && element.getAttribute('visibility') === 'visible';
-        element.setAttribute('visibility', seen ? 'visible' : 'hidden');
-        if (seen) element.setAttribute('stroke-dashoffset', next.toFixed(2));
-        return next;
+      const fade = Math.exp(-seconds / 3);
+      const move = (element, i, most, dots = { at: 0, high: 0 }) => {
+        dots.high = Math.max(dots.high * fade, most); // not the current of the moment, or an alternating one would jerk
+        const more = boost(dots.high / peak);
+        dots.at = (dots.at - i * more * Math.min(scale * pace, 400 / peak) * seconds) % DOT_GAP;
+        if (most * more * scale > 0.4) dots.seenAt = time;
+        dots.seen = time - dots.seenAt <= patience || !seconds && Boolean(dots.seen); // on pause also in a new drawing
+        element.setAttribute('visibility', dots.seen ? 'visible' : 'hidden');
+        if (dots.seen) element.setAttribute('stroke-dashoffset', dots.at.toFixed(2));
+        return dots;
       };
       const wires = flowOf(currentOf), now = moments.map(flowOf);
       const most = (list) => Math.max(0, ...list.map((i) => Math.abs(i || 0)));

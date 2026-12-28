@@ -75,6 +75,12 @@ export const currentsOf = (c) => isProbe(c) ? [] : [c.id, ...(BRANCHES[c.type] |
 const BRANCHES = { npn: ['base'], relay: ['pulled', 'rest'] };
 /** What such a current is called among the results, for example "3:base". */
 export const currentId = (id, branch) => `${id}:${branch}`;
+/**
+ * How much faster the dots of a branch move than in proportion to its current, so that also small currents are seen to move.
+ * share: the current of the branch out of the largest one. From 0.3 up the speeds are in proportion.
+ * Below 0.0003 there are no dots: so little flows through a voltmeter, or a diode the wrong way.
+ */
+export const boost = (share) => share >= 0.3 ? 1 : share > 3e-4 ? (0.3 / share) ** 0.9 : 0;
 /** The current that comes out of a terminal, as a sum [[id, factor]] of the currents that go through components. */
 const outOf = (c, end) => {
   const [first, ...others] = currentsOf(c), signed = (ids) => ids.map((id) => [id, isFar(end) ? 1 : -1]);
