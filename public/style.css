@@ -168,6 +168,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 [data-beside] .graphs { flex-direction: column; }
 [data-beside] #scope:has(#graph-u:not([hidden]) + #graph-i:not([hidden])) { aspect-ratio: 1; }
 .scope-head label { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.scope-head label + label { margin-left: 0; }
+.scope-head label[hidden] { display: none; }
+.scope-head label[hidden] + label { margin-left: auto; }
 .scope-head select { width: auto; height: 32px; }
 #scope-toggle { padding: 0 8px; }
 .scope-head { cursor: pointer; }
@@ -182,8 +185,13 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #scope-toggle :is(.wave, .cross), [data-beside] #scope-toggle .fold { display: none; }
 [data-beside] #scope:not(.shut) #scope-toggle { position: absolute; top: 8px; right: 0; padding-inline: 9px; }
 [data-beside] #scope:not(.shut) .cross { display: inline; }
-[data-beside] #scope:not(.shut) { container-type: inline-size; }
-@container (max-width: 420px) { .scope-head label span { position: absolute; clip-path: inset(50%); } }
+#scope:not(.shut) { container-type: inline-size; }
+@container (max-width: 520px) {
+  .scope-head { flex-wrap: wrap; row-gap: 6px; }
+  .scope-head label { order: 2; }
+  #scope-toggle { order: 1; margin-left: auto; }
+  .scope-head label span { position: absolute; clip-path: inset(50%); }
+}
 [data-beside] #middle:has(.shut) { --side: 0px; column-gap: 0; }
 [data-beside] #scope.shut { grid-area: 1 / 1 / -1; position: absolute; right: 8px; bottom: 8px; width: auto; min-height: 42px; padding: 0 14px 0 6px; justify-content: center; border: 0; background: var(--button); aspect-ratio: auto; }
 [data-beside] #scope.shut:hover { background: var(--hover); }
