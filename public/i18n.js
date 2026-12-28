@@ -15,7 +15,7 @@ const texts = {
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.fuse': 'Sulake', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
 
     'palette': 'Komponentit',
-    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tip.select': 'Valitse ja siirrä (V)', 'tip.wire': 'Piirrä johtimia (W)', 'tip.erase': 'Pyyhi osia pois (E)', 'tool.pan': 'Siirrä näkymää (H)',
+    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tip.select': 'Valitse ja siirrä (S)', 'tip.wire': 'Piirrä johtimia (W)', 'tip.erase': 'Pyyhi osia pois (E)', 'tool.pan': 'Siirrä näkymää (H)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
     'grid.lines': 'Näytä ruudukko', 'grid.points': 'Näytä pisteet',
@@ -80,7 +80,7 @@ const texts = {
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe', 'type.npn': 'NPN transistor', 'type.fuse': 'Fuse', 'type.relay': 'Relay', 'type.vcc': 'Supply voltage', 'type.gnd': 'GND',
 
     'palette': 'Components',
-    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tip.select': 'Select and move (V)', 'tip.wire': 'Draw wires (W)', 'tip.erase': 'Wipe parts away (E)', 'tool.pan': 'Move the view (H)',
+    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tip.select': 'Select and move (S)', 'tip.wire': 'Draw wires (W)', 'tip.erase': 'Wipe parts away (E)', 'tool.pan': 'Move the view (H)',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
     'grid.lines': 'Show grid lines', 'grid.points': 'Show dots',
