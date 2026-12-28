@@ -248,7 +248,7 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 /* The buttons over the drawing take less room when it is narrow. */
 @container (max-width: 575px) { #copy span { display: none; } }
 @container (max-width: 490px) {
-  #speed { width: 92px; }
+  #speed { width: 128px; }
 }
 @container (max-width: 405px) {
   .bar { gap: 3px; }

@@ -33,7 +33,7 @@ const texts = {
     'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä', 'example.transistor': 'Transistori kytkimenä', 'example.multivibrator': 'Astabiili multivibraattori', 'example.relay': 'Rele ohjaa lamppua', 'example.blinker': 'Rele vilkuttaa LEDiä', 'example.amplifier': 'Transistorivahvistin', 'example.fuzz': 'Fuzz Face', 'example.electra': 'Electra Distortion',
 
     'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
-    'time.normal': 'Normaali nopeus', 'time.slow': '1/{n} nopeus',
+    'time.normal': 'Aika: normaali', 'time.slow': 'Aika: 1/{n}',
 
     'start': 'Näin pääset alkuun', 'start.place': 'Vedä osia piirtoalueelle.', 'start.wire': 'Klikkaa osan päätä ja vie johdin toiseen osaan.',
     'start.choose': 'Klikkaa osaa, niin voit muuttaa sen arvoja.', 'start.rotate': 'Kierrä osaa', 'start.remove': 'Poista osa',
@@ -97,7 +97,7 @@ const texts = {
     'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC', 'example.transistor': 'Transistor as a switch', 'example.multivibrator': 'Astable multivibrator', 'example.relay': 'A relay controls a lamp', 'example.blinker': 'A relay flashes an LED', 'example.amplifier': 'Transistor amplifier', 'example.fuzz': 'Fuzz Face', 'example.electra': 'Electra Distortion',
 
     'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',
-    'time.normal': 'Normal speed', 'time.slow': '1/{n} speed',
+    'time.normal': 'Time: normal', 'time.slow': 'Time: 1/{n}',
 
     'start': 'Getting started', 'start.place': 'Drag parts onto the drawing area.', 'start.wire': 'Click the end of a part and lead the wire to another part.',
     'start.choose': 'Click a part to change its values.', 'start.rotate': 'Rotate a part', 'start.remove': 'Delete a part',
