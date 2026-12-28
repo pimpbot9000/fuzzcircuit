@@ -37,8 +37,9 @@ const digits = (value) => {
 export function measured(value, unit) {
   if (!Number.isFinite(value) || Math.abs(value) > 1e5) return `– ${unit}`;
   if (Math.abs(value) < 1e-7) return `${localNumber('0.00')} ${unit}`;
-  const [name, factor] = unitFor(value, unit);
-  return `${localNumber(digits(value / factor)).replace('-', '−')} ${name}`;
+  const [name, factor] = unitFor(value, unit), text = digits(value / factor);
+  if (!Number(text)) return `${localNumber('0.00')} ${unit}`; // not -0.000 mV
+  return `${localNumber(text).replace('-', '−')} ${name}`;
 }
 
 export const parse = (text) => {

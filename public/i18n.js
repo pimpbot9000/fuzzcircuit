@@ -27,7 +27,7 @@ const texts = {
     'off.readings': 'Piilota lukemat', 'off.names': 'Piilota nimet', 'off.values': 'Piilota arvot', 'off.flow': 'Piilota virta',
     'area': 'Kytkentäkaavio',
 
-    'example.lamp': 'Lampun virta ja jännite', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
+    'example.lamp': 'Lampun virta ja jännitehäviö', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
     'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä', 'example.transistor': 'Transistori kytkimenä', 'example.transistorLed': 'Transistori ja LED', 'example.amplifier': 'Transistorivahvistin', 'example.fuzz': 'Fuzz Face',
 
     'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
@@ -88,7 +88,7 @@ const texts = {
     'off.readings': 'Hide readings', 'off.names': 'Hide names', 'off.values': 'Hide values', 'off.flow': 'Hide current',
     'area': 'Circuit diagram',
 
-    'example.lamp': 'Current and voltage of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',
+    'example.lamp': 'Current and voltage drop of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',
     'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC', 'example.transistor': 'Transistor as a switch', 'example.transistorLed': 'Transistor and LED', 'example.amplifier': 'Transistor amplifier', 'example.fuzz': 'Fuzz Face',
 
     'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',

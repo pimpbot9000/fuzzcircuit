@@ -3,8 +3,9 @@ import { newComponent, normalize } from './model.js';
 
 const recipes = {
   lamp: {
-    comps: [['battery', 0, 4, 1, { u: 4.5 }], ['switch', 5, 0, 0, { closed: true }], ['ammeter', 11, 0, 0], ['lamp', 16, 4, 1, { u: 3.5 }], ['voltmeter', 21, 4, 1]],
-    wires: [[0, 2, 0, 0], [0, 0, 3, 0], [7, 0, 9, 0], [13, 0, 21, 0], [16, 0, 16, 2], [21, 0, 21, 2], [0, 6, 0, 8], [0, 8, 21, 8], [16, 6, 16, 8], [21, 6, 21, 8]],
+    view: { readings: true, names: false, values: false },
+    comps: [['supply', 0, 4, 1, { u: 4.5 }], ['ammeter', 3, 0, 0], ['switch', 3, 8, 0], ['lamp', 6, 4, 1, { u: 3.5 }], ['voltmeter', 10, 4, 1]],
+    wires: [[0, 0, 0, 2], [0, 0, 1, 0], [5, 0, 10, 0], [6, 0, 6, 2], [10, 0, 10, 2], [0, 6, 0, 8], [0, 8, 1, 8], [5, 8, 10, 8], [6, 6, 6, 8], [10, 6, 10, 8]],
   },
   series: {
     comps: [['battery', 0, 4, 1, { u: 4.5 }], ['ammeter', 4, 0, 0], ['lamp', 10, 0, 0], ['lamp', 16, 0, 0], ['battery', 0, 16, 1, { u: 4.5 }], ['ammeter', 4, 12, 0], ['lamp', 11, 16, 1], ['lamp', 19, 16, 1]],
