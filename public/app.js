@@ -540,7 +540,7 @@ addEventListener('keydown', (event) => {
   else if (k === 'w') editor.setTool('wire');
   else if (k === 'e') editor.setTool('erase');
   else if (k === 's' || k === 'v') editor.setTool('select');
-  else if (k === 'h') toggleHand();
+  else if (k === 'm' || k === 'h') toggleHand();
   else if (k === ' ' && !target.matches?.('button, a, input:not([type=range]), summary')) run(() => { if (!event.repeat) $('play').click(); editor.setSpace(true); });
   else if (arrows && app.selection.size && !target.matches?.('input')) run(() => {
     const [dx, dy] = arrows, next = transform(app.doc, app.selection, app.wires, (c) => ({ x: c.x + dx, y: c.y + dy }), arrows);

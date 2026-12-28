@@ -17,7 +17,7 @@ const texts = {
 
     'palette': 'Komponentit',
     'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tips.title': 'Pikanäppäimet', 'tips.turn': '(rotate) kierrä komponenttia', 'tips.erase': '(erase) pyyhi osia pois', 'tips.wire': '(wire) piirrä johtimia', 'tips.select': '(select) valitse ja siirrä', 'tips.undo': 'kumoa', 'tips.show': 'Näytä pikanäppäimet', 'tips.ok': 'Ok!',
-    'tip.select': 'Valitse ja siirrä (S)', 'tip.wire': 'Piirrä johtimia (W)', 'tip.erase': 'Pyyhi osia pois (E)', 'tool.pan': 'Siirrä näkymää (H)',
+    'tip.select': 'Valitse ja siirrä (S)', 'tip.wire': 'Piirrä johtimia (W)', 'tip.erase': 'Pyyhi osia pois (E)', 'tool.pan': 'Siirrä näkymää (M)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
     'grid.lines': 'Näytä ruudukko', 'grid.points': 'Näytä pisteet',
@@ -81,7 +81,7 @@ const texts = {
 
     'palette': 'Components',
     'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tips.title': 'Keyboard shortcuts', 'tips.turn': 'rotate component', 'tips.erase': 'erase', 'tips.wire': 'wire', 'tips.select': 'select', 'tips.undo': 'undo', 'tips.show': 'Show keyboard shortcuts', 'tips.ok': 'Gotcha!',
-    'tip.select': 'Select and move (S)', 'tip.wire': 'Draw wires (W)', 'tip.erase': 'Wipe parts away (E)', 'tool.pan': 'Move the view (H)',
+    'tip.select': 'Select and move (S)', 'tip.wire': 'Draw wires (W)', 'tip.erase': 'Wipe parts away (E)', 'tool.pan': 'Move the view (M)',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
     'grid.lines': 'Show grid lines', 'grid.points': 'Show dots',
