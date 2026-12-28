@@ -178,6 +178,16 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .shut :is(.scope-head label, .graphs) { display: none; }
 .shut #scope-toggle { margin-left: auto; }
 .shut #scope-toggle svg { transform: scaleY(-1); }
+/* On the right it shuts into an upright bar at the edge of the screen, and opens from there. */
+[data-beside] #scope-toggle svg { transform: rotate(-90deg); }
+[data-beside] .shut #scope-toggle svg { transform: rotate(90deg); }
+[data-beside] #middle:has(.shut) { --side: 40px; }
+[data-beside] #scope.shut { grid-area: 1 / 2 / -1; align-self: stretch; margin-top: 46px; max-height: none; padding: 0; aspect-ratio: auto; }
+[data-beside] .shut .scope-head { flex: 1; flex-direction: column; justify-content: center; }
+[data-beside] .shut h2 { writing-mode: vertical-rl; }
+[data-beside] .shut #legend { display: none; }
+[data-beside] .shut #scope-toggle { order: -1; margin: 0; }
+[data-beside] #middle:has(.shut) #time { grid-area: 1 / 1 / -1; position: absolute; bottom: 8px; left: 8px; }
 #scope-empty { align-self: center; margin: auto; padding: 0 12px; text-align: center; }
 #legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; font-weight: 600; }
 #legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; border-radius: 2px; vertical-align: middle; }

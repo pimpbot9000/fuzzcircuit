@@ -33,7 +33,7 @@ const LABELS = { names: 'showName', values: 'showValue' };
 let gridLines = recall(GRID_STYLE) === 'lines';
 let demo = false; // only the drawing and the oscilloscope show
 const wide = matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)');
-let beside = false; // in demo mode on a wide screen the oscilloscope is on the right, and the buttons of time below it
+let beside = false; // in demo mode on a wide screen the oscilloscope is on the right, also when it is shut
 let scopeOpen = false; // shut, only its heading shows, but the curves go on
 let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
@@ -392,7 +392,7 @@ for (const button of document.querySelectorAll('[data-show]')) button.onclick = 
 
 /** Puts the oscilloscope beside the drawing or below it. */
 function arrange() {
-  if (beside === (demo && scopeOpen && wide.matches)) return;
+  if (beside === (demo && wide.matches)) return;
   beside = !beside;
   document.documentElement.toggleAttribute('data-beside', beside);
   if (beside) $('scope').after($('time'), $('demo-end')); else { $('warning').after($('time')); $('copying').after($('demo-end')); }
