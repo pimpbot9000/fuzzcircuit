@@ -16,7 +16,7 @@ const texts = {
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.fuse': 'Sulake', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
 
     'palette': 'Komponentit',
-    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tips.title': 'Pikanäppäimet', 'tips.turn': '(Rotate) kierrä komponenttia', 'tips.erase': '(Erase) pyyhi osia pois', 'tips.wire': '(Wire) piirrä johtimia', 'tips.select': '(Select) valitse ja siirrä', 'tips.undo': 'Kumoa', 'tips.show': 'Näytä pikanäppäimet', 'tips.ok': 'Ok!',
+    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tips.title': 'Pikanäppäimet', 'tips.turn': '(Rotate) Kierrä komponenttia', 'tips.erase': '(Erase) Pyyhi osia pois', 'tips.wire': '(Wire) Piirrä johtimia', 'tips.select': '(Select) Valitse ja siirrä', 'tips.undo': 'Kumoa', 'tips.show': 'Näytä pikanäppäimet', 'tips.ok': 'Ok!',
     'tip.select': 'Valitse ja siirrä (S)', 'tip.wire': 'Piirrä johtimia (W)', 'tip.erase': 'Pyyhi osia pois (E)', 'tool.pan': 'Siirrä näkymää (M)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
