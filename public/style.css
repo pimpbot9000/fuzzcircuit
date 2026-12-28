@@ -106,6 +106,12 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 /* The picture shows what the button changes to. */
 #grid-style .points, #grid-style[data-lines] .lines { display: none; }
 #grid-style[data-lines] .points { display: inline; }
+#tips { position: absolute; z-index: 1; right: 8px; bottom: 56px; display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 28px #0006; }
+#tips[hidden], [data-demo] #tips { display: none; }
+#tips h2 { margin: 0; font-size: 14px; }
+#tips dl { display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; }
+#tips dd { margin: 0; }
+#tips kbd { display: inline-block; min-width: 24px; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--button); font: 600 12px system-ui, sans-serif; text-align: center; }
 #warning { position: absolute; z-index: 1; top: 54px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; transform: translateX(-50%); border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
 /* Demo: only the drawing and the oscilloscope */

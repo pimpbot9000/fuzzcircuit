@@ -13,7 +13,7 @@ import { EXAMPLES, example } from './examples.js';
 import { toSvg, toPng, download, toLink, fromLink } from './share.js';
 
 const $ = (id) => document.getElementById(id);
-const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope';
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope', TIPS = 'fuzzcircuit.tips';
 const SPEEDS = [1, 0.1, 0.01, 0.001];
 const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
@@ -382,6 +382,10 @@ function setDemo(on) {
   editor.setTool('select'); app.select([], []);
   editor.fit();
 }
+// The shortcut keys, until the user has seen them. A touch screen has no keys.
+$('tips').hidden = Boolean(recall(TIPS)) || !matchMedia('(hover: hover) and (pointer: fine)').matches;
+function hideTips() { $('tips').hidden = true; remember(TIPS, 'seen'); }
+$('tips-ok').onclick = hideTips;
 $('demo').onclick = () => setDemo(true);
 $('demo-end').onclick = () => setDemo(false);
 
@@ -483,7 +487,7 @@ addEventListener('keydown', (event) => {
   else if (command && k === 'a') run(() => app.select(app.doc.comps.map((c) => c.id), app.doc.wires.keys()));
   else if (command || event.altKey) return;
   else if (k === 'delete' || k === 'backspace') run(ACTIONS.remove);
-  else if (k === 'escape') { if (demo && !editor.wiring && !editor.armed && !app.selection.size && !app.wires.size) setDemo(false); else editor.cancel(); }
+  else if (k === 'escape') { if (!demo && !$('tips').hidden) hideTips(); else if (demo && !editor.wiring && !editor.armed && !app.selection.size && !app.wires.size) setDemo(false); else editor.cancel(); }
   else if (k === 'r') ACTIONS.rotate();
   else if (k === 'f') ACTIONS.flip();
   else if (k === 'w') editor.setTool('wire');
