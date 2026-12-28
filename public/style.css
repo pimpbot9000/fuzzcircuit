@@ -187,17 +187,20 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 /* Two boxes: what the drawing shows, and below it the chosen component. Only the lower one scrolls. */
-.view { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 8px 8px 8px 12px; }
+.view { flex: none; padding: 10px 12px 6px; }
 .view h2, #inspector .heading { color: var(--muted); font-size: 13px; font-weight: 600; }
-.options { display: flex; gap: 4px; }
-.options button { position: relative; width: 36px; padding: 0; }
-.options svg { width: 23px; height: 23px; }
+.options { display: grid; margin: 5px -6px 0; }
+.options button { justify-content: flex-start; gap: 9px; min-height: 32px; padding: 4px 6px; background: none; font-size: 13.5px; font-weight: 500; }
+.options button:hover { background: var(--button); }
+.options svg { width: 20px; height: 20px; color: var(--muted); }
+.options span { flex: 1; text-align: left; }
 .charge { fill: #f59e0b; stroke: none; }
-.options button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-.options button[aria-pressed=false] { background: none; color: var(--muted); }
-.options button[aria-pressed=false] svg { opacity: .5; }
-.options button[aria-pressed=false]:hover svg { opacity: 1; }
-.options button[aria-pressed=mixed] { background: none; color: var(--accent); outline: 1px dashed var(--accent); outline-offset: -2px; } /* some components have it */
+/* The switch at the end of the row */
+.options i { flex: none; width: 30px; height: 17px; padding: 2px; border-radius: 9px; background: var(--line); }
+.options i::after { content: ""; display: block; width: 13px; height: 13px; border-radius: 50%; background: var(--text); transition: transform .12s; }
+.options [aria-pressed=true] i { background: var(--accent); }
+.options [aria-pressed=true] i::after { background: var(--surface); transform: translateX(13px); }
+.options [aria-pressed=mixed] i::after { transform: translateX(6.5px); } /* some components have it */
 #inspector { display: grid; flex: 1; align-content: start; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; }
 #inspector .heading { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 #inspector details { padding-top: 6px; border-top: 1px solid var(--line); }
