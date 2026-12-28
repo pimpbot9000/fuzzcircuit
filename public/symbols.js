@@ -145,6 +145,7 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
   const px = (n) => n * GRID;
   const out = [];
   const halo = `stroke="${p.accent}" stroke-width="11" opacity="0.4"`; // around what is chosen
+  for (const c of doc.comps) if (live && (c.type === 'lamp' || c.type === 'led')) out.push(`<circle data-glow="${c.id}" transform="translate(${px(c.x)} ${px(c.y)})" r="38" fill="url(#glow-${c.type === 'led' ? c.color : 'lamp'})" stroke="none" opacity="0"/>`); // under everything, also under the halos
   for (const i of wires) { const [x1, y1, x2, y2] = doc.wires[i]; out.push(`<path d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" ${halo}/>`); }
   doc.wires.forEach(([x1, y1, x2, y2], i) => {
     out.push(`<path data-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" stroke="${p.ink}"/>`);
@@ -155,7 +156,6 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     const color = shorted.has(c.id) ? p.danger : p.ink;
     const place = `transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})"`;
     if (selection.has(c.id)) out.push(`<g ${place} ${halo}>${outline(state(c), p)}</g>`);
-    if (live && (c.type === 'lamp' || c.type === 'led')) out.push(`<circle data-glow="${c.id}" ${place} r="38" fill="url(#glow-${c.type === 'led' ? c.color : 'lamp'})" stroke="none" opacity="0"/>`);
     out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(state(c), { ...p, ink: color, accent }, c.rot * 90)}</g>`);
   };
   doc.comps.filter((c) => !isProbe(c)).forEach(component);
