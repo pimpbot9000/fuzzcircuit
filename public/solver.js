@@ -6,6 +6,8 @@
 // Voltage is V(a) - V(b), and current is positive from a to b through the element.
 // A transistor goes from its collector a to its emitter b and has a third node, base. The voltage and the current from
 // the base to the emitter are in the results with its id negated.
+// The coil of a relay goes from a to b, and its contact between the nodes from and to. The results of the contact have
+// the negated id.
 
 const GAMMA = 2 - Math.SQRT2;
 const D = GAMMA / 2; // both stages weigh the new derivative with D * h
@@ -28,6 +30,9 @@ const DIODES = {
 };
 // Ebers and Moll: two junctions, and the current of one of them drives the current of the collector
 const NPN = { nVt: 0.02585, is: 1e-14, reverse: 1, rb: 10 };
+// The coil of a relay has inductance. The contact opens at half the current that closes it, and moving takes a while,
+// so an alternating current holds it still.
+const RELAY = { l: 0.1, release: 0.5, delay: 0.005 };
 const LED_TAU = 0.5;       // s, how fast a LED warms up
 /** The voltage that a LED needs to shine properly, at 20 mA. */
 export const thresholdOf = (color) => DIODES[color].nVt * Math.log(0.02 / DIODES[color].is);
@@ -36,10 +41,13 @@ const diodeOf = (e) => e.type === 'led' ? DIODES[e.color] || DIODES.red : DIODES
 const isSource = (type) => ['battery', 'supply', 'ac'].includes(type);
 const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'capacitor'].includes(type);
 const conducts = (e) => !(e.type === 'switch' && !e.closed);
-export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac'].includes(e.type));
+export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac', 'relay'].includes(e.type));
+const isCoil = (e) => e.type === 'inductor' || e.type === 'relay';
 
-const nodesOf = (e) => e.type === 'npn' ? [e.a, e.b, e.base] : [e.a, e.b];
-const fresh = { v: 0, i: 0, heat: 0, vd: 0, be: 0, bc: 0 };
+const nodesOf = (e) => e.type === 'npn' ? [e.a, e.b, e.base] : e.type === 'relay' ? [e.a, e.b, e.from, e.to] : [e.a, e.b];
+/** The nodes that a component connects to each other, in groups. */
+const groupsOf = (e) => e.type === 'relay' ? [[e.a, e.b], ...(e.closed ? [[e.from, e.to]] : [])] : conducts(e) ? [nodesOf(e)] : [];
+const fresh = { v: 0, i: 0, heat: 0, vd: 0, be: 0, bc: 0, arm: 0, on: false };
 
 /** SPICE's limit on how far the exponential of a junction may jump from one round to the next. */
 function limited(v, old, { nVt, is }) {
@@ -106,11 +114,13 @@ export class Simulation {
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
       ? old.get(e.id) : { type: e.type, ...fresh }]));
-    this.ids = [...this.elements.flatMap((e) => e.type === 'npn' ? [e.id, -e.id] : [e.id]), ...probes.map((e) => e.id)];
+    this.ids = [...this.elements.flatMap((e) => e.type === 'npn' || e.type === 'relay' ? [e.id, -e.id] : [e.id]), ...probes.map((e) => e.id)];
+    for (const e of this.elements) if (e.type === 'relay') Object.assign(e, { l: RELAY.l, closed: this.states.get(e.id).on });
     this.burnt = [];
     this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
     this.results = new Map(this.ids.map((id) => [id, { v: 0, i: 0 }]));
     for (const e of probes) this.results.set(e.id, { v: NaN, i: NaN });
+    this.relays = this.elements.some((e) => e.type === 'relay');
     this.#index();
     this.period = Math.max(0, ...this.elements.filter((e) => e.type === 'ac').map((e) => 1 / e.freq));
     this.#clearMeans();
@@ -120,6 +130,7 @@ export class Simulation {
   reset() {
     this.t = 0; this.carry = 0;
     for (const s of this.states.values()) Object.assign(s, fresh);
+    if (this.closed.length) { for (const e of this.elements) if (e.type === 'relay') e.closed = false; this.#index(); }
     this.#clearMeans();
     this.settle();
   }
@@ -127,7 +138,7 @@ export class Simulation {
   /** Numbers the unknowns and grounds one node in every separate part of the circuit. */
   #index() {
     const parts = unionFind();
-    for (const e of this.elements) for (const node of nodesOf(e)) { parts.find(node); if (conducts(e)) parts.join(e.a, node); }
+    for (const e of this.elements) { nodesOf(e).forEach(parts.find); for (const [first, ...rest] of groupsOf(e)) for (const node of rest) parts.join(first, node); }
     const grounded = new Map();
     const zeros = new Map(); // for every part with a source: { source: its id } if the negative pole is at zero, or { chosen: number in the list of wanted ones }
     for (const e of this.elements) if (isSource(e.type) && !grounded.has(parts.find(e.b))) { grounded.set(parts.find(e.b), e.b); zeros.set(parts.find(e.b), { source: e.id }); }
@@ -148,6 +159,7 @@ export class Simulation {
       if (isStiff(e.type) && conducts(e)) e.row = n++;
       if (e.type === 'diode' || e.type === 'led') e.row = n++; // the node between the junction and its resistance
       if (e.type === 'npn') { e.nbase = this.unknown.get(e.base); e.row = n++; } // the same inside the base
+      if (e.type === 'relay') e.contact = e.closed && { na: this.unknown.get(e.from), nb: this.unknown.get(e.to), row: n++ };
     }
     this.n = n;
   }
@@ -190,7 +202,8 @@ export class Simulation {
           case 'capacitor':
             if (mode === 'dc') { m[e.row][e.row] = 1; break; }
             branch(e, CAPACITOR_R + k / e.c, history(s, 'v', k / e.c)); break;
-          case 'inductor': {
+          case 'relay': if (e.contact) branch(e.contact, TINY_R, 0); // and the coil:
+          case 'inductor': { // eslint-disable-line no-fallthrough
             if (mode === 'dc') { conductance(e.na, e.nb, 1 / Math.max(e.r, TINY_R)); break; }
             const q = k / e.l, d = 1 + q * e.r;
             conductance(e.na, e.nb, q / d + COIL_LEAK);
@@ -273,6 +286,11 @@ export class Simulation {
       case 'switch': out.i = e.closed ? x[e.row] : 0; break;
       case 'diode': case 'led': out.i = e.burnt ? 0 : (x[e.row] - this.#at(x, e.nb)) / diodeOf(e).rs; break;
       case 'capacitor': out.i = mode === 'dc' ? 0 : x[e.row]; out.inner = v - CAPACITOR_R * out.i; break;
+      case 'relay': {
+        const contact = this.results.get(-e.id);
+        contact.v = this.#at(x, this.unknown.get(e.from)) - this.#at(x, this.unknown.get(e.to));
+        contact.i = e.contact ? x[e.contact.row] : 0;
+      } // and the coil:
       case 'inductor': {
         if (mode === 'dc') { out.i = v / Math.max(e.r, TINY_R); break; }
         const q = k / e.l;
@@ -304,7 +322,7 @@ export class Simulation {
     for (const e of this.elements) {
       const s = this.states.get(e.id), r = this.results.get(e.id);
       if (e.type === 'capacitor') { if (moved) s.v = r.inner; s.slope = r.i; }
-      if (e.type === 'inductor') { if (moved) s.i = r.core; s.slope = r.inner; }
+      if (isCoil(e)) { if (moved) s.i = r.core; s.slope = r.inner; }
     }
   }
 
@@ -320,6 +338,20 @@ export class Simulation {
     }
   }
 
+  /** The coils of the relays pull their contacts or let them go. */
+  #pull(h) {
+    let turned = false;
+    for (const e of this.elements) if (e.type === 'relay') {
+      const s = this.states.get(e.id), i = Math.abs(this.results.get(e.id).i);
+      const towards = i >= e.pull * 0.999999 ? 1 : i < e.pull * RELAY.release ? -1 : s.on ? 1 : -1;
+      s.arm = Math.min(1, Math.max(0, s.arm + towards * h / RELAY.delay));
+      if (s.on ? s.arm === 0 : s.arm === 1) { s.on = e.closed = !s.on; turned = true; }
+    }
+    if (turned) { this.#index(); this.settle(); }
+  }
+  /** The ids of the relays whose contact is closed. */
+  get closed() { return this.elements.filter((e) => e.type === 'relay' && e.closed).map((e) => e.id); }
+
   /** Real time goes by in a circuit where nothing else changes with time. */
   age(dt) { if (!this.dynamic && this.n) this.#warm(dt); }
 
@@ -329,12 +361,13 @@ export class Simulation {
     for (const e of this.elements) {
       const s = this.states.get(e.id), r = this.results.get(e.id);
       if (e.type === 'capacitor') s.middle = r.inner;
-      if (e.type === 'inductor') s.middle = r.core;
+      if (isCoil(e)) s.middle = r.core;
     }
     this.#solve('step', this.t + h, k, (s, key) => A * s.middle - B * s[key]);
     this.#remember(true);
     this.t += h;
     this.#warm(h);
+    if (this.relays) this.#pull(h);
     for (const e of this.elements) if (e.type === 'lamp') {
       const s = this.states.get(e.id);
       s.heat += ((this.results.get(e.id).v / e.u) ** 2 - s.heat) * (1 - Math.exp(-h / LAMP_TAU));
@@ -346,7 +379,7 @@ export class Simulation {
     const of = (type, key) => this.elements.filter((e) => e.type === type).map((e) => e[key]);
     const resistances = [...of('resistor', 'r'), ...this.elements.filter((e) => e.type === 'lamp').map((e) => e.u / e.i)].filter((r) => r > 0);
     const c = Math.min(...of('capacitor', 'c')), l = Math.min(...of('inductor', 'l'));
-    let h = Math.min(frame, 0.005);
+    let h = Math.min(frame, this.relays ? RELAY.delay / 10 : 0.005);
     if (resistances.length) h = Math.min(h, c * Math.min(...resistances) / 10, l / Math.max(...resistances) / 10);
     h = Math.min(h, 2 * Math.PI * Math.sqrt(l * c) / 80, ...of('ac', 'freq').map((f) => 1 / f / 100));
     const heavy = this.elements.some((e) => e.type === 'npn'); // each step takes several rounds
@@ -419,7 +452,7 @@ export class Simulation {
   /** The ids of the sources whose poles are joined without any resistance. */
   shorted() {
     const joined = unionFind();
-    for (const e of this.elements) if (e.type === 'ammeter' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b);
+    for (const e of this.elements) if (e.type === 'ammeter' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b); else if (e.type === 'relay' && e.closed) joined.join(e.from, e.to);
     const ideal = this.elements.filter((e) => isSource(e.type) && !e.r);
     return ideal.filter((e) => (e.u && joined.find(e.a) === joined.find(e.b))
       || Math.abs(this.results.get(e.id).i) > 1e4).map((e) => e.id);

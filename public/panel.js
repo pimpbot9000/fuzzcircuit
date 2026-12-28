@@ -1,7 +1,7 @@
 // The side panel: values and readings of the chosen component.
 import { t, localNumber } from './i18n.js';
 import { UNITS, unitFor, given, measured, parse } from './format.js';
-import { LIMITS, LED_COLORS } from './model.js';
+import { LIMITS, LED_COLORS, isWide } from './model.js';
 import { hasValue, LED } from './symbols.js';
 import { thresholdOf } from './solver.js';
 
@@ -18,6 +18,7 @@ const FIELDS = {
   voltmeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   capacitor: [['c', 'field.capacitance', 'F']],
   npn: [['beta', 'field.beta', '']],
+  relay: [['r', 'field.coil', 'Ω'], ['pull', 'field.pull', 'A']],
   probe: [['potential', 'reading.potential', 'check'], ['current', 'reading.i', 'check']],
   inductor: [['l', 'field.inductance', 'H'], ['r', 'field.resistance', 'Ω']],
 };
@@ -150,20 +151,20 @@ export function createInspector(root, app) {
       name.oninput = () => app.set(c.id, 'name', name.value, false);
       name.onchange = () => app.set(c.id, 'name', name.value, true);
       const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'capacitor', 'inductor', 'ac'].includes(c.type);
-      const parts = [...heading(1), make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', c.type === 'npn' ? 'mirror' : poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
+      const parts = [...heading(1), make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', isWide(c) ? 'mirror' : poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
       if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t('burnt', { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t('led.replace'), onclick: () => app.replace(c.id) }));
       parts.push(labelChoices([c]));
       const fields = (FIELDS[c.type] || []).map((spec) => field(c, spec));
       if (c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('probe.measures') }), make('div', { className: 'choices' }, ...fields)));
       else parts.push(...fields);
-      cells = Object.fromEntries(['u', 'i', 'p', 'ube', 'uce', 'ib', 'ic'].map((k) => [k, make('dd')]));
+      cells = Object.fromEntries(['u', 'i', 'p', 'ube', 'uce', 'ib', 'ic', 'ucoil', 'icoil', 'contact', 'icontact'].map((k) => [k, make('dd')]));
       const effective = make('small', { textContent: t(c.type === 'npn' ? 'reading.mean' : 'reading.effective'), hidden: true });
       cells.effective = effective;
-      const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'], npn: ['ube', 'uce', 'ib', 'ic', 'p'] }[c.type] || ['u', 'i', 'p'];
+      const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'], npn: ['ube', 'uce', 'ib', 'ic', 'p'], relay: ['ucoil', 'icoil', 'contact', 'icontact'] }[c.type] || ['u', 'i', 'p'];
       parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', {}, ...quantity(t(c.type === 'probe' && k === 'u' ? 'reading.potential' : `reading.${k}`))), cells[k]]), effective));
       if (c.type === 'probe') parts.push(make('p', { className: 'note', textContent: t('probe.note') }));
-      if (dynamic || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t(c.type === 'probe' ? 'probe.graph' : 'scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : c.type === 'npn' ? 'reading.uce' : 'scope.u'), checkbox(c, 'scopeI', c.type === 'npn' ? 'reading.ic' : 'scope.i'))));
+      if (dynamic || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t(c.type === 'probe' ? 'probe.graph' : 'scope.add') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : c.type === 'npn' ? 'reading.uce' : c.type === 'relay' ? 'reading.ucoil' : 'scope.u'), checkbox(c, 'scopeI', c.type === 'npn' ? 'reading.ic' : c.type === 'relay' ? 'reading.icoil' : 'scope.i'))));
       if (RATINGS[c.type]) {
         const fold = make('details', { open: unfolded }, make('summary', { textContent: t('ratings') }), ...RATINGS[c.type].map((spec) => field(c, spec)));
         fold.ontoggle = () => { if (fold.isConnected) unfolded = fold.open; };
@@ -171,7 +172,8 @@ export function createInspector(root, app) {
       }
       root.replaceChildren(...parts);
     },
-    update(reading, alternating) {
+    /** closed: the ids of the relays whose contact is closed */
+    update(reading, alternating, closed) {
       if (!cells || !shown) return;
       const r = reading(shown);
       const delivers = ['battery', 'supply', 'ac'].includes(shown.type); // a source shows what it gives
@@ -184,6 +186,11 @@ export function createInspector(root, app) {
         cells.ube.textContent = measured(base.v, 'V'); cells.uce.textContent = measured(r.v, 'V');
         cells.ib.textContent = measured(base.i, 'A'); cells.ic.textContent = measured(r.i, 'A');
         cells.p.textContent = measured(r.p + base.p, 'W');
+      }
+      if (shown.type === 'relay') {
+        cells.ucoil.textContent = measured(r.v, 'V'); cells.icoil.textContent = measured(r.i, 'A');
+        cells.contact.textContent = t(closed.includes(shown.id) ? 'contact.closed' : 'contact.open');
+        cells.icontact.textContent = measured(reading({ ...shown, id: -shown.id }).i, 'A');
       }
       cells.effective.hidden = !alternating || ['ammeter', 'voltmeter', 'probe'].includes(shown.type);
     },

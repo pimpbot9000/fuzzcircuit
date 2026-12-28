@@ -87,15 +87,15 @@ test('a joint does not go inside a component', () => {
   assert.equal(transform(d, new Set(), [], null, [15, 3], [[5, 0]]), null);
   assert.deepEqual(transform(d, new Set(), [], null, [0, 2], [[5, 5]]).wires.at(-1), [5, 0, 5, 7]);
 });
-test('the wires follow all three terminals of a transistor', () => {
-  for (const name of ['transistor', 'amplifier']) {
-    const start = example(name).doc, q = start.comps.find((c) => c.type === 'npn'), was = connections(start);
+test('the wires follow all the terminals of a transistor and a relay', () => {
+  for (const name of ['transistor', 'amplifier', 'relay']) {
+    const start = example(name).doc, q = start.comps.find((c) => ['npn', 'relay'].includes(c.type)), was = connections(start);
     let count = 0;
     const same = (d) => {
       if (!d) return;
       count++;
       const is = connections(d), goes = new Map();
-      was.elements.forEach((e, i) => { for (const end of ['a', 'b', 'base']) if (end in e) { if (!goes.has(e[end])) goes.set(e[end], is.elements[i][end]); assert.equal(goes.get(e[end]), is.elements[i][end], name); } });
+      was.elements.forEach((e, i) => { for (const end of ['a', 'b', 'base', 'from', 'to']) if (end in e) { if (!goes.has(e[end])) goes.set(e[end], is.elements[i][end]); assert.equal(goes.get(e[end]), is.elements[i][end], name); } });
     };
     for (let dx = -2; dx <= 3; dx++) for (let dy = -2; dy <= 3; dy++) for (const more of [{}, { flip: true }, { rot: 2 }, { rot: 0 }]) same(transform(start, new Set([q.id]), [], (c) => ({ x: c.x + dx, y: c.y + dy, ...more }), [dx, dy]));
     assert.ok(count > 60, `${name} ${count}`);
@@ -109,4 +109,10 @@ test('the current of an emitter is that of the collector and the base together',
   const probe = { ...newComponent(start, 'probe', 10, 9), current: true };
   assert.equal(connections(start).nodeAt(probe), connections(start).elements.find((e) => e.id === q.id).b);
   assert.ok(Number.isFinite(flow[at]));
+});
+test('a relay has four terminals, and no wire goes through it', () => {
+  const d = doc([[0, -5, 0, 5], [2, -5, 2, 5]], ['relay', 0, 0, 1]), k = connections(d).elements[0];
+  assert.deepEqual(terminals(d.comps[0]).map((p) => p.map((n) => n + 0)), [[0, -2], [0, 2], [2, -2], [2, 2]]);
+  assert.equal(new Set([k.a, k.b, k.from, k.to]).size, 4);
+  assert.equal(d.wires.length, 4);
 });

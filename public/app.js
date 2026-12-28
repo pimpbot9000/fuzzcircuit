@@ -1,6 +1,6 @@
 // Ties the drawing, the simulation and the panels together.
 import { t, onLanguageChange, localNumber } from './i18n.js';
-import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros, keepsNodes } from './model.js';
+import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros, keepsNodes, isWide } from './model.js';
 import { Simulation } from './solver.js';
 import { PALETTES, symbol, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
@@ -37,12 +37,13 @@ let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circ
 let past = [], future = [], editing = false;
 let flowOf = () => [];
 let shorted = new Set();
+let closedBefore = ''; // the relays whose contacts are closed in the drawing
 
 const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
   labels: () => ({ showName: show.names, showValue: show.values }),
   tone: () => tone, gridLines: () => gridLines,
-  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros, colors: curveColors(tone) }),
+  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros, closed: contacts(), colors: curveColors(tone) }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) {
     keep();
@@ -85,7 +86,7 @@ const app = {
   wiring(on) { clearTimeout(sayTimer); $('status').textContent = on ? t('say.wire') : ''; },
   viewed(view, doc) { quick.show(app.selection.size === 1 && !app.wires.size ? doc.comps.find((c) => app.selection.has(c.id)) : undefined, view); },
   largest: () => demo ? 3 : 1.6, // how much a small circuit is enlarged to fill the view
-  redrawn() { live.find(); refresh(true); },
+  redrawn() { closedBefore = String(contacts()); live.find(); refresh(true); },
   toolChanged(tool, type) {
     for (const button of document.querySelectorAll('[data-tool]')) button.ariaPressed = String(!type && button.dataset.tool === tool);
     for (const button of document.querySelectorAll('[data-type]')) button.ariaPressed = String(button.dataset.type === type);
@@ -192,6 +193,7 @@ function readingTexts() {
 
 /** The readings that are drawn. A circuit without power has none. */
 const visibleReadings = () => show.readings && state !== 'stop' ? readingTexts() : undefined;
+const contacts = () => state === 'stop' ? [] : sim.closed;
 const warned = () => state === 'stop' ? new Set() : shorted;
 
 let lastText = 0;
@@ -201,7 +203,7 @@ function refresh(now) {
   if (now || time - lastText > 120) {
     lastText = time;
     live.read(readingTexts());
-    inspector.update((c) => state === 'stop' ? { v: NaN, i: NaN, p: NaN } : sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : c.type === 'npn' ? 'mean' : 'auto'), sim.period > 0);
+    inspector.update((c) => state === 'stop' ? { v: NaN, i: NaN, p: NaN } : sim.reading(c.id, ['ammeter', 'voltmeter'].includes(c.type) ? c.mode : c.type === 'npn' ? 'mean' : 'auto'), sim.period > 0, contacts());
     $('clock').textContent = `${localNumber(sim.t.toFixed(speed < 0.05 ? 4 : speed < 0.5 ? 3 : 1))} s`;
   }
   live.shine(app.doc.comps, (id) => shorted.size || state === 'stop' ? 0 : sim.glow(id), PALETTES[tone].paper);
@@ -237,6 +239,7 @@ function frame(time) {
       for (const [id, r] of sim.results) sums.set(id, (sums.get(id) || 0) + r.i);
     });
     // With fast alternating current the dots stay where they are, as the electrons do.
+    if (String(sim.closed) !== closedBefore) { shorted = new Set(sim.shorted()); showParts(); editor.draw(); } // a relay moved its contact
     if (steps > first) currentOf = (id) => (sums.get(id) || 0) / (steps - first);
   }
   if (state === 'run' && !editor.busy) {
@@ -261,7 +264,7 @@ const ACTIONS = {
     if (app.selection.size !== 1) return;
     let next = transform(app.doc, app.selection, [], (c) => ({ rot: (c.rot + 1) % 4 }));
     const [only] = chosen();
-    if (only?.type === 'npn' && !(next && keepsNodes(app.doc, next, true))) { // no room for the wires to follow, so they stay where they are
+    if (only && isWide(only) && !(next && keepsNodes(app.doc, next, true))) { // no room for the wires to follow, so they stay where they are
       const turned = { ...only, rot: (only.rot + 1) % 4 };
       next = overlaps(app.doc, turned) ? null : normalize({ ...app.doc, comps: app.doc.comps.map((c) => c === only ? turned : c) });
     }
@@ -271,7 +274,7 @@ const ACTIONS = {
   flip() {
     if (!app.selection.size) return;
     const only = app.selection.size === 1 && chosen()[0];
-    if (only?.type === 'npn') { // the base goes to the other side, and its wire follows
+    if (only && isWide(only)) { // the base or the contact goes to the other side, and the wires follow
       const next = transform(app.doc, app.selection, [], (c) => ({ flip: !c.flip }));
       if (next) { app.wires = new Set(); app.commit(next); }
       return;
@@ -324,7 +327,7 @@ function open(doc, settings = {}) {
 }
 
 // ---- Pictures and links ----
-const picture = () => toSvg(app.doc, { readings: visibleReadings(), zeros: sim.zeros, colors: curveColors('light') });
+const picture = () => toSvg(app.doc, { readings: visibleReadings(), zeros: sim.zeros, closed: contacts(), colors: curveColors('light') });
 async function openLink() {
   try {
     const value = await fromLink(location.hash);
@@ -345,7 +348,7 @@ const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
 for (const [type, { values, advanced }] of Object.entries(TYPES)) {
   const button = document.createElement('button');
   button.dataset.type = type;
-  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${type === 'npn' ? 90 : 0})">${symbol({ type, ...values }, icons)}</g></svg><span data-i18n="type.${type}"></span>`;
+  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-20 -24' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${advanced ? 90 : 0})">${symbol({ type, ...values }, icons)}</g></svg><span data-i18n="type.${type}"></span>`;
   button.onpointerdown = (event) => {
     if (event.button) return;
     button.dataset.was = String(editor.armed === type);

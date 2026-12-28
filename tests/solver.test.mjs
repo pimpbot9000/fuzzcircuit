@@ -161,3 +161,42 @@ test('currents add up in every node of random transistor circuits', () => {
     for (const left of sum) assert.ok(Math.abs(left) < 1e-6 * most + 1e-9, `round ${round}: ${left} of ${most}`);
   }
 });
+
+// ---- Relay ----
+const relaySim = (u, more = {}, load = []) => { const s = new Simulation(); s.load([{ id: 1, type: 'battery', a: 1, b: 0, u, r: 0 }, { id: 2, type: 'switch', a: 1, b: 2, closed: true }, { id: 3, type: 'relay', a: 2, b: 0, from: 4, to: 5, r: 100, pull: 0.03, ...more },
+  { id: 4, type: 'battery', a: 4, b: 6, u: 10, r: 0 }, { id: 5, type: 'resistor', a: 5, b: 6, r: 50 }, ...load]); return s; };
+const elapse = (s, seconds) => { for (let i = 0; i < seconds * 60; i++) s.run(1 / 60, 1 / 60); };
+test('a relay closes the other circuit when the current of its coil is large enough', () => {
+  const s = relaySim(6);
+  assert.deepEqual(s.closed, []); assert.ok(Math.abs(s.results.get(5).i) < 1e-9);
+  elapse(s, 0.2);
+  assert.deepEqual(s.closed, [3]);
+  assert.ok(Math.abs(s.results.get(3).i - 0.06) < 1e-5 && Math.abs(s.results.get(5).i - 0.2) < 1e-5);
+  assert.ok(Math.abs(s.results.get(-3).i - 0.2) < 1e-5);
+  const weak = relaySim(2.5); elapse(weak, 0.2);
+  assert.deepEqual(weak.closed, []);
+});
+test('the contact stays closed until the current has fallen to a half', () => {
+  const s = relaySim(6), at = (u) => { s.load(s.elements.map((e) => e.id === 1 ? { ...e, u } : e)); elapse(s, 0.2); return s.closed.length; };
+  assert.equal(at(2), 0); assert.equal(at(3.1), 1); assert.equal(at(2), 1); assert.equal(at(1.4), 0); assert.equal(at(2), 0);
+  at(6); s.reset(); assert.deepEqual(s.closed, []); elapse(s, 0.2); assert.deepEqual(s.closed, [3]);
+  s.load(s.elements.map((e) => e.id === 2 ? { ...e, closed: false } : e)); elapse(s, 0.2);
+  assert.deepEqual(s.closed, []); assert.ok(Math.abs(s.results.get(5).i) < 1e-9);
+});
+test('an alternating current holds a relay closed, and a diode takes the voltage peak of its coil away', () => {
+  const s = new Simulation(); s.load([{ id: 1, type: 'ac', a: 1, b: 0, u: 9, freq: 50 }, { id: 3, type: 'relay', a: 1, b: 0, from: 2, to: 3, r: 100, pull: 0.03 }]);
+  elapse(s, 0.1); let open = 0; for (let i = 0; i < 60; i++) s.run(1 / 60, 1 / 60, () => { if (!s.closed.length) open++; });
+  assert.equal(open, 0);
+  for (const diode of [false, true]) {
+    const q = relaySim(6, {}, diode ? [{ id: 9, type: 'diode', a: 0, b: 2 }] : []); elapse(q, 0.2);
+    q.load(q.elements.map((e) => e.id === 2 ? { ...e, closed: false } : e));
+    const peak = Math.abs(q.results.get(3).v);
+    assert.ok(diode ? peak < 2 : peak > 100, `${diode} ${peak}`);
+  }
+});
+test('a relay that cuts its own current buzzes', () => {
+  // The contact feeds the coil of the second relay, whose contact shorts the first coil through a resistor
+  const s = new Simulation(); s.load([{ id: 1, type: 'battery', a: 1, b: 0, u: 6, r: 0 }, { id: 2, type: 'resistor', a: 1, b: 2, r: 50 }, { id: 3, type: 'relay', a: 2, b: 0, from: 2, to: 0, r: 100, pull: 0.03 }]);
+  let turns = 0, was = false; for (let i = 0; i < 60; i++) s.run(1 / 60, 1 / 60, () => { const now = s.closed.length > 0; if (now !== was) turns++; was = now; assert.ok(Number.isFinite(s.results.get(3).i)); });
+  assert.ok(turns > 40 && turns < 250, String(turns));
+});
