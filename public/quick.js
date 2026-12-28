@@ -4,7 +4,7 @@ import { given } from './format.js';
 import { GRID } from './symbols.js';
 import { SLIDERS } from './panel.js';
 
-const WIDTH = 176, HEIGHT = 32, EDGE = 8, BAR = 46; // px; the buttons are at the top and bottom
+const WIDTH = 176, HEIGHT = 32, EDGE = 8, BAR = 52; // px; the buttons are at the top and bottom
 
 /** app: { set(id, name, value, last), inspect() } */
 export function createQuick(board, app) {

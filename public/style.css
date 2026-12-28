@@ -45,7 +45,7 @@ input[aria-invalid=true] { border-color: var(--danger); }
 input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
 input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--accent); }
 
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minmax(0, 1fr) 272px; gap: 10px; padding: 0 12px 12px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minmax(0, 1fr) 236px; gap: 10px; padding: 0 12px 12px; }
 .panel { border: 1px solid var(--soft-line); border-radius: 6px; background: var(--surface); }
 #palette { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0; min-height: 0; }
 #palette > * { margin-inline: 8px; }
@@ -89,6 +89,14 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .bar { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; top: 8px; }
 .bar.left { left: 8px; } .bar.right { right: 8px; } .bar.bottom { top: auto; bottom: 8px; }
 .bar button { padding-inline: 9px; font-size: 13px; }
+/* The buttons at the top are on a strip of their own. All of them are plain, and only the tool in use stands out. */
+:root:not([data-demo]) #board::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 46px; border-bottom: 1px solid var(--line); background: var(--surface); }
+:root:not([data-demo]) .bar:not(.bottom) { top: 5px; }
+:root:not([data-demo]) .bar :is(button, select) { background: none; }
+:root:not([data-demo]) .bar :is(button, select):hover:not(:disabled) { background: var(--button); }
+:root:not([data-demo]) .bar :is(button[aria-pressed=true], #download[aria-expanded=true]) { background: var(--accent-soft); }
+#clear { position: relative; margin-left: 11px; }
+#clear::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -6px; width: 1px; background: var(--line); }
 .bar button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 /* The file formats open above the download button */
 #formats { position: absolute; right: 0; bottom: 42px; display: grid; gap: 2px; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px #0005; }
@@ -194,11 +202,8 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .choices { display: flex; gap: 16px; }
 
 /* The buttons over the drawing take less room when it is narrow. */
-#clear svg { display: none; }
-@container (max-width: 575px) { .bar .main span { display: none; } }
+@container (max-width: 575px) { #copy span { display: none; } }
 @container (max-width: 490px) {
-  #clear span { display: none; }
-  #clear svg { display: inline; }
   #speed { width: 92px; }
 }
 @container (max-width: 405px) {

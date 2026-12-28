@@ -44,7 +44,7 @@ let closedBefore = ''; // the relays whose contacts are pulled in the drawing
 const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
   labels: () => ({ showName: show.names, showValue: show.values }),
-  tone: () => tone, gridLines: () => gridLines,
+  demo: () => demo, tone: () => tone, gridLines: () => gridLines,
   drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros, closed: contacts(), colors: curveColors(tone) }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) {
