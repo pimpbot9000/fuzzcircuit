@@ -117,7 +117,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .menu small { color: var(--muted); font-weight: 400; }
 #download[aria-expanded=true] { background: var(--accent-soft); color: var(--accent); }
 #examples { background: var(--button); }
-.bar select, #examples { width: auto; border-color: transparent; font-size: 13px; font-weight: 550; }
+.bar select, #examples { width: auto; font-size: 13px; font-weight: 550; }
+#examples { border-color: transparent; }
 #status { padding: 3px 8px; border-radius: 6px; background: var(--panel); color: var(--accent); font-size: 13px; font-weight: 600; }
 #status:empty { display: none; }
 #clock { min-width: 66px; padding: 3px 6px; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
