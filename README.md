@@ -2,7 +2,7 @@
 
 Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkentäkaavio, ja se toimii.
 
-- **Komponentit:** paristo, jännitelähde (säädettävä), vaihtojännite, vastus, säätövastus, lamppu, kytkin, virta- ja jännitemittari, diodi, LED, kondensaattori ja käämi. Osaluettelon alareunan Edistyneet-kohdassa ovat NPN-transistori, rele, käyttöjännite ja GND.
+- **Komponentit:** paristo, jännitelähde (säädettävä), vaihtojännite, vastus, säätövastus, lamppu, kytkin, virta- ja jännitemittari, diodi, LED, kondensaattori ja käämi. Osaluettelon alareunan Lisää komponentteja -kohdassa ovat NPN-transistori, rele, käyttöjännite ja GND.
 - **Piirtäminen:** vedä komponentti paletista tai klikkaa sitä ja sitten piirtoaluetta. Johdin alkaa klikkaamalla komponentin päätä
   (tai Johdin-työkalulla mitä tahansa kohtaa) ja kulkee klikattujen pisteiden kautta. Se on valmis, kun se osuu komponenttiin tai johtimeen,
   tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia. Myös johtimien liitoskohtia, päitä ja kulmia voi raahata.

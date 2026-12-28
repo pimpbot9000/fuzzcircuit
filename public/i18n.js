@@ -14,7 +14,7 @@ const texts = {
     'type.lamp': 'Lamppu', 'type.switch': 'Kytkin', 'type.ammeter': 'Virtamittari', 'type.voltmeter': 'Jännitemittari',
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
 
-    'palette': 'Komponentit', 'advanced': 'Edistyneet',
+    'palette': 'Komponentit', 'advanced': 'Lisää komponentteja',
     'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tool.pan': 'Siirrä näkymää (H)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
@@ -78,7 +78,7 @@ const texts = {
     'type.lamp': 'Lamp', 'type.switch': 'Switch', 'type.ammeter': 'Ammeter', 'type.voltmeter': 'Voltmeter',
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe', 'type.npn': 'NPN transistor', 'type.relay': 'Relay', 'type.vcc': 'Supply voltage', 'type.gnd': 'GND',
 
-    'palette': 'Components', 'advanced': 'Advanced',
+    'palette': 'Components', 'advanced': 'More components',
     'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tool.pan': 'Move the view (H)',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
