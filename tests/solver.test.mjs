@@ -274,3 +274,13 @@ test('a fuse blows during a simulation in time, also with a coil or alternating 
   const ac = (u) => { const t = sim({ id: 1, type: 'ac', a: 1, b: 0, u, freq: 50 }, { id: 2, type: 'resistor', a: 1, b: 2, r: 10 }, fuse); pass(t, 4); return t.burnt.length; };
   assert.equal(ac(9.5), 0, 'the peak is over the limit but not the effective value'); assert.equal(ac(11), 1);
 });
+test('the diodes of the distortion pedal cut the tops of a large signal, but let a small one through whole', () => {
+  const top = (u) => {
+    const { doc } = example('electra'); doc.comps.find((c) => c.type === 'ac').u = u;
+    const s = railSim(doc), out = doc.comps.find((c) => c.name === 'Out').id; let most = 0;
+    for (let n = 0; n < 250; n++) s.run(0.001, 0.001, (t) => { if (t > 0.2) most = Math.max(most, Math.abs(s.results.get(out).v)); });
+    return most;
+  };
+  const small = top(0.002), large = top(0.05);
+  assert.ok(small > 0.05 && small < 0.1, `${small}`); assert.ok(large > 0.4 && large < 0.5, `${large}, and not 25 times ${small}`);
+});
