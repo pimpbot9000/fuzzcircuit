@@ -48,7 +48,7 @@ export function createLive(drawing) {
      * currentOf gives the mean current since the last picture, which moves the dots. moments are functions like it for
      * single moments, and tell where there is current at all: the mean of a fast alternating current is zero.
      * flowOf: from the currents of the components to those of the wires. patience: how long (ms) dots stay without current.
-     * pace: slows all the dots alike.
+     * pace: speeds up or slows down all the dots alike, up to 400 px/s, where the eye can still follow them.
      */
     flow(seconds, [currentOf, moments], { comps, flowOf, shorted, patience, pace = 1 }) {
       if (!(parts.wires.length + parts.comps.length)) return;
@@ -57,7 +57,7 @@ export function createLive(drawing) {
       // The largest current: 23 px/s at 1 mA, 33 at 20 mA and 85 at 0.5 A
       const scale = peak > 1e-7 && !shorted ? Math.min(140, 20 + 65 * Math.sqrt(peak / 0.5)) / peak : 0;
       const move = (element, i, most, before) => {
-        const next = ((before || 0) - i * scale * pace * seconds) % DOT_GAP;
+        const next = ((before || 0) - i * Math.min(scale * pace, 400 / peak) * seconds) % DOT_GAP;
         if (most * scale > 0.4) element.seenAt = time;
         const seen = time - element.seenAt <= patience || !seconds && element.getAttribute('visibility') === 'visible';
         element.setAttribute('visibility', seen ? 'visible' : 'hidden');

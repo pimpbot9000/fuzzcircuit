@@ -216,6 +216,10 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .options [aria-pressed=true] i { background: var(--accent); }
 .options [aria-pressed=true] i::after { background: var(--surface); transform: translateX(13px); }
 .options [aria-pressed=mixed] i::after { transform: translateX(6.5px); } /* some components have it */
+#flow-speed { display: flex; align-items: center; gap: 10px; padding: 0 6px 0 35px; color: var(--muted); font-size: 13px; }
+#flow-speed[hidden] { display: none; }
+#flow-speed span { flex: none; }
+#flow-speed input { flex: 1; min-width: 0; }
 #inspector { display: grid; flex: 1; align-content: start; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; }
 #inspector .heading { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 #inspector details { padding-top: 6px; border-top: 1px solid var(--line); }

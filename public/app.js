@@ -13,7 +13,7 @@ import { EXAMPLES, example } from './examples.js';
 import { toSvg, toPng, download, toLink, fromLink } from './share.js';
 
 const $ = (id) => document.getElementById(id);
-const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope', SCOPE_WIDTH = 'fuzzcircuit.scopeWidth', TIPS = 'fuzzcircuit.tips';
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope', SCOPE_WIDTH = 'fuzzcircuit.scopeWidth', TIPS = 'fuzzcircuit.tips', PACE = 'fuzzcircuit.pace';
 const SPEEDS = [1, 0.1, 0.01, 0.001];
 const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
@@ -176,6 +176,7 @@ function shown(name) {
   return count === list.length ? true : count ? 'mixed' : false;
 }
 function showOptions() {
+  $('flow-speed').hidden = !show.flow;
   for (const button of document.querySelectorAll('[data-show]')) {
     const name = button.dataset.show, now = shown(name);
     button.ariaPressed = String(now);
@@ -253,9 +254,7 @@ function frame(time) {
     // An alternating or oscillating current is zero for a moment twice in a period, and the dots must not blink then.
     // Without a source of alternating current the moment is short, and the dots soon leave a branch that is switched off.
     const patience = sim.period ? Math.min(1500, 250 + 250 * sim.period / speed) : sim.dynamic ? 80 : 0;
-    // Slow motion also slows the dots, but gently: in the proportion of time they would seem to stop.
-    const pace = sim.dynamic ? speed ** 0.25 : 1;
-    live.flow(state === 'run' ? seconds : 0, [currentOf, moments], { comps: app.doc.comps, flowOf, shorted: shorted.size > 0, patience, pace }); // on pause the dots stand still
+    live.flow(state === 'run' ? seconds : 0, [currentOf, moments], { comps: app.doc.comps, flowOf, shorted: shorted.size > 0, patience, pace: 2 ** pace.value }); // on pause the dots stand still
   }
   if (moving) refresh(false);
   if (scopeOpen) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
@@ -381,6 +380,10 @@ for (const button of document.querySelectorAll('[data-tool]')) button.onclick = 
 // The hand is a switch: another click brings the pointer back
 const toggleHand = () => editor.setTool(editor.tool === 'pan' && !editor.armed ? 'select' : 'pan');
 document.querySelector('[data-tool=pan]').onclick = toggleHand;
+// How fast the dots of the current move: each step of one doubles the speed. Time goes on as before.
+const pace = $('flow-speed').querySelector('input');
+pace.value = Number(recall(PACE)) || 0;
+pace.onchange = () => remember(PACE, pace.value);
 for (const button of document.querySelectorAll('[data-show]')) button.onclick = () => {
   const name = button.dataset.show;
   show[name] = chosenShow[name] = shown(name) !== true;
