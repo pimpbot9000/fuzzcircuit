@@ -107,7 +107,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #grid-style .points, #grid-style[data-lines] .lines { display: none; }
 #grid-style[data-lines] .points { display: inline; }
 #tips { position: absolute; z-index: 1; right: 8px; bottom: 56px; display: grid; gap: 10px; padding: 14px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--surface); box-shadow: 0 18px 44px #000b, 0 4px 12px #0008; }
-#tips[hidden], [data-demo] #tips { display: none; }
+#tips-show { position: absolute; z-index: 1; right: 8px; bottom: 50px; padding-inline: 9px; background: none; color: var(--muted); }
+#tips-show:hover { color: #f59e0b; }
+#tips[hidden], #tips-show[hidden], [data-demo] :is(#tips, #tips-show) { display: none; }
 #tips h2 { margin: 0; font-size: 14px; }
 #tips dl { display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; }
 #tips dd { margin: 0; }
