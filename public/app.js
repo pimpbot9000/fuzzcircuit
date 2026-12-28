@@ -382,9 +382,9 @@ function setDemo(on) {
   editor.setTool('select'); app.select([], []);
   editor.fit();
 }
-// The shortcut keys, until the user has seen them. A touch screen has no keys.
+// The shortcut keys, on every visit until the user has had enough of them. A touch screen has no keys.
 $('tips').hidden = Boolean(recall(TIPS)) || !matchMedia('(hover: hover) and (pointer: fine)').matches;
-function hideTips() { $('tips').hidden = true; remember(TIPS, 'seen'); }
+function hideTips() { $('tips').hidden = true; if ($('tips-never').checked) remember(TIPS, 'seen'); }
 $('tips-ok').onclick = hideTips;
 $('demo').onclick = () => setDemo(true);
 $('demo-end').onclick = () => setDemo(false);
