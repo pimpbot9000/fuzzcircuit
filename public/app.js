@@ -385,14 +385,14 @@ $('redo').onclick = () => travel(future, past);
 $('fit').onclick = () => editor.fit();
 $('grid-style').onclick = () => { gridLines = !gridLines; remember(GRID_STYLE, gridLines ? 'lines' : 'dots'); showParts(); editor.draw(); };
 $('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cleared'); };
-$('examples').onchange = () => {
-  const { doc, ...settings } = example($('examples').value);
-  $('examples').value = '';
+function openExample(name) {
+  const { doc, ...settings } = example(name);
   setView(settings.view);
   for (const c of doc.comps) Object.assign(c, app.labels());
   if (app.doc.comps.length) keep();
   open(doc, settings);
-};
+}
+$('examples').onchange = () => { const name = $('examples').value; $('examples').value = ''; openExample(name); };
 function setState(next) { state = next; showParts(); editor.draw(); }
 $('play').onclick = () => setState(state === 'run' ? 'pause' : 'run');
 // Takes the power away: time returns to zero, capacitors lose their charge and lamps go out.
@@ -493,7 +493,7 @@ onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
 paint(); fillLists(); editor.setTool('select');
 let saved;
 try { const value = JSON.parse(recall(STORE)); if (value) saved = { ...value, doc: validate(value.doc) }; } catch { /* Start with the example. */ }
-if (!await openLink()) { const { doc, ...settings } = saved?.doc.comps.length ? saved : example('lamp'); open(doc, settings); }
+if (!await openLink()) { if (saved?.doc.comps.length) { const { doc, ...settings } = saved; open(doc, settings); } else openExample('lamp'); }
 let svgSeen = false;
 new ResizeObserver(() => { if (!svgSeen) { svgSeen = true; editor.fit(); } else if (demo && editor.fitted()) editor.fit(); else editor.show(); }).observe($('drawing'));
 

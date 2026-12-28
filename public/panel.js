@@ -123,6 +123,9 @@ export function createInspector(root, app) {
     return make('div', { className: 'choices' }, ...[choice('showName', 'show.name', comps), choice('showValue', 'show.value', comps.filter(hasValue))].filter(Boolean));
   }
 
+  /** What the box is about, as the box above it is about the view. */
+  const heading = (count) => count ? [make('h2', { className: 'heading', textContent: t(count > 1 ? 'components' : 'component') })] : [];
+
   const actions = (names) => make('div', { className: 'actions' }, ...names.map((name) => {
     const button = make('button', { ariaLabel: t(name), title: t(name), onclick: () => app.act(name) }, icon(ICONS[name]));
     return button;
@@ -139,7 +142,7 @@ export function createInspector(root, app) {
       }
       if (!shown) {
         const count = comps.length + wires;
-        root.replaceChildren(make('h2', { textContent: count === 1 ? t('wire') : t('many', { count }) }), actions(comps.length ? ['duplicate', 'remove'] : ['remove']), ...(comps.length ? [labelChoices(comps)] : []));
+        root.replaceChildren(...heading(comps.length), make('h2', { textContent: count === 1 ? t('wire') : t('many', { count }) }), actions(comps.length ? ['duplicate', 'remove'] : ['remove']), ...(comps.length ? [labelChoices(comps)] : []));
         return;
       }
       const c = shown;
@@ -147,7 +150,7 @@ export function createInspector(root, app) {
       name.oninput = () => app.set(c.id, 'name', name.value, false);
       name.onchange = () => app.set(c.id, 'name', name.value, true);
       const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'capacitor', 'inductor', 'ac'].includes(c.type);
-      const parts = [make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', c.type === 'npn' ? 'mirror' : poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
+      const parts = [...heading(1), make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), name), actions(['rotate', c.type === 'npn' ? 'mirror' : poles && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
       if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t('burnt', { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t('led.replace'), onclick: () => app.replace(c.id) }));
       parts.push(labelChoices([c]));
