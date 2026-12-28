@@ -140,7 +140,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #tips h2 { margin: 0; font-size: 14px; }
 #tips dl { display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; }
 #tips dd { margin: 0; }
-#tips kbd { display: inline-block; min-width: 24px; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--button); font: 600 12px system-ui, sans-serif; text-align: center; }
+:is(#tips, .steps) kbd { display: inline-block; min-width: 24px; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--button); font: 600 12px system-ui, sans-serif; text-align: center; }
 #warning { position: absolute; z-index: 1; top: 54px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; transform: translateX(-50%); border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
 /* Demo: only the drawing, the oscilloscope, and the buttons that stop the time */
@@ -204,7 +204,10 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 #inspector summary { padding: 6px 0; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 #inspector details .field { margin-top: 6px; }
 #inspector .note { margin: 0; color: var(--muted); font-size: 12.5px; }
-#inspector ol { display: grid; gap: 8px; margin: 0; padding-left: 18px; color: var(--muted); }
+.steps { display: grid; gap: 13px; margin: 2px 0 0; padding: 0; font-size: 13.5px; line-height: 1.4; list-style: none; }
+.steps li { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 10px; }
+.steps svg { width: 23px; height: 23px; justify-self: center; color: var(--accent); stroke-width: 1.8; }
+.steps kbd { justify-self: center; }
 .title { display: flex; align-items: center; gap: 8px; }
 .title h2 { flex: 1; }
 .title input { width: 78px !important; }

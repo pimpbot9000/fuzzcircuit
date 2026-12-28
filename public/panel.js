@@ -41,6 +41,8 @@ const make = (tag, props = {}, ...children) => {
 const quantity = (text) => text.split(/_(\w+)/).map((part, i) => i % 2 ? make('sub', { textContent: part }) : part);
 const icon = (path) => { const s = document.createElement('span'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`; return s.firstChild; };
 const ICONS = {
+  // The first steps
+  place: '<path d="M3 8h4M17 8h4M7 4.500h10v7H7zM12 14v6M9 17.500l3 3 3-3"/>', wire: '<circle cx="5" cy="18" r="2"/><path d="M5 16V7h12"/><circle cx="19" cy="7" r="2"/>', choose: '<path d="M5 3l14 8-6 1.500L10 19z"/>',
   rotate: '<path d="M19 12a7 7 0 1 1-2.500-5.400M17 2.500v4.500h-4.500"/>', flip: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
   mirror: '<path d="M12 3v18M9 7v10H3zM15 7v10h6z"/>',
   duplicate: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/>', remove: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
@@ -141,7 +143,9 @@ export function createInspector(root, app) {
       cells = null;
       shown = comps.length === 1 && !wires ? comps[0] : null;
       if (!comps.length && !wires) {
-        root.replaceChildren(make('h2', { textContent: t('empty.title') }), make('ol', {}, ...[1, 2, 3, 4].map((n) => make('li', { textContent: t(`empty.${n}`) }))));
+        const step = (mark, name) => make('li', {}, mark, make('span', { textContent: t(`start.${name}`) })), key = (textContent) => make('kbd', { textContent });
+        root.replaceChildren(make('h2', { className: 'heading', textContent: t('start') }), make('ul', { className: 'steps' },
+          ...['place', 'wire', 'choose'].map((name) => step(icon(ICONS[name]), name)), step(key('R'), 'rotate'), step(key('Del'), 'remove')));
         return;
       }
       if (!shown) {
