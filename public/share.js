@@ -2,27 +2,27 @@
 import { validate } from './model.js';
 import { PALETTES, drawCircuit } from './symbols.js';
 
-/** The circuit as an SVG picture on white paper: { w, h, text } */
-export function toSvg(doc, options) {
+/** The circuit as an SVG picture in the colors of a theme: { w, h, paper, text } */
+export function toSvg(doc, { tone = 'light', ...options }) {
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   holder.style.cssText = 'position:absolute;visibility:hidden';
-  holder.innerHTML = drawCircuit(doc, PALETTES.light, { ...options, live: false });
+  holder.innerHTML = drawCircuit(doc, PALETTES[tone], { ...options, live: false });
   document.body.append(holder);
   const box = holder.firstChild.getBBox();
   holder.remove();
   const [x, y, w, h] = [box.x - 12, box.y - 12, box.width + 24, box.height + 24].map((v) => Math.round(v));
-  return { w, h, text: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${holder.innerHTML}</svg>` };
+  return { w, h, paper: PALETTES[tone].paper, text: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${holder.innerHTML}</svg>` };
 }
 
 /** Turns the picture that toSvg gives into a PNG file. */
-export async function toPng({ w, h, text }) {
+export async function toPng({ w, h, paper, text }) {
   const image = new Image(), url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
   try {
     await new Promise((done, failed) => { image.onload = done; image.onerror = failed; image.src = url; });
     const canvas = document.createElement('canvas'), scale = Math.min(3, 8000 / Math.max(w, h));
     canvas.width = w * scale; canvas.height = h * scale;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = paper; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     return await new Promise((done, failed) => canvas.toBlob((blob) => blob ? done(blob) : failed(new Error('No picture')), 'image/png'));
   } finally { URL.revokeObjectURL(url); }

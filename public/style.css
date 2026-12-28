@@ -93,15 +93,24 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .bar:not(.bottom) button { background: none; }
 .bar:not(.bottom) button:hover:not(:disabled) { background: var(--button); }
 .bar:not(.bottom) button[aria-pressed=true] { background: var(--accent-soft); }
-#clear { position: relative; margin-left: 11px; }
+#clear { position: relative; margin-left: 11px; color: var(--danger); }
+.bar #clear:hover:not(:disabled) { background: var(--danger-soft); }
 #clear::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -6px; width: 1px; background: var(--line); }
 .bar button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-/* The file formats open above the download button */
-#formats { position: absolute; right: 0; bottom: 42px; display: grid; gap: 2px; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px #0005; }
-#formats[hidden] { display: none; }
-#formats button { justify-content: space-between; gap: 18px; padding-inline: 10px; background: none; }
-#formats button:is(:hover, :focus-visible) { background: var(--button); }
-#formats small { color: var(--muted); font-weight: 400; }
+/* The copy button with its options, as in FuzzPlot */
+#copying { position: relative; display: flex; }
+#copying > button { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+#copying > button:is(:hover, [aria-expanded=true]):not(:disabled) { background: var(--hover); }
+#copying > button svg { width: 15px; height: 15px; }
+#copy { border-radius: 6px 0 0 6px; }
+#copy-more { width: 28px; padding: 0; border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; }
+/* The menus open beside their buttons */
+#formats { right: 0; bottom: 42px; }
+#copies { right: 0; top: 42px; width: max-content; }
+.menu { position: absolute; z-index: 2; display: grid; gap: 2px; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px #0005; }
+.bar .menu button { justify-content: space-between; gap: 18px; padding-inline: 10px; background: none; }
+.bar .menu button:is(:hover, :focus-visible) { background: var(--button); }
+.menu small { color: var(--muted); font-weight: 400; }
 #download[aria-expanded=true] { background: var(--accent-soft); color: var(--accent); }
 .bar select, #examples { width: auto; border-color: transparent; background: var(--button); font-size: 13px; font-weight: 550; }
 #status { padding: 3px 8px; border-radius: 6px; background: var(--panel); color: var(--accent); font-size: 13px; font-weight: 600; }
@@ -112,6 +121,12 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 /* The picture shows what the button changes to. */
 #grid-style .points, #grid-style[data-lines] .lines { display: none; }
 #grid-style[data-lines] .points { display: inline; }
+#clearing { width: 340px; max-width: calc(100vw - 32px); padding: 18px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: 0 18px 44px #000b; }
+#clearing::backdrop { background: #0007; }
+#clearing p { margin: 8px 0 16px; color: var(--muted); }
+#clearing form { display: flex; justify-content: flex-end; gap: 8px; }
+#clear-yes { background: var(--danger); color: var(--surface); }
+#clear-yes:hover { background: var(--danger); filter: brightness(1.1); }
 #tips { position: absolute; z-index: 1; right: 8px; bottom: 56px; display: grid; gap: 10px; padding: 14px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--surface); box-shadow: 0 18px 44px #000b, 0 4px 12px #0008; }
 #tips-show { position: absolute; z-index: 1; right: 8px; bottom: 50px; padding-inline: 9px; background: none; color: var(--muted); }
 #tips-show:hover { color: #f59e0b; }

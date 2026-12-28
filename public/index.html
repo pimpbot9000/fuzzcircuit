@@ -62,7 +62,14 @@
         <button id="clear" data-i18n-label="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/></svg></button>
       </div>
       <div class="bar right" role="group">
-        <button id="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-i18n="copy">Kopioi kuva</span></button>
+        <div id="copying">
+          <button id="copy" data-i18n-label="copy.picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span data-i18n="copy">Kopioi</span></button>
+          <button id="copy-more" data-i18n-label="copy.options" aria-expanded="false" aria-controls="copies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div id="copies" class="menu" role="group" data-i18n-label="copy.options" hidden>
+            <button id="copy-themed" data-i18n="copy.themed">Kopioi nykyisellä teemalla</button>
+            <button id="copy-light" data-i18n="copy.light">Kopioi ilman teemaa</button>
+          </div>
+        </div>
         <button id="demo-end" data-i18n-label="demo.end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <p id="warning" role="alert" hidden></p>
@@ -88,7 +95,7 @@
         <p id="status" role="status"></p>
         <button id="share" data-i18n-label="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.500"/><circle cx="17" cy="6" r="2.500"/><circle cx="17" cy="18" r="2.500"/><path d="M8.200 10.800l6.600-3.600M8.200 13.200l6.600 3.600"/></svg></button>
         <button id="download" data-i18n-label="download" aria-expanded="false" aria-controls="formats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/></svg></button>
-        <div id="formats" role="group" data-i18n-label="download" hidden>
+        <div id="formats" class="menu" role="group" data-i18n-label="download" hidden>
           <button id="png" data-i18n-label="png">PNG <small data-i18n="png.kind">kuva</small></button>
           <button id="svg" data-i18n-label="svg">SVG <small data-i18n="svg.kind">vektorikuva</small></button>
         </div>
@@ -122,5 +129,10 @@
     <section id="inspector" class="panel"></section>
   </aside>
 </main>
+<dialog id="clearing" aria-labelledby="clearing-title" aria-describedby="clearing-text">
+  <h2 id="clearing-title" data-i18n="clear.ask">Tyhjennetäänkö kaavio?</h2>
+  <p id="clearing-text" data-i18n="clear.info">Kaikki komponentit ja johdot poistetaan. Voit kumota tyhjennyksen.</p>
+  <form method="dialog"><button data-i18n="clear.no">Peruuta</button><button id="clear-yes" data-i18n="clear.yes">Tyhjennä</button></form>
+</dialog>
 </body>
 </html>

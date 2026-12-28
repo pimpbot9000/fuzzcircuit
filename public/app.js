@@ -147,7 +147,7 @@ function showScope(open) {
 
 function showParts() {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
-  $('clear').disabled = $('copy').disabled = $('share').disabled = $('download').disabled = !app.doc.comps.length && !app.doc.wires.length;
+  $('clear').disabled = $('copy').disabled = $('copy-more').disabled = $('share').disabled = $('download').disabled = !app.doc.comps.length && !app.doc.wires.length;
   $('warning').hidden = !warned().size; $('warning').textContent = t('warn.short');
   $('speed').hidden = $('clock').hidden = !sim.dynamic;
   $('stop').disabled = state === 'stop';
@@ -331,7 +331,7 @@ function open(doc, settings = {}) {
 }
 
 // ---- Pictures and links ----
-const picture = () => toSvg(app.doc, { readings: visibleReadings(), zeros: sim.zeros, closed: contacts(), colors: curveColors('light') });
+const picture = (name = 'light') => toSvg(app.doc, { tone: name, readings: visibleReadings(), zeros: sim.zeros, closed: contacts(), colors: curveColors(name) });
 async function openLink() {
   try {
     const value = await fromLink(location.hash);
@@ -383,7 +383,7 @@ function arrange() {
   if (beside === (demo && scopeOpen && wide.matches)) return;
   beside = !beside;
   document.documentElement.toggleAttribute('data-beside', beside);
-  if (beside) $('scope').after($('time'), $('demo-end')); else { $('warning').after($('time')); $('copy').after($('demo-end')); }
+  if (beside) $('scope').after($('time'), $('demo-end')); else { $('warning').after($('time')); $('copying').after($('demo-end')); }
   $('sizer').setAttribute('aria-orientation', beside ? 'vertical' : 'horizontal');
 }
 wide.onchange = () => { const fitted = editor.fitted(); arrange(); if (fitted) editor.fit(); };
@@ -412,7 +412,10 @@ $('undo').onclick = () => travel(past, future);
 $('redo').onclick = () => travel(future, past);
 $('fit').onclick = () => editor.fit();
 $('grid-style').onclick = () => { gridLines = !gridLines; remember(GRID_STYLE, gridLines ? 'lines' : 'dots'); showParts(); editor.draw(); };
-$('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cleared'); };
+$('clear').onclick = () => $('clearing').showModal();
+$('clear-yes').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cleared'); };
+$('clearing').onclick = (event) => { if (event.target === $('clearing')) $('clearing').close(); }; // beside the box
+$('clearing').onkeydown = (event) => event.stopPropagation(); // the keys of the drawing do nothing meanwhile
 function openExample(name) {
   const { doc, ...settings } = example(name);
   setView(settings.view);
@@ -467,28 +470,36 @@ $('sizer').onkeydown = (event) => {
 };
 setScopeSize(Number(recall(SCOPE_HEIGHT)) || 0, false); setScopeSize(Number(recall(SCOPE_WIDTH)) || 0, true);
 
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(picture()) })]); say('say.copied'); } catch { say('say.failed'); }
-};
+async function copyPicture(name = 'light') {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(picture(name)) })]); say('say.copied'); } catch { say('say.failed'); }
+}
+$('copy').onclick = () => copyPicture();
+$('copy-themed').onclick = () => copyPicture(tone);
+$('copy-light').onclick = () => copyPicture();
 $('share').onclick = async () => {
   try { await navigator.clipboard.writeText(await toLink({ doc: app.doc, window: scope.window, speed }, location.origin + location.pathname)); say('say.linkCopied'); } catch (error) { say(error.code === 'too_long' ? 'say.tooLong' : 'say.failed'); }
 };
-function showFormats(on) { $('formats').hidden = !on; $('download').setAttribute('aria-expanded', String(on)); }
-$('download').onclick = () => { showFormats($('formats').hidden); if (!$('formats').hidden) $('png').focus({ focusVisible: false }); };
-$('formats').addEventListener('click', () => { showFormats(false); $('download').focus({ focusVisible: false }); });
-addEventListener('pointerdown', (event) => { if (!event.target.closest?.('#formats, #download')) showFormats(false); }, true);
-addEventListener('focusin', (event) => { if (!event.target.closest?.('#formats, #download')) showFormats(false); });
-addEventListener('keydown', (event) => { // before the drawing gets the key
-  if (event.key !== 'Escape' || $('formats').hidden) return;
-  event.stopPropagation(); showFormats(false); $('download').focus();
-}, true);
+/** A menu that a button opens. It shuts at a choice, at Escape and when the user goes elsewhere. */
+function addMenu(button, menu) {
+  const show = (on) => { menu.hidden = !on; button.setAttribute('aria-expanded', String(on)); };
+  const leave = (event) => { if (!menu.contains(event.target) && !button.contains(event.target)) show(false); };
+  button.onclick = () => { show(menu.hidden); if (!menu.hidden) menu.querySelector('button').focus({ focusVisible: false }); };
+  menu.addEventListener('click', () => { show(false); button.focus({ focusVisible: false }); });
+  addEventListener('pointerdown', leave, true);
+  addEventListener('focusin', leave);
+  addEventListener('keydown', (event) => { // before the drawing gets the key
+    if (event.key !== 'Escape' || menu.hidden) return;
+    event.stopPropagation(); show(false); button.focus();
+  }, true);
+}
+addMenu($('download'), $('formats')); addMenu($('copy-more'), $('copies'));
 $('png').onclick = async () => download(await toPng(picture()), 'fuzzcircuit.png');
 $('svg').onclick = () => download(new Blob([picture().text], { type: 'image/svg+xml' }), 'fuzzcircuit.svg');
 
 // A button that was pressed with a pointer lets the focus go. Otherwise the browser would frame it at the next key, such as W.
 addEventListener('click', (event) => {
   const button = event.detail && event.target.closest?.('button, input[type=checkbox]');
-  if (button && button === document.activeElement && !button.closest('#formats, #download')) button.blur();
+  if (button && button === document.activeElement && !button.closest('.menu, [aria-controls]')) button.blur();
 });
 
 function paint() { document.documentElement.dataset.tone = tone; }
