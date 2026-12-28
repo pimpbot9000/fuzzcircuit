@@ -16,7 +16,7 @@ const texts = {
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.fuse': 'Sulake', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
 
     'palette': 'Komponentit',
-    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tips.title': 'Pikanäppäimet', 'tips.turn': '(rotate) kierrä komponenttia', 'tips.erase': '(erase) pyyhi osia pois', 'tips.wire': '(wire) piirrä johtimia', 'tips.select': '(select) valitse ja siirrä', 'tips.undo': 'kumoa', 'tips.show': 'Näytä pikanäppäimet', 'tips.ok': 'Ok!',
+    'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tips.title': 'Pikanäppäimet', 'tips.turn': '(Rotate) kierrä komponenttia', 'tips.erase': '(Erase) pyyhi osia pois', 'tips.wire': '(Wire) piirrä johtimia', 'tips.select': '(Select) valitse ja siirrä', 'tips.undo': 'Kumoa', 'tips.show': 'Näytä pikanäppäimet', 'tips.ok': 'Ok!',
     'tip.select': 'Valitse ja siirrä (S)', 'tip.wire': 'Piirrä johtimia (W)', 'tip.erase': 'Pyyhi osia pois (E)', 'tool.pan': 'Siirrä näkymää (M)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
@@ -80,7 +80,7 @@ const texts = {
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe', 'type.npn': 'NPN transistor', 'type.fuse': 'Fuse', 'type.relay': 'Relay', 'type.vcc': 'Supply voltage', 'type.gnd': 'GND',
 
     'palette': 'Components',
-    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tips.title': 'Keyboard shortcuts', 'tips.turn': 'rotate component', 'tips.erase': 'erase', 'tips.wire': 'wire', 'tips.select': 'select', 'tips.undo': 'undo', 'tips.show': 'Show keyboard shortcuts', 'tips.ok': 'Gotcha!',
+    'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tips.title': 'Keyboard shortcuts', 'tips.turn': 'Rotate component', 'tips.erase': 'Erase', 'tips.wire': 'Wire', 'tips.select': 'Select', 'tips.undo': 'Undo', 'tips.show': 'Show keyboard shortcuts', 'tips.ok': 'Gotcha!',
     'tip.select': 'Select and move (S)', 'tip.wire': 'Draw wires (W)', 'tip.erase': 'Wipe parts away (E)', 'tool.pan': 'Move the view (M)',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
