@@ -211,3 +211,12 @@ test('the current of the contact goes to one side at a time, and the example fla
   for (let i = 0; i < 300; i++) q.run(1 / 60, 1 / 60, () => { const { i } = q.results.get(led); most = Math.max(most, i); if (i > 0.005 && !on) flashes++; on = i > 0.005; });
   assert.ok(flashes >= 9 && flashes <= 14 && most > 0.018 && most < 0.025, `${flashes} ${most}`);
 });
+test('the LEDs of the multivibrator light up in turns', () => {
+  const { doc } = example('multivibrator'), s = new Simulation(); s.load(connections(doc).elements);
+  const leds = doc.comps.filter((c) => c.type === 'led').map((c) => c.id), starts = [];
+  elapse(s, 1);
+  let on = leds.map(() => true);
+  for (let i = 0; i < 180; i++) s.run(1 / 60, 1 / 60, () => { const now = leds.map((id) => s.results.get(id).i > 0.005); now.forEach((lit, k) => { if (lit && !on[k]) starts.push([k, s.t]); }); on = now; });
+  assert.ok(starts.length >= 8 && starts.length <= 12, String(starts.length));
+  starts.slice(1).forEach(([k, t], i) => { assert.notEqual(k, starts[i][0]); assert.ok(Math.abs(t - starts[i][1] - 0.3) < 0.05, String(t - starts[i][1])); });
+});
