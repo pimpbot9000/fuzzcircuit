@@ -56,7 +56,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #palette button { flex-direction: column; gap: 1px; min-height: 58px; padding: 3px 1px; background: none; font-size: 11px; line-height: 1.2; touch-action: none; }
 #palette button:hover { background: var(--button); }
 #palette button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
-/* Seldom needed components, folded at the bottom */
+#components > div { display: contents; }
+#components h3 { grid-column: 1 / -1; margin: 8px 0 0 4px; color: var(--muted); font-size: 11px; font-weight: 650; }
+#components > :first-child h3 { margin-top: 0; }
 #components svg { width: 64px; max-width: 100%; height: 38px; pointer-events: none; }
 .tools svg { width: 24px; height: 24px; }
 #palette .tools button { gap: 5px; font-size: 9.5px; }
@@ -230,6 +232,7 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .tagline { display: none; }
   main { grid-template-columns: 92px minmax(0, 1fr) 236px; gap: 8px; padding-inline: 8px; }
   .tools, #components { grid-template-columns: 1fr; }
+  #components h3 { margin-left: 0; font-size: 10px; }
 }
 @media (max-width: 800px) { #demo span { display: none; } }
 @media (max-width: 720px) {
@@ -241,6 +244,7 @@ aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   #palette > * { flex: none; }
   #palette #components { flex: none; padding: 0; overflow: visible; border: 0; }
   .tools, #components { display: flex; }
+  #components h3 { display: none; }
   #palette button { min-width: 76px; touch-action: pan-x; }
   #board { flex: none; height: 62vh; }
   #scope { flex: none; height: 230px; }

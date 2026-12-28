@@ -10,6 +10,7 @@ const texts = {
     'about.link': 'Tietoja',
     'theme': 'Vaalea tai tumma',
 
+    'group.sources': 'Jännitelähteet', 'group.passive': 'Passiivi\u00adkomponentit', 'group.semiconductors': 'Puolijohteet', 'group.meters': 'Mittarit', 'group.misc': 'Muut',
     'type.battery': 'Paristo', 'type.supply': 'Jännitelähde', 'type.ac': 'Vaihtojännite', 'type.resistor': 'Vastus', 'type.rheostat': 'Säätövastus',
     'type.lamp': 'Lamppu', 'type.switch': 'Kytkin', 'type.ammeter': 'Virtamittari', 'type.voltmeter': 'Jännitemittari',
     'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.fuse': 'Sulake', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
@@ -76,6 +77,7 @@ const texts = {
     'about.link': 'About',
     'theme': 'Light or dark',
 
+    'group.sources': 'Voltage sources', 'group.passive': 'Passive components', 'group.semiconductors': 'Semi\u00adconductors', 'group.meters': 'Meters', 'group.misc': 'Misc',
     'type.battery': 'Battery', 'type.supply': 'DC source', 'type.ac': 'AC source', 'type.resistor': 'Resistor', 'type.rheostat': 'Rheostat',
     'type.lamp': 'Lamp', 'type.switch': 'Switch', 'type.ammeter': 'Ammeter', 'type.voltmeter': 'Voltmeter',
     'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe', 'type.npn': 'NPN transistor', 'type.fuse': 'Fuse', 'type.relay': 'Relay', 'type.vcc': 'Supply voltage', 'type.gnd': 'GND',

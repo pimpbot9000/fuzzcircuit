@@ -349,7 +349,19 @@ const quick = createQuick($('board'), { set: (...change) => app.set(...change), 
 const editor = createEditor($('drawing'), app);
 
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
-for (const [type, { values, rot = 0 }] of Object.entries(TYPES)) {
+/** The components in the list, under their headings. */
+const GROUPS = {
+  sources: ['battery', 'supply', 'ac', 'vcc'], passive: ['resistor', 'rheostat', 'lamp', 'capacitor', 'inductor'],
+  semiconductors: ['diode', 'led', 'npn'], meters: ['ammeter', 'voltmeter', 'probe'], misc: ['switch', 'fuse', 'relay', 'gnd'],
+};
+for (const [name, types] of Object.entries(GROUPS)) {
+  const group = document.createElement('div'), title = document.createElement('h3');
+  title.id = `group-${name}`; title.dataset.i18n = `group.${name}`;
+  group.setAttribute('role', 'group'); group.setAttribute('aria-labelledby', title.id);
+  group.append(title, ...types.map(paletteButton)); $('components').append(group);
+}
+function paletteButton(type) {
+  const { values, rot = 0 } = TYPES[type];
   const button = document.createElement('button');
   button.dataset.type = type;
   button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-10 -24' : type === 'gnd' ? '-42 -28' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${rot * 90})">${symbol({ type, ...values }, icons)}</g>${type === 'vcc' ? '<text y="-8" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor" stroke="none">+V</text>' : ''}</svg><span data-i18n="type.${type}"></span>`;
@@ -361,7 +373,7 @@ for (const [type, { values, rot = 0 }] of Object.entries(TYPES)) {
   };
   // A click leaves the component waiting for a place, and another click lets it go.
   button.onclick = (event) => { if (event.detail === 0) editor.arm(type); else if (button.dataset.was === 'true') editor.arm(null); };
-  $('components').append(button);
+  return button;
 }
 for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
 // The hand is a switch: another click brings the pointer back
@@ -543,7 +555,7 @@ function fillLists() {
   $('window').replaceChildren(...WINDOWS.map((v) => option(v, v < 1 ? `${v * 1000} ms` : `${v} s`)));
   $('speed').value = String(speed); $('window').value = String(scope.window);
   for (const button of document.querySelectorAll('.tools button')) button.title = t(`tip.${button.dataset.tool}`);
-  for (const span of document.querySelectorAll('#palette [data-type] [data-i18n]')) span.textContent = t(span.dataset.i18n);
+  for (const span of document.querySelectorAll('#components [data-i18n]')) span.textContent = t(span.dataset.i18n);
 }
 onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
 
