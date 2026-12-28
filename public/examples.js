@@ -16,6 +16,12 @@ const recipes = {
     comps: [['supply', 0, 3, 1, { u: 3 }], ['resistor', 4, 0, 0, { r: 100 }], ['ammeter', 4, 6, 2], ['led', 8, 3, 1], ['voltmeter', 11, 3, 1]],
     wires: [[0, 0, 0, 1], [0, 0, 2, 0], [6, 0, 11, 0], [8, 0, 8, 1], [11, 0, 11, 1], [0, 5, 0, 6], [0, 6, 2, 6], [6, 6, 11, 6], [8, 5, 8, 6], [11, 5, 11, 6]],
   },
+  twoways: { // the same circuit with a battery, and with a supply voltage and a ground
+    view: { names: false, values: false, flow: true },
+    comps: [['battery', 0, 5, 1, { u: 9, showValue: true }], ['resistor', 6, 3, 1, { r: 330 }], ['led', 6, 7, 1],
+      ['vcc', 12, 0, 3, { u: 9 }], ['resistor', 12, 3, 1, { r: 330 }], ['led', 12, 7, 1], ['gnd', 12, 10, 1]],
+    wires: [[0, 0, 0, 3], [0, 0, 6, 0], [6, 0, 6, 1], [0, 7, 0, 9], [0, 9, 6, 9]],
+  },
   rc: {
     window: 10,
     comps: [['battery', 0, 4, 1, { u: 9 }], ['switch', 5, 0, 0, { closed: true }], ['resistor', 11, 0, 0, { r: 1000 }], ['capacitor', 16, 4, 1, { c: 1e-3, scopeU: true, scopeI: true }], ['switch', 8, 4, 1], ['voltmeter', 21, 4, 1]],

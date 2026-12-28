@@ -392,7 +392,7 @@ $('clear').onclick = () => { keep(); open({ comps: [], wires: [] }); say('say.cl
 function openExample(name) {
   const { doc, ...settings } = example(name);
   setView(settings.view);
-  for (const c of doc.comps) Object.assign(c, app.labels());
+  for (const c of doc.comps) { const { showValue } = c; Object.assign(c, app.labels()); c.showValue ||= showValue; } // an example can show a single value
   if (app.doc.comps.length) keep();
   open(doc, settings);
 }

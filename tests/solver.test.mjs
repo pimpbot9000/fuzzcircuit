@@ -248,3 +248,7 @@ test('a supply voltage straight to ground, or to another voltage, is a short cir
   const same = railSim(railDoc([['vcc', 0, -1, 3], ['vcc', 4, -1, 3], ['resistor', 2, 2, 1, { r: 90 }], ['gnd', 2, 5, 1]], [[0, 0, 4, 0]]));
   assert.deepEqual(same.shorted(), []); isNear(same.results.get(3).i, 0.1);
 });
+test('both ways to draw the same circuit give the same current', () => {
+  const { doc } = example('twoways'), s = railSim(doc), leds = doc.comps.filter((c) => c.type === 'led').map((c) => s.results.get(c.id).i);
+  assert.ok(leds[0] > 0.02 && leds[0] < 0.025); isNear(leds[0], leds[1]); assert.deepEqual(s.shorted(), []);
+});
