@@ -42,8 +42,8 @@ const recipes = {
     wires: [[0, 0, 0, 2], [0, 0, 2, 0], [6, 0, 8, 0], [12, 0, 14, 0], [18, 0, 25, 0], [20, 0, 20, 2], [25, 0, 25, 2], [20, 6, 20, 8], [25, 6, 25, 8], [0, 6, 0, 8], [0, 8, 25, 8]],
   },
   transistor: { // a small current turns a large one on
-    comps: [['battery', 0, 4, 1, { u: 9 }], ['switch', 5, 3, 1], ['resistor', 7, 6, 0, { r: 10000 }], ['resistor', 8, 0, 0, { r: 330 }], ['led', 11, 2, 1], ['npn', 11, 6, 1]],
-    wires: [[0, 0, 0, 2], [0, 0, 6, 0], [10, 0, 11, 0], [5, 0, 5, 1], [5, 5, 5, 6], [0, 6, 0, 8], [0, 8, 11, 8]],
+    comps: [['battery', 0, 4, 1, { u: 9 }], ['switch', 4, 3, 1], ['resistor', 7, 6, 0, { r: 10000 }], ['resistor', 7, 0, 0, { r: 330 }], ['led', 11, 2, 1], ['npn', 11, 6, 1]],
+    wires: [[0, 0, 0, 2], [0, 0, 5, 0], [9, 0, 11, 0], [4, 0, 4, 1], [4, 5, 4, 6], [4, 6, 5, 6], [0, 6, 0, 8], [0, 8, 11, 8]],
   },
   multivibrator: { // each transistor turns the other one off for as long as its capacitor takes to charge; they differ a little, as real ones do, and that starts it
     comps: [['battery', 0, 7, 1, { u: 9 }], ['resistor', 4, 2, 1, { r: 470 }], ['led', 4, 6, 1], ['capacitor', 6, 8, 0, { c: 1e-5 }], ['npn', 4, 12, 1, { flip: true, scopeU: true }],
