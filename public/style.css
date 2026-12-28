@@ -89,12 +89,10 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .bar { position: absolute; z-index: 1; display: flex; align-items: center; gap: 5px; top: 8px; }
 .bar.left { left: 8px; } .bar.right { right: 8px; } .bar.bottom { top: auto; bottom: 8px; }
 .bar button { padding-inline: 9px; font-size: 13px; }
-/* The buttons at the top are on a strip of their own. All of them are plain, and only the tool in use stands out. */
-:root:not([data-demo]) #board::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 46px; border-bottom: 1px solid var(--line); background: var(--surface); }
-:root:not([data-demo]) .bar:not(.bottom) { top: 5px; }
-:root:not([data-demo]) .bar :is(button, select) { background: none; }
-:root:not([data-demo]) .bar :is(button, select):hover:not(:disabled) { background: var(--button); }
-:root:not([data-demo]) .bar :is(button[aria-pressed=true], #download[aria-expanded=true]) { background: var(--accent-soft); }
+/* The buttons at the top are plain, and only the tool in use stands out. */
+.bar:not(.bottom) button { background: none; }
+.bar:not(.bottom) button:hover:not(:disabled) { background: var(--button); }
+.bar:not(.bottom) button[aria-pressed=true] { background: var(--accent-soft); }
 #clear { position: relative; margin-left: 11px; }
 #clear::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -6px; width: 1px; background: var(--line); }
 .bar button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }

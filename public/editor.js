@@ -55,7 +55,7 @@ export function createEditor(svg, app) {
   /** Is the whole circuit in view, clear of the buttons? */
   function sees() {
     const b = circuit.getBBox(), top = b.y * view.k + view.y, left = b.x * view.k + view.x;
-    return left > -5 && top > (app.demo() ? 20 : 46) && left + b.width * view.k < svg.clientWidth + 5 && top + b.height * view.k < svg.clientHeight - 20;
+    return left > -5 && top > 20 && left + b.width * view.k < svg.clientWidth + 5 && top + b.height * view.k < svg.clientHeight - 20;
   }
 
   // What is under the pointer
