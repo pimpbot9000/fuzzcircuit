@@ -145,7 +145,7 @@ function showScope(open) {
 
 function showParts() {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
-  $('clear').disabled = $('copy').disabled = $('share').disabled = $('png').disabled = $('svg').disabled = !app.doc.comps.length && !app.doc.wires.length;
+  $('clear').disabled = $('copy').disabled = $('share').disabled = $('download').disabled = !app.doc.comps.length && !app.doc.wires.length;
   $('warning').hidden = !warned().size; $('warning').textContent = t('warn.short');
   $('speed').hidden = $('clock').hidden = !sim.dynamic;
   $('stop').disabled = state === 'stop';
@@ -447,6 +447,15 @@ $('copy').onclick = async () => {
 $('share').onclick = async () => {
   try { await navigator.clipboard.writeText(await toLink({ doc: app.doc, window: scope.window, speed }, location.origin + location.pathname)); say('say.linkCopied'); } catch (error) { say(error.code === 'too_long' ? 'say.tooLong' : 'say.failed'); }
 };
+function showFormats(on) { $('formats').hidden = !on; $('download').setAttribute('aria-expanded', String(on)); }
+$('download').onclick = () => { showFormats($('formats').hidden); if (!$('formats').hidden) $('png').focus({ focusVisible: false }); };
+$('formats').addEventListener('click', () => { showFormats(false); $('download').focus({ focusVisible: false }); });
+addEventListener('pointerdown', (event) => { if (!event.target.closest?.('#formats, #download')) showFormats(false); }, true);
+addEventListener('focusin', (event) => { if (!event.target.closest?.('#formats, #download')) showFormats(false); });
+addEventListener('keydown', (event) => { // before the drawing gets the key
+  if (event.key !== 'Escape' || $('formats').hidden) return;
+  event.stopPropagation(); showFormats(false); $('download').focus();
+}, true);
 $('png').onclick = async () => download(await toPng(picture()), 'fuzzcircuit.png');
 $('svg').onclick = () => download(new Blob([picture().text], { type: 'image/svg+xml' }), 'fuzzcircuit.svg');
 

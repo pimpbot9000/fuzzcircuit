@@ -76,8 +76,11 @@
       <div class="bar bottom right" role="group">
         <p id="status" role="status"></p>
         <button id="share" data-i18n-label="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.500"/><circle cx="17" cy="6" r="2.500"/><circle cx="17" cy="18" r="2.500"/><path d="M8.200 10.800l6.600-3.600M8.200 13.200l6.600 3.600"/></svg></button>
-        <button id="png" data-i18n-label="png">PNG</button>
-        <button id="svg" data-i18n-label="svg">SVG</button>
+        <button id="download" data-i18n-label="download" aria-expanded="false" aria-controls="formats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/></svg></button>
+        <div id="formats" role="group" data-i18n-label="download" hidden>
+          <button id="png" data-i18n-label="png">PNG <small data-i18n="png.kind">kuva</small></button>
+          <button id="svg" data-i18n-label="svg">SVG <small data-i18n="svg.kind">vektorikuva</small></button>
+        </div>
       </div>
     </div>
     <div id="sizer" role="separator" aria-orientation="horizontal" aria-controls="scope" tabindex="0" data-i18n-label="scope.resize" hidden></div>
