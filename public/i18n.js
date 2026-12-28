@@ -27,7 +27,7 @@ const texts = {
     'off.readings': 'Piilota lukemat', 'off.names': 'Piilota nimet', 'off.values': 'Piilota arvot', 'off.flow': 'Piilota virta',
     'area': 'Kytkentäkaavio',
 
-    'example.lamp': 'Lampun virta ja jännitehäviö', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä', 'example.twoways': 'Kaksi tapaa piirtää sama piiri',
+    'example.lamp': 'Lampun virta ja jännitehäviö', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä', 'example.twoways': 'Ekvivalentit LED-piirit',
     'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä', 'example.transistor': 'Transistori kytkimenä', 'example.multivibrator': 'Astabiili multivibraattori', 'example.relay': 'Rele ohjaa lamppua', 'example.blinker': 'Rele vilkuttaa LEDiä', 'example.amplifier': 'Transistorivahvistin', 'example.fuzz': 'Fuzz Face',
 
     'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
@@ -91,7 +91,7 @@ const texts = {
     'off.readings': 'Hide readings', 'off.names': 'Hide names', 'off.values': 'Hide values', 'off.flow': 'Hide current',
     'area': 'Circuit diagram',
 
-    'example.lamp': 'Current and voltage drop of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED', 'example.twoways': 'Two ways to draw the same circuit',
+    'example.lamp': 'Current and voltage drop of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED', 'example.twoways': 'Equivalent LED Circuits',
     'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC', 'example.transistor': 'Transistor as a switch', 'example.multivibrator': 'Astable multivibrator', 'example.relay': 'A relay controls a lamp', 'example.blinker': 'A relay flashes an LED', 'example.amplifier': 'Transistor amplifier', 'example.fuzz': 'Fuzz Face',
 
     'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',
