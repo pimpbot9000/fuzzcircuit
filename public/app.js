@@ -348,7 +348,7 @@ const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
 for (const [type, { values, advanced }] of Object.entries(TYPES)) {
   const button = document.createElement('button');
   button.dataset.type = type;
-  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-18 -24' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${advanced ? 90 : 0})">${symbol({ type, ...values }, icons)}</g></svg><span data-i18n="type.${type}"></span>`;
+  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-10 -24' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${advanced ? 90 : 0})">${symbol({ type, ...values }, icons)}</g></svg><span data-i18n="type.${type}"></span>`;
   button.onpointerdown = (event) => {
     if (event.button) return;
     button.dataset.was = String(editor.armed === type);

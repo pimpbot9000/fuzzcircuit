@@ -38,11 +38,11 @@ export function symbol(c, p, turn = 0) {
     case 'inductor': return line('M-40 0H-20a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0a5 5.500 0 0 1 10 0H40');
     case 'npn': return line('M-40 0H-13M13 0H40') + `<g transform="scale(1 ${c.flip ? -1 : 1})"><circle cy="4" r="18" fill="${p.paper}"/>`
       + line('M0 40V10') + line('M-12 10H12', 'stroke-width="3" stroke-linecap="butt"') + line('M-40 0H-13L-5 10M5 10L13 0H40') + `<path d="M13.500 -0.600L12.200 7.400L6.700 3Z" fill="${p.ink}" stroke="none"/></g>`;
-    case 'relay': { // the coil, and beside it the contact that it moves
+    case 'relay': { // the coil and its core, and beside them the contact that they move
       const contact = line('M-40 0H-16M16 0H40') + '<path data-link="" d="M16 -20H40"/>' + line(c.closed ? 'M-16 0H16' : 'M-16 0L14 -17.500', 'stroke-width="2.4"')
         + [[-16, 0], [16, 0], [16, -20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.800" fill="${p.ink}" stroke="none"/>`).join('');
-      return line('M-40 0H-8M8 0H40') + `<rect x="-8" y="-15" width="16" height="30" fill="${p.paper}"/><g transform="scale(1 ${c.flip ? -1 : 1})">`
-        + `<path data-link="" d="M0 -15V${c.closed ? -40 : -49}" stroke-width="1.500" stroke-dasharray="3 4" stroke-linecap="butt"/><g transform="translate(0 -40)">${contact}</g></g>`;
+      return `<g transform="scale(1 ${c.flip ? -1 : 1})">` + line('M-40 0H-20a5 7 0 0 1 10 0a5 7 0 0 1 10 0a5 7 0 0 1 10 0a5 7 0 0 1 10 0H40')
+        + `<path d="M-21 -15H21" stroke-width="4" stroke-linecap="butt"/><g transform="translate(0 -40)">${contact}</g></g>`;
     }
     case 'probe': return line('M0 0L11 -11', 'stroke-width="1.7"') + `<path d="M8.500 -12.500L12.500 -8.500L27 -23A2.830 2.830 0 0 0 23 -27Z" fill="${p.accent || p.ink}" stroke="${p.accent || p.ink}" stroke-width="1.500"/>`;
   }
