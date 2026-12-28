@@ -27,7 +27,7 @@ export function createEditor(svg, app) {
     if (action?.kind === 'zero' && action.moved) options.zeros = options.zeros.filter((zero) => !sameZero(zero, action.zero)); // it is under the pointer
     circuit.innerHTML = drawCircuit(doc, palette(), { ...options, selection: app.selection, wires: preview ? new Set() : app.wires, flow: options.flow && !preview });
     const [point, lines] = svg.querySelector('#grid').children;
-    point.setAttribute('fill', app.gridLines() ? 'none' : palette().dots); lines.setAttribute('stroke', app.gridLines() ? palette().dots : 'none');
+    point.setAttribute('fill', app.gridLines() ? 'none' : palette().gridDots); lines.setAttribute('stroke', app.gridLines() ? palette().gridLines : 'none');
     app.redrawn(); app.viewed(view, doc);
   }
 

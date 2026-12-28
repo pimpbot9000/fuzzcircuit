@@ -4,8 +4,8 @@ import { given } from './format.js';
 
 export const GRID = 20;
 export const PALETTES = {
-  light: { ink: '#1e293b', paper: '#ffffff', muted: '#64748b', accent: '#2563eb', reading: '#1d4ed8', flow: '#f59e0b', danger: '#dc2626', glow: '#ffd23f', dots: '#ccd5e1' },
-  dark: { ink: '#dbe6ee', paper: '#0b202b', muted: '#a6b7c6', accent: '#9dbfff', reading: '#9dbfff', flow: '#ffc24b', danger: '#ff8796', glow: '#ffd23f', dots: '#294653' },
+  light: { ink: '#1e293b', paper: '#ffffff', muted: '#64748b', accent: '#2563eb', reading: '#1d4ed8', flow: '#f59e0b', danger: '#dc2626', glow: '#ffd23f', dots: '#ccd5e1', gridDots: '#d5dde7', gridLines: '#e4eaf1' },
+  dark: { ink: '#dbe6ee', paper: '#0b202b', muted: '#a6b7c6', accent: '#9dbfff', reading: '#9dbfff', flow: '#ffc24b', danger: '#ff8796', glow: '#ffd23f', dots: '#294653', gridDots: '#213c49', gridLines: '#183340' },
 };
 export const LED = { red: '#ff3b30', yellow: '#ffcc00', green: '#22c55e', blue: '#3b82f6', white: '#ffffff' };
 
