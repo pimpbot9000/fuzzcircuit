@@ -13,7 +13,7 @@ import { EXAMPLES, example } from './examples.js';
 import { toSvg, toPng, download, toLink, fromLink } from './share.js';
 
 const $ = (id) => document.getElementById(id);
-const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope', TIPS = 'fuzzcircuit.tips';
+const STORE = 'fuzzcircuit.circuit', THEME = 'fuzzcircuit.theme', GRID_STYLE = 'fuzzcircuit.grid', SHOW = 'fuzzcircuit.show', SCOPE_HEIGHT = 'fuzzcircuit.scope', SCOPE_WIDTH = 'fuzzcircuit.scopeWidth', TIPS = 'fuzzcircuit.tips';
 const SPEEDS = [1, 0.1, 0.01, 0.001];
 const TRACES = { light: COLORS, dark: ['#6ea0ff', '#ff5c70', '#42c99a', '#c79bf7', '#48bfd8', '#e0a458'] };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Everything works without storage. */ } };
@@ -32,6 +32,8 @@ function setView(view) { for (const name in show) show[name] = typeof view?.[nam
 const LABELS = { names: 'showName', values: 'showValue' };
 let gridLines = recall(GRID_STYLE) === 'lines';
 let demo = false; // only the drawing and the oscilloscope show
+const wide = matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)');
+let beside = false; // in demo mode on a wide screen the oscilloscope is on the right, and the buttons of time below it
 let scopeOpen = false; // shut, only its heading shows, but the curves go on
 let state = 'run', speed = 1; // state: 'run', 'pause', or 'stop', when the circuit has no power
 let past = [], future = [], editing = false;
@@ -152,7 +154,7 @@ function showParts() {
   showOptions();
   $('grid-style').toggleAttribute('data-lines', gridLines);
   $('grid-style').ariaLabel = $('grid-style').title = t(gridLines ? 'grid.points' : 'grid.lines');
-  $('scope').classList.toggle('shut', !scopeOpen); $('sizer').hidden = !scopeOpen;
+  $('scope').classList.toggle('shut', !scopeOpen); $('sizer').hidden = !scopeOpen; arrange();
   $('scope-toggle').ariaExpanded = String(scopeOpen);
   $('scope-toggle').ariaLabel = $('scope-toggle').title = t(scopeOpen ? 'scope.hide' : 'scope.show');
   $('scope-empty').hidden = scope.traces.length > 0;
@@ -376,9 +378,19 @@ for (const button of document.querySelectorAll('[data-show]')) button.onclick = 
   } else { showParts(); editor.draw(); }
 };
 
+/** Puts the oscilloscope beside the drawing or below it. */
+function arrange() {
+  if (beside === (demo && scopeOpen && wide.matches)) return;
+  beside = !beside;
+  document.documentElement.toggleAttribute('data-beside', beside);
+  if (beside) $('scope').after($('time'), $('demo-end')); else { $('warning').after($('time')); $('copy').after($('demo-end')); }
+  $('sizer').setAttribute('aria-orientation', beside ? 'vertical' : 'horizontal');
+}
+wide.onchange = () => { const fitted = editor.fitted(); arrange(); if (fitted) editor.fit(); };
+
 function setDemo(on) {
   demo = on;
-  document.documentElement.toggleAttribute('data-demo', on);
+  document.documentElement.toggleAttribute('data-demo', on); arrange();
   editor.setTool('select'); app.select([], []);
   editor.fit();
 }
@@ -425,33 +437,35 @@ $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
 $('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('label')) { showScope(!scopeOpen); save(); } };
 
 // The handle between the drawing and the oscilloscope
-const setScopeHeight = (height) => height ? $('middle').style.setProperty('--scope-height', `${height}px`) : $('middle').style.removeProperty('--scope-height');
-/** Returns a function that changes the height. A circuit that was wholly in view stays so, and it grows back if the view was not moved by hand. */
+const setScopeSize = (size, side = beside) => { const name = side ? '--scope-width' : '--scope-height'; if (size) $('middle').style.setProperty(name, `${size}px`); else $('middle').style.removeProperty(name); };
+const scopeSize = () => beside ? $('scope').offsetWidth : $('scope').offsetHeight;
+/** Returns a function that changes the size. A circuit that was wholly in view stays so, and it grows back if the view was not moved by hand. */
 function scopeSizer() {
   const seen = editor.sees();
   let fitted = editor.fitted();
-  return (height) => {
-    setScopeHeight(height && Math.max(1, Math.round(height)));
+  return (size) => {
+    setScopeSize(size && Math.max(1, Math.round(size)));
     if (fitted || seen && !editor.sees()) { editor.fit(); fitted = true; }
   };
 }
-const keepScopeHeight = () => { const height = $('scope').offsetHeight; setScopeHeight(height); remember(SCOPE_HEIGHT, height); }; // the height that it really got
+const rememberScopeSize = (size) => remember(beside ? SCOPE_WIDTH : SCOPE_HEIGHT, size);
+const keepScopeSize = () => { const size = scopeSize(); setScopeSize(size); rememberScopeSize(size); }; // the size that it really got
 $('sizer').onpointerdown = (event) => {
   if (event.button) return;
-  const sizer = $('sizer'), start = event.clientY, height = $('scope').offsetHeight, resize = scopeSizer();
+  const sizer = $('sizer'), at = (e) => beside ? e.clientX : e.clientY, start = at(event), size = scopeSize(), resize = scopeSizer();
   let moved = false;
   sizer.setPointerCapture(event.pointerId);
-  sizer.onpointermove = (e) => { moved ||= Math.abs(e.clientY - start) > 2; if (moved) resize(height + start - e.clientY); };
-  sizer.onlostpointercapture = () => { sizer.onpointermove = sizer.onlostpointercapture = null; if (moved) keepScopeHeight(); };
+  sizer.onpointermove = (e) => { moved ||= Math.abs(at(e) - start) > 2; if (moved) resize(size + start - at(e)); };
+  sizer.onlostpointercapture = () => { sizer.onpointermove = sizer.onlostpointercapture = null; if (moved) keepScopeSize(); };
 };
-$('sizer').ondblclick = () => { scopeSizer()(0); remember(SCOPE_HEIGHT, ''); };
+$('sizer').ondblclick = () => { scopeSizer()(0); rememberScopeSize(''); };
 $('sizer').onkeydown = (event) => {
-  const step = { ArrowUp: 20, ArrowDown: -20 }[event.key];
+  const step = (beside ? { ArrowLeft: 20, ArrowRight: -20 } : { ArrowUp: 20, ArrowDown: -20 })[event.key];
   if (!step) return;
   event.preventDefault(); event.stopPropagation(); // the arrows also move components
-  scopeSizer()($('scope').offsetHeight + step); keepScopeHeight();
+  scopeSizer()(scopeSize() + step); keepScopeSize();
 };
-setScopeHeight(Number(recall(SCOPE_HEIGHT)) || 0);
+setScopeSize(Number(recall(SCOPE_HEIGHT)) || 0, false); setScopeSize(Number(recall(SCOPE_WIDTH)) || 0, true);
 
 $('copy').onclick = async () => {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(picture()) })]); say('say.copied'); } catch { say('say.failed'); }

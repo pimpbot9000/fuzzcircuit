@@ -116,8 +116,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #tips kbd { display: inline-block; min-width: 24px; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--button); font: 600 12px system-ui, sans-serif; text-align: center; }
 #warning { position: absolute; z-index: 1; top: 54px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 7px 14px; transform: translateX(-50%); border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
-/* Demo: only the drawing and the oscilloscope */
-#demo-end, [data-demo] :is(header, #palette, aside), [data-demo] .bar > :not(#demo-end, #status) { display: none; }
+/* Demo: only the drawing, the oscilloscope, and the buttons that stop the time */
+#demo-end, [data-demo] :is(header, #palette, aside), [data-demo] .bar:not(#time) > :not(#demo-end, #status), [data-demo] #time > :not(#play, #stop) { display: none; }
 [data-demo] #demo-end { display: inline-flex; background: none; color: var(--muted); }
 [data-demo] main { grid-template-columns: minmax(0, 1fr); padding: 12px; }
 
@@ -128,6 +128,18 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #sizer:is(:hover, :active, :focus-visible)::after { background: var(--accent); opacity: 1; }
 #scope { flex: 0 0 clamp(130px, var(--scope-height, clamp(170px, 34%, 300px)), max(130px, 100% - 210px)); display: flex; flex-direction: column; padding: 4px 8px 4px 12px; }
 .scope-head { display: flex; align-items: center; gap: 12px; }
+[data-beside] #middle { --side: clamp(300px, var(--scope-width, 42%), 100% - 320px); position: relative; display: grid; grid-template: 1fr auto auto 1fr / minmax(0, 1fr) var(--side); }
+[data-beside] #board { grid-area: 1 / 1 / -1; }
+[data-beside] #scope { grid-area: 2 / 2; align-self: center; width: 100%; min-height: 0; max-height: calc(100vh - 150px); aspect-ratio: 4 / 3; }
+[data-beside] #time { grid-area: 3 / 2; position: static; justify-self: start; }
+[data-beside] #time button { min-height: 42px; padding-inline: 16px; }
+[data-beside] #demo-end { position: absolute; top: 0; right: 0; padding-inline: 9px; }
+[data-beside] #sizer { position: absolute; inset: 0 var(--side) 0 auto; width: 10px; height: auto; margin: 0; cursor: ew-resize; }
+[data-beside] #sizer::before { inset: 0 -5px; }
+[data-beside] #sizer::after { top: calc(50% - 22px); left: 3px; width: 4px; height: 44px; }
+/* Voltage and current below each other */
+[data-beside] .graphs { flex-direction: column; }
+[data-beside] #scope:has(#graph-u:not([hidden]) + #graph-i:not([hidden])) { aspect-ratio: 1; }
 .scope-head label { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .scope-head select { width: auto; height: 32px; }
 #scope-toggle { padding: 0 8px; }

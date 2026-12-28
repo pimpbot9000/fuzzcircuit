@@ -14,7 +14,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 - **Käynnistys ja pysäytys:** pysäytetyssä piirissä ei ole virtaa, ja käynnistys aloittaa alusta. Tauko jäädyttää hetken.
 - **Oskilloskooppi:** valitse komponentti ja rastita jännite tai virta. Valinta näkyy, kun piirissä on kondensaattori, käämi tai vaihtojännite.
   Alareunan palkki näyttää ja piilottaa oskilloskoopin, ja valitut käyrät säilyvät. Korkeutta säädetään vetämällä kahvasta kaavion ja oskilloskoopin välissä, ja kaksoisklikkaus palauttaa sen.
-- **Demo** piilottaa kaiken muun paitsi kytkentäkaavion ja oskilloskoopin. Rasti tai Esc lopettaa.
+- **Demo** piilottaa kaiken muun paitsi kytkentäkaavion, oskilloskoopin sekä tauko- ja pysäytysnapin. Leveällä näytöllä oskilloskooppi on kaavion vieressä. Rasti tai Esc lopettaa.
 - **Liukusäädin kaaviossa:** kun jännitelähteen tai säätövastuksen valitsee, sen alle tulee säädin.
 - **NPN-transistori:** Ebersin ja Mollin malli, virtavahvistus β on säädettävissä. Paneeli näyttää U_BE:n, U_CE:n, I_B:n ja I_C:n. Transistori ei pala.
 - **Käyttöjännite ja GND:** yksinapaisia symboleja. Kaikki GND-symbolit ovat samaa pistettä, jonka potentiaali on 0 V, ja käyttöjännite on ideaalinen jännitelähde sen ja oman napansa välissä.
