@@ -395,7 +395,7 @@ function arrange() {
   if (beside === (demo && wide.matches)) return;
   beside = !beside;
   document.documentElement.toggleAttribute('data-beside', beside);
-  if (beside) $('scope').after($('time'), $('demo-end')); else { $('warning').after($('time')); $('copying').after($('demo-end')); }
+  if (beside) $('scope').after($('time')); else $('warning').after($('time'));
   $('sizer').setAttribute('aria-orientation', beside ? 'vertical' : 'horizontal');
 }
 wide.onchange = () => { const fitted = editor.fitted(); arrange(); if (fitted) editor.fit(); };

@@ -160,7 +160,6 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 [data-beside] #scope { grid-area: 2 / 2; align-self: center; width: 100%; min-height: 0; max-height: calc(100vh - 150px); aspect-ratio: 4 / 3; }
 [data-beside] #time { grid-area: 3 / 2; position: static; justify-self: start; }
 [data-beside] #time button { min-height: 42px; padding-inline: 16px; }
-[data-beside] #demo-end { position: absolute; z-index: 1; top: 8px; right: 8px; padding-inline: 9px; }
 [data-beside] #sizer { position: absolute; inset: 0 var(--side) 0 auto; width: 10px; height: auto; margin: 0; cursor: ew-resize; }
 [data-beside] #sizer::before { inset: 0 -5px; }
 [data-beside] #sizer::after { top: calc(50% - 22px); left: 3px; width: 4px; height: 44px; }
@@ -178,15 +177,18 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 .shut :is(.scope-head label, .graphs) { display: none; }
 .shut #scope-toggle { margin-left: auto; }
 .shut #scope-toggle svg { transform: scaleY(-1); }
-/* On the right it shuts into a button in the corner of the drawing, and opens on that side. */
-#scope-toggle .wave { display: none; }
-[data-beside] #scope-toggle svg { transform: rotate(-90deg); }
+/* On the right a cross in the corner of the screen shuts it into a button in the corner of the drawing. */
+#scope-toggle :is(.wave, .cross), [data-beside] #scope-toggle .fold { display: none; }
+[data-beside] #scope:not(.shut) #scope-toggle { position: absolute; top: 8px; right: 0; padding-inline: 9px; }
+[data-beside] #scope:not(.shut) .cross { display: inline; }
+[data-beside] #scope:not(.shut) { container-type: inline-size; }
+@container (max-width: 420px) { .scope-head label span { position: absolute; clip-path: inset(50%); } }
 [data-beside] #middle:has(.shut) { --side: 0px; column-gap: 0; }
 [data-beside] #scope.shut { grid-area: 1 / 1 / -1; position: absolute; right: 8px; bottom: 8px; width: auto; min-height: 42px; padding: 0 14px 0 6px; justify-content: center; border: 0; background: var(--button); aspect-ratio: auto; }
 [data-beside] #scope.shut:hover { background: var(--hover); }
 [data-beside] .shut .scope-head { gap: 0; }
 [data-beside] .shut h2 { font-size: 13px; font-weight: 600; }
-[data-beside] .shut #legend, [data-beside] .shut #scope-toggle .fold { display: none; }
+[data-beside] .shut #legend { display: none; }
 [data-beside] .shut #scope-toggle { order: -1; margin: 0; background: none; color: inherit; }
 [data-beside] .shut #scope-toggle .wave { display: inline; transform: none; }
 [data-beside] #middle:has(.shut) #time { grid-area: 1 / 1 / -1; position: absolute; bottom: 8px; left: 8px; }
