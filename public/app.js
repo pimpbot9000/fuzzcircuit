@@ -1,6 +1,6 @@
 // Ties the drawing, the simulation and the panels together.
 import { t, onLanguageChange, localNumber } from './i18n.js';
-import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros, keepsNodes, isWide } from './model.js';
+import { TYPES, validate, normalize, newComponent, transform, terminals, connections, wireCurrents, probesOf, isProbe, overlaps, keepZeros, keepsNodes, isWide, isSingle } from './model.js';
 import { Simulation } from './solver.js';
 import { PALETTES, symbol, hasValue } from './symbols.js';
 import { createEditor } from './editor.js';
@@ -280,7 +280,7 @@ const ACTIONS = {
       if (next) { app.wires = new Set(); app.commit(next); }
       return;
     }
-    app.commit({ ...app.doc, comps: app.doc.comps.map((c) => !app.selection.has(c.id) ? { ...c } : isProbe(c) ? { ...c, flip: !c.flip } : { ...c, rot: (c.rot + 2) % 4 }) });
+    app.commit({ ...app.doc, comps: app.doc.comps.map((c) => !app.selection.has(c.id) ? { ...c } : isSingle(c) ? { ...c } : isProbe(c) ? { ...c, flip: !c.flip } : { ...c, rot: (c.rot + 2) % 4 }) });
   },
   mirror() { ACTIONS.flip(); },
   remove() {
@@ -346,10 +346,10 @@ const quick = createQuick($('board'), { set: (...change) => app.set(...change), 
 const editor = createEditor($('drawing'), app);
 
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
-for (const [type, { values, advanced }] of Object.entries(TYPES)) {
+for (const [type, { values, advanced, rot = 0 }] of Object.entries(TYPES)) {
   const button = document.createElement('button');
   button.dataset.type = type;
-  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-10 -24' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${advanced ? 90 : 0})">${symbol({ type, ...values }, icons)}</g></svg><span data-i18n="type.${type}"></span>`;
+  button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-10 -24' : type === 'gnd' ? '-42 -28' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${rot * 90})">${symbol({ type, ...values }, icons)}</g>${type === 'vcc' ? '<text y="-8" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor" stroke="none">+V</text>' : ''}</svg><span data-i18n="type.${type}"></span>`;
   button.onpointerdown = (event) => {
     if (event.button) return;
     button.dataset.was = String(editor.armed === type);

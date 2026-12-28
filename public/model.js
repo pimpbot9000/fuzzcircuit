@@ -8,6 +8,8 @@
 // a name of its own, which currentId gives.
 // A relay is its coil, and beside it lies the contact with three terminals more: the current comes in at the first, and goes
 // to the second when the coil pulls and to the third at rest. Those two currents are 'pulled' and 'rest'.
+// A supply voltage and a ground have only one terminal, one unit from (x, y). Their other end is the node GROUND, which
+// is common to all of them without any wires.
 
 export const TYPES = {
   battery: { letter: 'E', values: { u: 1.5, r: 0 } },
@@ -24,15 +26,17 @@ export const TYPES = {
   led: { letter: 'D', values: { color: 'red', max: 0.03, burns: true, burnt: false } },
   capacitor: { letter: 'C', values: { c: 1e-3 } },
   inductor: { letter: 'L', values: { l: 0.1, r: 1 } },
-  npn: { letter: 'Q', values: { beta: 100, flip: false }, advanced: true }, // flip: the base is on the other side
-  relay: { letter: 'K', values: { r: 100, pull: 0.03, flip: false }, advanced: true }, // pull: the current that moves the contact
+  npn: { letter: 'Q', values: { beta: 100, flip: false }, advanced: true, rot: 1 }, // flip: the base is on the other side
+  relay: { letter: 'K', values: { r: 100, pull: 0.03, flip: false }, advanced: true, rot: 1 }, // pull: the current that moves the contact
+  vcc: { letter: 'VCC', values: { u: 9 }, advanced: true, rot: 3 }, // rot: how the component lies at first
+  gnd: { letter: 'GND', values: {}, advanced: true, rot: 1 },
   // A measuring probe is no part of the circuit: its tip only touches the point (x, y).
   probe: { letter: 'P', values: { potential: true, current: false, flip: false } },
 };
 export const LED_COLORS = ['red', 'yellow', 'green', 'blue', 'white'];
 /** Allowed values of the number fields. */
 export const LIMITS = {
-  battery: { u: [0, 1e4], r: [0, 1e6] }, supply: { u: [0, 1e4] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
+  battery: { u: [0, 1e4], r: [0, 1e6] }, supply: { u: [0, 1e4] }, vcc: { u: [0, 1e4] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
   resistor: { r: [0.01, 1e9] }, rheostat: { r: [0.1, 1e9], position: [0, 1] },
   lamp: { u: [0.1, 1e4], i: [1e-3, 1e3] },
   led: { max: [1e-3, 10] },
@@ -46,9 +50,12 @@ const clone = (doc) => ({ comps: doc.comps.map((c) => ({ ...c })), wires: doc.wi
 
 export const along = (c) => DIRECTIONS[c.rot];
 export const isProbe = (c) => c.type === 'probe';
+export const isSingle = (c) => c.type === 'vcc' || c.type === 'gnd'; // only one terminal
+export const GROUND = 'ground';
 export function terminals(c) {
   if (isProbe(c)) return [];
   const [dx, dy] = along(c);
+  if (isSingle(c)) return [[c.x - dx, c.y - dy]];
   const ends = [[c.x - 2 * dx, c.y - 2 * dy], [c.x + 2 * dx, c.y + 2 * dy]];
   if (c.type === 'npn') { const [bx, by] = DIRECTIONS[sideOf(c)]; ends.push([c.x + 2 * bx, c.y + 2 * by]); }
   if (c.type === 'relay') { const [sx, sy] = DIRECTIONS[sideOf(c)]; ends.push(...ends.map(([x, y]) => [x + 2 * sx, y + 2 * sy])); ends.push([ends[3][0] + sx, ends[3][1] + sy]); }
@@ -75,9 +82,10 @@ const outOf = (c, end) => {
 };
 const total = (parts, currentOf) => parts.reduce((sum, [id, factor]) => sum + factor * currentOf(id), 0);
 const ENDS = ['a', 'b', 'base', 'from', 'to', 'rest']; // the nodes of an element, of which most have only a and b
-const endsOf = (c) => c.type === 'relay' ? ['a', 'b', 'from', 'to', 'rest'] : ENDS.slice(0, c.type === 'npn' ? 3 : 2);
+const endsOf = (c) => c.type === 'relay' ? ['a', 'b', 'from', 'to', 'rest'] : ENDS.slice(0, c.type === 'npn' ? 3 : isSingle(c) ? 1 : 2);
 function inside(c) {
   if (isProbe(c)) return [];
+  if (isSingle(c)) return [[c.x, c.y]];
   const [dx, dy] = along(c), list = [-1, 0, 1].map((n) => [c.x + n * dx, c.y + n * dy]);
   if (c.type === 'npn') { const [bx, by] = DIRECTIONS[sideOf(c)]; list.push([c.x + bx, c.y + by]); }
   if (c.type === 'relay') { const [sx, sy] = DIRECTIONS[sideOf(c)]; list.push(...[1, 2].flatMap((n) => list.slice(0, 3).map(([x, y]) => [x + n * sx, y + n * sy])), [c.x + 3 * sx, c.y + 3 * sy], terminals(c)[4]); }
@@ -108,6 +116,7 @@ export function points(doc) {
 
 /** The middle points between the ends of a component. A relay has two, in the coil and in the contact. */
 function middles(c) {
+  if (isSingle(c)) return [];
   const [sx, sy] = DIRECTIONS[sideOf(c)];
   return c.type === 'relay' ? [[c.x, c.y], [c.x + 2 * sx, c.y + 2 * sy]] : [[c.x, c.y]];
 }
@@ -433,7 +442,7 @@ export function connections(doc) {
     wireNodes,
     /** The node under the tip of a probe, or null. */
     nodeAt(probe) { const hit = touched(doc, at, probe); return !hit ? null : hit.point ? node.get(key(probe.x, probe.y)) : wireNodes[hit.wire]; },
-    elements: doc.comps.filter((c) => !isProbe(c)).map((c) => { const list = terminals(c), names = endsOf(c); return { ...c, ...Object.fromEntries(names.map((name, i) => [name, node.get(key(...list[i]))])) }; }),
+    elements: doc.comps.filter((c) => !isProbe(c)).map((c) => { const list = terminals(c), names = endsOf(c); return { ...c, ...(isSingle(c) && { b: GROUND }), ...Object.fromEntries(names.map((name, i) => [name, node.get(key(...list[i]))])) }; }),
   };
 }
 

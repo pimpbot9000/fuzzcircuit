@@ -116,3 +116,11 @@ test('a relay has five terminals, and no wire goes through it', () => {
   assert.equal(new Set([k.a, k.b, k.from, k.to, k.rest]).size, 5);
   assert.equal(d.wires.length, 4);
 });
+test('a supply voltage and a ground have one terminal, and wires follow it', () => {
+  const start = doc([[0, 0, 5, 0]], ['vcc', 0, -1, 3], ['gnd', 5, 1, 1]);
+  assert.deepEqual(start.comps.map((c) => terminals(c).map((p) => p.map((n) => n + 0))), [[[0, 0]], [[5, 0]]]);
+  const turned = transform(start, new Set([start.comps[1].id]), [], (c) => ({ x: c.x + 2, y: c.y + 3 }), [2, 3]);
+  const [vcc, gnd] = connections(turned).elements;
+  assert.equal(vcc.a, gnd.a); assert.equal(vcc.b, gnd.b);
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(start))), start);
+});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Simulation } from '../public/solver.js';
 import { example } from '../public/examples.js';
-import { connections } from '../public/model.js';
+import { connections, newComponent, normalize, probesOf, wireCurrents } from '../public/model.js';
 
 const near = (value, expected, tolerance = 0.005) => assert.ok(Math.abs(value - expected) <= Math.abs(expected) * tolerance + 1e-8, `${value} should be ${expected}`);
 const battery = (u, r = 0) => ({ id: 1, type: 'battery', a: 1, b: 0, u, r });
@@ -219,4 +219,32 @@ test('the LEDs of the multivibrator light up in turns', () => {
   for (let i = 0; i < 180; i++) s.run(1 / 60, 1 / 60, () => { const now = leds.map((id) => s.results.get(id).i > 0.005); now.forEach((lit, k) => { if (lit && !on[k]) starts.push([k, s.t]); }); on = now; });
   assert.ok(starts.length >= 8 && starts.length <= 12, String(starts.length));
   starts.slice(1).forEach(([k, t], i) => { assert.notEqual(k, starts[i][0]); assert.ok(Math.abs(t - starts[i][1] - 0.3) < 0.05, String(t - starts[i][1])); });
+});
+
+// ---- Supply voltage and ground ----
+const railDoc = (comps, wires) => { const doc = { comps: [], wires }; for (const [type, x, y, rot, values] of comps) doc.comps.push({ ...newComponent(doc, type, x, y, rot), ...values }); return normalize(doc); };
+const railSim = (doc) => { const s = new Simulation(), k = connections(doc); s.load(k.elements, probesOf(doc, wireCurrents(doc)), (doc.zeros || []).map(k.nodeAt)); return s; };
+const isNear = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
+test('the current goes from the supply voltage to a ground that no wire connects to it', () => {
+  const doc = railDoc([['vcc', 0, -1, 3], ['resistor', 0, 2, 1, { r: 90 }], ['gnd', 0, 5, 1], ['vcc', 9, -1, 3, { u: 5 }], ['resistor', 9, 2, 1, { r: 100 }], ['gnd', 9, 5, 1]], []);
+  const s = railSim(doc), i = doc.comps.map((c) => s.results.get(c.id).i);
+  [-0.1, 0.1, 0.1, -0.05, 0.05, 0.05].forEach((want, n) => isNear(i[n], want));
+  assert.deepEqual(s.zeros, []); assert.deepEqual(s.shorted(), []);
+});
+test('without a ground no current goes from the supply voltage', () => {
+  const s = railSim(railDoc([['vcc', 0, -1, 3], ['resistor', 0, 2, 1]], []));
+  isNear(s.results.get(2).i, 0);
+});
+test('ground is the zero of the potential, also in a circuit with a battery', () => {
+  // The ground is at the positive pole of the battery, so the negative one is below zero
+  const doc = railDoc([['battery', 0, 2, 1, { u: 6 }], ['resistor', 5, 2, 1, { r: 10 }], ['gnd', 5, -1, 3], ['probe', 0, 4, 0]], [[0, 0, 5, 0], [0, 4, 5, 4]]);
+  const s = railSim(doc);
+  isNear(s.results.get(4).v, -6); isNear(s.results.get(3).i, 0); isNear(s.results.get(2).i, 0.6);
+  doc.zeros = [{ x: 0, y: 4 }]; isNear(railSim(doc).results.get(4).v, -6);
+});
+test('a supply voltage straight to ground, or to another voltage, is a short circuit', () => {
+  assert.deepEqual(railSim(railDoc([['vcc', 0, -1, 3], ['gnd', 0, 3, 1]], [[0, 0, 0, 2]])).shorted(), [1]);
+  assert.equal(railSim(railDoc([['vcc', 0, -1, 3], ['vcc', 4, -1, 3, { u: 5 }], ['gnd', 9, 3, 1]], [[0, 0, 4, 0]])).shorted().length, 2);
+  const same = railSim(railDoc([['vcc', 0, -1, 3], ['vcc', 4, -1, 3], ['resistor', 2, 2, 1, { r: 90 }], ['gnd', 2, 5, 1]], [[0, 0, 4, 0]]));
+  assert.deepEqual(same.shorted(), []); isNear(same.results.get(3).i, 0.1);
 });

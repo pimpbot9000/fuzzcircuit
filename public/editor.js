@@ -1,5 +1,5 @@
 // Drawing with a mouse, a finger or a pen: placing, moving, wiring, choosing, and moving the view.
-import { isWide, newComponent, normalize, transform, overlaps, route, terminals, points, isProbe, keepProbes, keepZeros } from './model.js';
+import { TYPES, isSingle, along, newComponent, normalize, transform, overlaps, route, terminals, points, isProbe, keepProbes, keepZeros } from './model.js';
 import { GRID, drawCircuit, drawZero, zeroMark, showsZero, glowGradients, PALETTES } from './symbols.js';
 
 /**
@@ -95,6 +95,7 @@ export function createEditor(svg, app) {
     const [u, v] = c.rot % 2 ? [y - c.y, x - c.x] : [x - c.x, y - c.y];
     if (c.type === 'npn') { const [bx, by] = terminals(c)[2]; if (Math.abs(x - (c.x + bx) / 2) < 1 && Math.abs(y - (c.y + by) / 2) < 1) return true; } // the leg of the base
     if (c.type === 'relay') { const [cx, cy] = terminals(c)[2], [ax, ay] = terminals(c)[0], beside = ((x - c.x) * (cx - ax) + (y - c.y) * (cy - ay)) / 2; return Math.abs(u) < 1.9 && beside > -1 && beside < 3.4; }
+    if (isSingle(c)) return Math.abs(u) < 0.7 && Math.abs(v) < 0.8;
     return Math.abs(u) < 1.9 && Math.abs(v) < 1;
   }
   const componentAt = (p) => probeAt(p) || app.doc.comps.findLast((c) => !isProbe(c) && bodyAt(c, p));
@@ -130,7 +131,10 @@ export function createEditor(svg, app) {
     const under = armed.type === 'probe' && componentAt([x, y]);
     if (under && !isProbe(under)) [x, y] = nearer(under, at); // the tip touches the nearer end
     let rot = armed.rot;
-    if (!turned && armed.type !== 'probe') { // lie along the wire that is under the new component
+    if (isSingle(armed)) { // its terminal goes to the wire or the terminal that is there
+      const on = points(app.doc).has(`${x},${y}`) || app.doc.wires.some(([x1, y1, x2, y2]) => x >= Math.min(x1, x2) && x <= Math.max(x1, x2) && y >= Math.min(y1, y2) && y <= Math.max(y1, y2));
+      if (on) { const [dx, dy] = along({ rot }); x += dx; y += dy; }
+    } else if (!turned && armed.type !== 'probe') { // lie along the wire that is under the new component
       const under = app.doc.wires.find(([x1, y1, x2, y2]) => x1 === x2 ? x1 === x && Math.min(y1, y2) < y && Math.max(y1, y2) > y : y1 === y && Math.min(x1, x2) < x && Math.max(x1, x2) > x);
       if (under) rot = under[0] === under[2] ? 1 : 0;
     }
@@ -150,7 +154,7 @@ export function createEditor(svg, app) {
 
   function arm(type) {
     if (wiring) stopWire();
-    armed = type && { type, rot: type && isWide({ type }) ? 1 : 0 }; turned = false;
+    armed = type && { type, rot: TYPES[type].rot || 0 }; turned = false;
     overlay.innerHTML = '';
     cursor(armed ? 'wire' : idle());
     app.toolChanged(tool, type);

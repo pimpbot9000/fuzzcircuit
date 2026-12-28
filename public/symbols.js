@@ -1,5 +1,5 @@
 // Draws the circuit as SVG. Colors are written into the elements, so the same picture works outside the page.
-import { terminals, points, currentsOf, isProbe, probeDirection, sideOf } from './model.js';
+import { terminals, points, currentsOf, isProbe, isSingle, probeDirection, sideOf } from './model.js';
 import { given } from './format.js';
 
 export const GRID = 20;
@@ -44,6 +44,8 @@ export function symbol(c, p, turn = 0) {
       return `<g transform="scale(1 ${c.flip ? -1 : 1})">` + line('M-40 0H-20a5 7 0 0 1 10 0a5 7 0 0 1 10 0a5 7 0 0 1 10 0a5 7 0 0 1 10 0H40')
         + `<path d="M-21 -15H21" stroke-width="4" stroke-linecap="butt"/><g transform="translate(0 -40)">${contact}</g></g>`;
     }
+    case 'vcc': return '<path data-link="" d="M-20 0H-6"/>' + line('M-6 0H2M-6 -6.500L2 0L-6 6.500');
+    case 'gnd': return '<path data-link="" d="M-20 0H0"/>' + line('M0 -12V12M5.500 -7.500V7.500M11 -3V3', 'stroke-width="2.4"');
     case 'probe': return line('M0 0L11 -11', 'stroke-width="1.7"') + `<path d="M8.500 -12.500L12.500 -8.500L27 -23A2.830 2.830 0 0 0 23 -27Z" fill="${p.accent || p.ink}" stroke="${p.accent || p.ink}" stroke-width="1.500"/>`;
   }
 }
@@ -80,7 +82,7 @@ function hasRoom(doc, c, width) {
   const left = c.x + 1, right = c.x + (24 + width) / GRID;
   const hits = (x1, y1, x2, y2) => x2 > left && x1 < right && y2 > c.y - 0.5 && y1 < c.y + 0.5;
   return !doc.wires.some(([x1, y1, x2, y2]) => hits(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)))
-    && !doc.comps.some((o) => { const [w, h] = o.rot % 2 ? [1, 2] : [2, 1]; return o !== c && !isProbe(o) && hits(o.x - w, o.y - h, o.x + w, o.y + h); });
+    && !doc.comps.some((o) => { const [w, h] = isSingle(o) ? [1, 1] : o.rot % 2 ? [1, 2] : [2, 1]; return o !== c && !isProbe(o) && hits(o.x - w, o.y - h, o.x + w, o.y + h); });
 }
 
 /** The texts of a component: above it, or on its right side if it stands upright. */
@@ -96,6 +98,11 @@ function labels(doc, c, p, reading) {
   if (isProbe(c)) { // beyond the end of the handle, farther out than the names of the components
     const right = c.rot < 2, up = c.rot === 0 || c.rot === 3;
     return text(x + (right ? 16 : -16), y + (up ? -39 : 49), right ? 'start' : 'end', `${name}${reading === undefined ? '' : `<tspan ${shownName ? 'dx="6" ' : ''}${readingStyle}>${escape(reading)}</tspan>`}`, `${style.replace('pre"', 'pre;paint-order:stroke"')} stroke="${p.paper}" stroke-width="5"`);
+  }
+  if (c.type === 'gnd') return '';
+  if (c.type === 'vcc') { // its voltage belongs to the symbol, at the tip of the arrow
+    const [dx, dy, anchor] = [[9, 5, 'start'], [0, 20, 'middle'], [-9, 5, 'end'], [0, -10, 'middle']][c.rot];
+    return text(x + dx, y + dy, anchor, `+${escape(given(c.u, 'V'))}`, style.replace('font-size="13"', 'font-size="14" font-weight="600"'));
   }
   const hasReading = reading !== undefined;
   if (upright) { // one thing on each line, because there is often another branch on the right
@@ -117,7 +124,7 @@ export function zeroMark(doc, zero) {
   if (!at) return null;
   const x = at.x * GRID, y = at.y * GRID;
   if (c) return c.rot % 2 ? { x, y, textX: x - 9, textY: y + 4, anchor: 'end' } : { x, y, textX: x, textY: y + 18, anchor: 'middle' };
-  const lines = [...doc.wires, ...doc.comps.filter((o) => !isProbe(o)).flatMap((o) => { const [a, b, base] = terminals(o); return [[...a, ...b], ...(o.type === 'relay' ? [terminals(o).slice(2, 4).flat(), terminals(o).slice(3).flat()] : base ? [[o.x, o.y, ...base]] : [])]; })];
+  const lines = [...doc.wires, ...doc.comps.filter((o) => !isProbe(o)).flatMap((o) => { const [a, b, base] = terminals(o); return [b ? [...a, ...b] : [...a, o.x, o.y], ...(o.type === 'relay' ? [terminals(o).slice(2, 4).flat(), terminals(o).slice(3).flat()] : base ? [[o.x, o.y, ...base]] : [])]; })];
   const goes = (dx, dy) => lines.some(([x1, y1, x2, y2]) => { const px = at.x + dx / 2, py = at.y + dy / 2; return px >= Math.min(x1, x2) && px <= Math.max(x1, x2) && py >= Math.min(y1, y2) && py <= Math.max(y1, y2); });
   return !goes(0, 1) ? { x, y, textX: x, textY: y + 18, anchor: 'middle' } : { x, y, textX: x - 9, textY: y + (goes(-1, 0) ? 17 : 4), anchor: 'end' };
 }
@@ -157,7 +164,7 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
       // The legs of the component, and the currents in each of them
       const [first, ...others] = currentsOf(c), side = (y) => c.flip ? y : -y;
       const legs = c.type === 'npn' ? [[first, 'M-40 0H-20'], [[first, ...others], 'M20 0H40'], [others, `M0 ${side(-40)}V${side(-20)}`]]
-        : [[first, 'M-40 0H-20M20 0H40'], ...(c.type === 'relay' ? [[others, `M-40 ${side(40)}H-20`], [others[0], `M20 ${side(40)}H40`], [others[1], `M20 ${side(60)}H40`]] : [])];
+        : isSingle(c) ? [[first, 'M-20 0H0']] : [[first, 'M-40 0H-20M20 0H40'], ...(c.type === 'relay' ? [[others, `M-40 ${side(40)}H-20`], [others[0], `M20 ${side(40)}H40`], [others[1], `M20 ${side(60)}H40`]] : [])];
       for (const [ids, d] of legs) out.push(`<path data-flow-comp="${ids}" transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})" d="${d}" ${dots}/>`);
     }
   }

@@ -6,10 +6,11 @@
 // Voltage is V(a) - V(b), and current is positive from a to b through the element.
 // A transistor goes from its collector a to its emitter b and has a third node, base. The voltage and the current from
 // the base to the emitter are in the results as its branch 'base'.
+// A supply voltage (vcc) and a ground (gnd) go from a to the common node GROUND, which is at zero potential.
 // The coil of a relay goes from a to b, and its contact from the node from to the node to, or to the
 // node rest when the coil does not pull. The results of the contact are the branches 'pulled' and 'rest'.
 
-import { currentsOf, currentId } from './model.js';
+import { currentsOf, currentId, GROUND } from './model.js';
 
 const GAMMA = 2 - Math.SQRT2;
 const D = GAMMA / 2; // both stages weigh the new derivative with D * h
@@ -39,8 +40,8 @@ const LED_TAU = 0.5;       // s, how fast a LED warms up
 export const thresholdOf = (color) => DIODES[color].nVt * Math.log(0.02 / DIODES[color].is);
 const diodeOf = (e) => e.type === 'led' ? DIODES[e.color] || DIODES.red : DIODES.silicon;
 
-const isSource = (type) => ['battery', 'supply', 'ac'].includes(type);
-const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'capacitor'].includes(type);
+const isSource = (type) => ['battery', 'supply', 'ac', 'vcc'].includes(type);
+const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'capacitor', 'gnd'].includes(type);
 const conducts = (e) => !(e.type === 'switch' && !e.closed);
 export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac', 'relay'].includes(e.type));
 const isCoil = (e) => e.type === 'inductor' || e.type === 'relay';
@@ -143,8 +144,9 @@ export class Simulation {
     for (const e of this.elements) { nodesOf(e).forEach(parts.find); for (const [first, ...rest] of groupsOf(e)) for (const node of rest) parts.join(first, node); }
     const grounded = new Map();
     const zeros = new Map(); // for every part with a source: { source: its id } if the negative pole is at zero, or { chosen: number in the list of wanted ones }
+    if (this.elements.some((e) => e.b === GROUND)) grounded.set(parts.find(GROUND), GROUND); // its symbol already shows where the zero is
     for (const e of this.elements) if (isSource(e.type) && !grounded.has(parts.find(e.b))) { grounded.set(parts.find(e.b), e.b); zeros.set(parts.find(e.b), { source: e.id }); }
-    /** The nodes whose potential is known: those connected to a source. */
+    /** The nodes whose potential is known: those connected to a source or a ground. */
     const powered = new Set(grounded.keys());
     this.wantedZeros.forEach((node, chosen) => { const part = parts.find(node); if (zeros.get(part)?.source) { grounded.set(part, node); zeros.set(part, { chosen }); } });
     this.zeros = [...zeros.values()];
@@ -193,9 +195,9 @@ export class Simulation {
         const s = this.states.get(e.id);
         switch (e.type) {
           case 'battery': branch(e, Math.max(e.r, TINY_R), e.u); break;
-          case 'supply': branch(e, TINY_R, e.u); break;
+          case 'supply': case 'vcc': branch(e, TINY_R, e.u); break;
           case 'ac': branch(e, TINY_R, e.u * Math.SQRT2 * Math.sin(2 * Math.PI * e.freq * t)); break;
-          case 'ammeter': branch(e, TINY_R, 0); break;
+          case 'ammeter': case 'gnd': branch(e, TINY_R, 0); break;
           case 'switch': if (e.closed) branch(e, TINY_R, 0); break;
           case 'voltmeter': conductance(e.na, e.nb, VOLTMETER_G); break;
           case 'resistor': conductance(e.na, e.nb, 1 / Math.max(e.r, TINY_R)); break;
@@ -456,7 +458,7 @@ export class Simulation {
   /** The ids of the sources whose poles are joined without any resistance. */
   shorted() {
     const joined = unionFind();
-    for (const e of this.elements) if (e.type === 'ammeter' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b); else if (e.type === 'relay') joined.join(e.from, e.closed ? e.to : e.rest);
+    for (const e of this.elements) if (e.type === 'ammeter' || e.type === 'gnd' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b); else if (e.type === 'relay') joined.join(e.from, e.closed ? e.to : e.rest);
     const ideal = this.elements.filter((e) => isSource(e.type) && !e.r);
     return ideal.filter((e) => (e.u && joined.find(e.a) === joined.find(e.b))
       || Math.abs(this.results.get(e.id).i) > 1e4).map((e) => e.id);

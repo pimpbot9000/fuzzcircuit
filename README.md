@@ -2,7 +2,7 @@
 
 Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkentäkaavio, ja se toimii.
 
-- **Komponentit:** paristo, jännitelähde (säädettävä), vaihtojännite, vastus, säätövastus, lamppu, kytkin, virta- ja jännitemittari, diodi, LED, kondensaattori ja käämi. Osaluettelon alareunan Edistyneet-kohdassa ovat NPN-transistori ja rele.
+- **Komponentit:** paristo, jännitelähde (säädettävä), vaihtojännite, vastus, säätövastus, lamppu, kytkin, virta- ja jännitemittari, diodi, LED, kondensaattori ja käämi. Osaluettelon alareunan Edistyneet-kohdassa ovat NPN-transistori, rele, käyttöjännite ja GND.
 - **Piirtäminen:** vedä komponentti paletista tai klikkaa sitä ja sitten piirtoaluetta. Johdin alkaa klikkaamalla komponentin päätä
   (tai Johdin-työkalulla mitä tahansa kohtaa) ja kulkee klikattujen pisteiden kautta. Se on valmis, kun se osuu komponenttiin tai johtimeen,
   tai Enterillä. Esc peruu ja askelpalautin poistaa viimeisen pisteen. Johtimen päälle pudotettu komponentti kytkeytyy siihen, ja johtimet seuraavat siirrettävää komponenttia. Myös johtimien liitoskohtia, päitä ja kulmia voi raahata.
@@ -17,6 +17,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 - **Demo** piilottaa kaiken muun paitsi kytkentäkaavion ja oskilloskoopin. Rasti tai Esc lopettaa.
 - **Liukusäädin kaaviossa:** kun jännitelähteen tai säätövastuksen valitsee, sen alle tulee säädin.
 - **NPN-transistori:** Ebersin ja Mollin malli, virtavahvistus β on säädettävissä. Paneeli näyttää U_BE:n, U_CE:n, I_B:n ja I_C:n. Transistori ei pala.
+- **Käyttöjännite ja GND:** yksinapaisia symboleja. Kaikki GND-symbolit ovat samaa pistettä, jonka potentiaali on 0 V, ja käyttöjännite on ideaalinen jännitelähde sen ja oman napansa välissä.
 - **Rele:** käämissä on 100 Ω ja 0,1 H, ja vaihtokosketin vaihtaa asentoa säädettävällä vetovirralla noin 5 ms:n viiveellä. Se palaa lepoasentoon vasta, kun virta on alle puolet vetovirrasta.
 - **LED:** värin mukaan eri kynnysjännite. Liian suuri virta polttaa LEDin, ja sen voi vaihtaa uuteen. Pysäytä-nappi korjaa kaikki palaneet. Suurin virta (30 mA) ja palaminen ovat nimellisarvoissa.
 - **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Nopeassa vaihtovirrassa virran pallerot värähtelevät paikallaan. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.
