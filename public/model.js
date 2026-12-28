@@ -19,6 +19,7 @@ export const TYPES = {
   rheostat: { letter: 'R', values: { r: 100, position: 0.5 } },
   lamp: { letter: 'L', values: { u: 3.5, i: 0.2, heats: true } },
   switch: { letter: 'S', values: { closed: false } },
+  fuse: { letter: 'F', values: { max: 1, burnt: false } },
   ammeter: { letter: 'A', values: { mode: 'auto' } },
   voltmeter: { letter: 'V', values: { mode: 'auto' } },
   diode: { letter: 'D', values: {} },
@@ -26,10 +27,10 @@ export const TYPES = {
   led: { letter: 'D', values: { color: 'red', max: 0.03, burns: true, burnt: false } },
   capacitor: { letter: 'C', values: { c: 1e-3 } },
   inductor: { letter: 'L', values: { l: 0.1, r: 1 } },
-  npn: { letter: 'Q', values: { beta: 100, flip: false }, advanced: true, rot: 1 }, // flip: the base is on the other side
-  relay: { letter: 'K', values: { r: 100, pull: 0.03, flip: false }, advanced: true, rot: 1 }, // pull: the current that moves the contact
-  vcc: { letter: 'VCC', values: { u: 9 }, advanced: true, rot: 3 }, // rot: how the component lies at first
-  gnd: { letter: 'GND', values: {}, advanced: true, rot: 1 },
+  npn: { letter: 'Q', values: { beta: 100, flip: false }, rot: 1 }, // flip: the base is on the other side
+  relay: { letter: 'K', values: { r: 100, pull: 0.03, flip: false }, rot: 1 }, // pull: the current that moves the contact
+  vcc: { letter: 'VCC', values: { u: 9 }, rot: 3 }, // rot: how the component lies at first
+  gnd: { letter: 'GND', values: {}, rot: 1 },
   // A measuring probe is no part of the circuit: its tip only touches the point (x, y).
   probe: { letter: 'P', values: { potential: true, current: false, flip: false } },
 };
@@ -39,7 +40,7 @@ export const LIMITS = {
   battery: { u: [0, 1e4], r: [0, 1e6] }, supply: { u: [0, 1e4] }, vcc: { u: [0, 1e4] }, ac: { u: [0, 1e4], freq: [0.01, 1e5] },
   resistor: { r: [0.01, 1e9] }, rheostat: { r: [0.1, 1e9], position: [0, 1] },
   lamp: { u: [0.1, 1e4], i: [1e-3, 1e3] },
-  led: { max: [1e-3, 10] },
+  led: { max: [1e-3, 10] }, fuse: { max: [1e-3, 1e3] },
   npn: { beta: [1, 1e4] }, relay: { r: [1, 1e6], pull: [1e-4, 100] },
   capacitor: { c: [1e-12, 100] }, inductor: { l: [1e-6, 1e3], r: [0, 1e6] },
 };

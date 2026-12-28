@@ -35,14 +35,14 @@ const NPN = { nVt: 0.02585, is: 1e-14, reverse: 1, rb: 10 };
 // The coil of a relay has inductance. The contact opens at half the current that closes it, and moving takes a while,
 // so an alternating current holds it still.
 const RELAY = { l: 0.1, release: 0.5, delay: 0.005 };
-const LED_TAU = 0.5;       // s, how fast a LED warms up
+const BURN_TAU = 0.5;      // s, how fast a LED or a fuse warms up
 /** The voltage that a LED needs to shine properly, at 20 mA. */
 export const thresholdOf = (color) => DIODES[color].nVt * Math.log(0.02 / DIODES[color].is);
 const diodeOf = (e) => e.type === 'led' ? DIODES[e.color] || DIODES.red : DIODES.silicon;
 
 const isSource = (type) => ['battery', 'supply', 'ac', 'vcc'].includes(type);
-const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'capacitor', 'gnd'].includes(type);
-const conducts = (e) => !(e.type === 'switch' && !e.closed);
+const isStiff = (type) => isSource(type) || ['ammeter', 'switch', 'fuse', 'capacitor', 'gnd'].includes(type);
+const conducts = (e) => !((e.type === 'switch' && !e.closed) || (e.type === 'fuse' && e.burnt));
 export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac', 'relay'].includes(e.type));
 const isCoil = (e) => e.type === 'inductor' || e.type === 'relay';
 
@@ -104,7 +104,7 @@ export class Simulation {
   t = 0;
   states = new Map();   // what a component remembers: charge, coil current, filament heat
   carry = 0;
-  burnt = [];           // ids of the LEDs that have burnt since the last look
+  burnt = [];           // ids of the LEDs and the fuses that have burnt since the last look
 
   /**
    * Takes a new circuit into use. Components with a familiar id keep their charge and current.
@@ -200,6 +200,7 @@ export class Simulation {
           case 'ammeter': case 'gnd': branch(e, TINY_R, 0); break;
           case 'switch': if (e.closed) branch(e, TINY_R, 0); break;
           case 'voltmeter': conductance(e.na, e.nb, VOLTMETER_G); break;
+          case 'fuse': if (!e.burnt) branch(e, TINY_R, 0); break;
           case 'resistor': conductance(e.na, e.nb, 1 / Math.max(e.r, TINY_R)); break;
           case 'rheostat': conductance(e.na, e.nb, 1 / Math.max(e.r * e.position, 1e-3)); break;
           case 'lamp': conductance(e.na, e.nb, 1 / this.#lampR(e, s)); break;
@@ -287,7 +288,7 @@ export class Simulation {
       case 'resistor': out.i = v / Math.max(e.r, TINY_R); break;
       case 'rheostat': out.i = v / Math.max(e.r * e.position, 1e-3); break;
       case 'lamp': out.i = v / this.#lampR(e, s); break;
-      case 'switch': out.i = e.closed ? x[e.row] : 0; break;
+      case 'switch': case 'fuse': out.i = conducts(e) ? x[e.row] : 0; break;
       case 'diode': case 'led': out.i = e.burnt ? 0 : (x[e.row] - this.#at(x, e.nb)) / diodeOf(e).rs; break;
       case 'capacitor': out.i = mode === 'dc' ? 0 : x[e.row]; out.inner = v - CAPACITOR_R * out.i; break;
       case 'relay': {
@@ -333,15 +334,17 @@ export class Simulation {
   }
 
   /**
-   * Too much current burns a LED. Its heat goes towards the square of the current, and 1 is what it stands: a little
+   * Too much current burns a LED or a fuse. Its heat goes towards the square of the current, and 1 is what it stands: a little
    * too much takes a few seconds, and much too much no time at all.
    */
   #warm(h) {
-    for (const e of this.elements) if (e.type === 'led' && e.burns && !e.burnt) {
-      const s = this.states.get(e.id);
-      s.heat += ((Math.max(0, this.results.get(e.id).i) / e.max) ** 2 - s.heat) * (1 - Math.exp(-h / LED_TAU));
-      if (s.heat > 1.0001) { e.burnt = true; s.heat = 0; s.vd = 0; this.burnt.push(e.id); }
+    let cut = false;
+    for (const e of this.elements) if (((e.type === 'led' && e.burns) || e.type === 'fuse') && !e.burnt) {
+      const s = this.states.get(e.id), { i } = this.results.get(e.id);
+      s.heat += (((e.type === 'led' ? Math.max(0, i) : i) / e.max) ** 2 - s.heat) * (1 - Math.exp(-h / BURN_TAU));
+      if (s.heat > 1.0001) { e.burnt = true; s.heat = 0; s.vd = 0; this.burnt.push(e.id); cut ||= e.type === 'fuse'; }
     }
+    if (cut) { this.#index(); this.settle(); } // the circuit is in other parts now
   }
 
   /** The coils of the relays pull their contacts or let them go. */
@@ -458,7 +461,7 @@ export class Simulation {
   /** The ids of the sources whose poles are joined without any resistance. */
   shorted() {
     const joined = unionFind();
-    for (const e of this.elements) if (e.type === 'ammeter' || e.type === 'gnd' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b); else if (e.type === 'relay') joined.join(e.from, e.closed ? e.to : e.rest);
+    for (const e of this.elements) if (e.type === 'ammeter' || e.type === 'gnd' || (['switch', 'fuse'].includes(e.type) && conducts(e))) joined.join(e.a, e.b); else if (e.type === 'relay') joined.join(e.from, e.closed ? e.to : e.rest);
     const ideal = this.elements.filter((e) => isSource(e.type) && !e.r);
     return ideal.filter((e) => (e.u && joined.find(e.a) === joined.find(e.b))
       || Math.abs(this.results.get(e.id).i) > 1e4).map((e) => e.id);

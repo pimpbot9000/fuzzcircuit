@@ -15,6 +15,7 @@ const FIELDS = {
   rheostat: [['r', 'field.maximum', 'Ω'], ['position', 'field.position', '%', [0, 1, 0.005]]],
   lamp: [['heats', 'field.heats', 'check']],
   led: [['color', 'field.color', 'color']],
+  fuse: [['max', 'field.ratedCurrent', 'A']],
   ammeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   voltmeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   capacitor: [['c', 'field.capacitance', 'F']],
@@ -151,10 +152,10 @@ export function createInspector(root, app) {
       const name = make('input', { id: 'name', value: c.name, maxLength: 12, ariaLabel: t('name'), title: t('name'), autocomplete: 'off' });
       name.oninput = () => app.set(c.id, 'name', name.value, false);
       name.onchange = () => app.set(c.id, 'name', name.value, true);
-      const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'capacitor', 'inductor', 'ac'].includes(c.type);
+      const poles = !['resistor', 'rheostat', 'lamp', 'switch', 'fuse', 'capacitor', 'inductor', 'ac'].includes(c.type);
       const parts = [...heading(1), make('div', { className: 'title' }, make('h2', { textContent: t(`type.${c.type}`) }), ...(isSingle(c) ? [] : [name])), actions(['rotate', isWide(c) ? 'mirror' : poles && !isSingle(c) && 'flip', 'duplicate', 'remove'].filter(Boolean))];
       if (c.type === 'switch') parts.push(make('button', { className: 'main', textContent: t(c.closed ? 'switch.open' : 'switch.close'), onclick: () => app.toggle(c.id) }));
-      if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t('burnt', { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t('led.replace'), onclick: () => app.replace(c.id) }));
+      if (c.burnt) parts.push(make('p', { className: 'burnt', textContent: t(`${c.type}.burnt`, { i: given(c.max, 'A') }) }), make('button', { className: 'main', textContent: t(`${c.type}.replace`), onclick: () => app.replace(c.id) }));
       if (!isSingle(c)) parts.push(labelChoices([c]));
       const fields = (FIELDS[c.type] || []).map((spec) => field(c, spec));
       if (c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('probe.measures') }), make('div', { className: 'choices' }, ...fields)));
@@ -162,7 +163,7 @@ export function createInspector(root, app) {
       cells = Object.fromEntries(['u', 'i', 'p', 'ube', 'uce', 'ib', 'ic', 'ucoil', 'icoil', 'contact', 'icontact'].map((k) => [k, make('dd')]));
       const effective = make('small', { textContent: t(c.type === 'npn' ? 'reading.mean' : 'reading.effective'), hidden: true });
       cells.effective = effective;
-      const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'], npn: ['ube', 'uce', 'ib', 'ic', 'p'], relay: ['ucoil', 'icoil', 'contact', 'icontact'], vcc: ['i', 'p'], gnd: ['i'] }[c.type] || ['u', 'i', 'p'];
+      const wanted = { ammeter: ['i'], voltmeter: ['u'], probe: ['u', 'i'], npn: ['ube', 'uce', 'ib', 'ic', 'p'], relay: ['ucoil', 'icoil', 'contact', 'icontact'], fuse: ['u', 'i'], vcc: ['i', 'p'], gnd: ['i'] }[c.type] || ['u', 'i', 'p'];
       parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', {}, ...quantity(t(c.type === 'probe' && k === 'u' ? 'reading.potential' : `reading.${k}`))), cells[k]]), effective));
       if (c.type === 'probe') parts.push(make('p', { className: 'note', textContent: t('probe.note') }));
       if (isSingle(c)) parts.push(make('p', { className: 'note', textContent: t(`${c.type}.note`) }));

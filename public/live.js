@@ -73,11 +73,11 @@ export function createLive(drawing) {
       last = [keep(currentOf), moments.map(keep)];
     },
 
-    /** A flash and smoke where a component burns out. */
+    /** A flash where a component burns out, and smoke unless it is a fuse, which is made for that. */
     smoke(c) {
       const puff = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       puff.classList.add('puff'); puff.setAttribute('transform', `translate(${c.x * 20} ${c.y * 20})`); puff.style.pointerEvents = 'none';
-      puff.innerHTML = `<circle class="flash" r="0"/>${[-6, 4, -1].map((x, n) => `<circle class="smoke" cx="${x}" r="0" style="animation-delay:${0.1 + n * 0.25}s"/>`).join('')}`;
+      puff.innerHTML = `<circle class="flash" r="0"/>${(c.type === 'fuse' ? [] : [-6, 4, -1]).map((x, n) => `<circle class="smoke" cx="${x}" r="0" style="animation-delay:${0.1 + n * 0.25}s"/>`).join('')}`;
       drawing.querySelector('#world').append(puff);
       setTimeout(() => puff.remove(), 2600);
     },

@@ -12,9 +12,9 @@ const texts = {
 
     'type.battery': 'Paristo', 'type.supply': 'Jännitelähde', 'type.ac': 'Vaihtojännite', 'type.resistor': 'Vastus', 'type.rheostat': 'Säätövastus',
     'type.lamp': 'Lamppu', 'type.switch': 'Kytkin', 'type.ammeter': 'Virtamittari', 'type.voltmeter': 'Jännitemittari',
-    'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
+    'type.diode': 'Diodi', 'type.led': 'LED', 'type.capacitor': 'Kondensaattori', 'type.inductor': 'Käämi', 'type.probe': 'Mittapää', 'type.npn': 'NPN-transistori', 'type.fuse': 'Sulake', 'type.relay': 'Rele', 'type.vcc': 'Käyttöjännite', 'type.gnd': 'GND',
 
-    'palette': 'Komponentit', 'advanced': 'Lisää komponentteja',
+    'palette': 'Komponentit',
     'tool.select': 'Valitse', 'tool.wire': 'Johdin', 'tool.erase': 'Pyyhekumi', 'tool.pan': 'Siirrä näkymää (H)',
     'edit': 'Muokkaus',
     'undo': 'Kumoa (Ctrl+Z)', 'redo': 'Tee uudelleen (Ctrl+Y)', 'fit': 'Sovita näkymään',
@@ -47,7 +47,8 @@ const texts = {
     'field.resistance': 'Resistanssi', 'field.maximum': 'Suurin resistanssi', 'field.position': 'Säätö',
     'ratings': 'Nimellisarvot', 'field.ratedVoltage': 'Nimellisjännite', 'field.ratedCurrent': 'Nimellisvirta', 'field.heats': 'Hehkulanka lämpenee',
     'field.beta': 'Virtavahvistus β', 'field.coil': 'Käämin resistanssi', 'field.pull': 'Virta, joka vetää koskettimen', 'field.capacitance': 'Kapasitanssi', 'field.inductance': 'Induktanssi', 'field.color': 'Väri', 'field.maxCurrent': 'Suurin sallittu virta', 'field.burns': 'Voi palaa', 'threshold': 'kynnysjännite noin {u}',
-    'burnt': 'LED paloi, koska virta oli yli {i}. Pienennä virtaa sarjavastuksella.', 'led.replace': 'Vaihda uusi LED', 'say.burnt': 'LED paloi: liian suuri virta', 'field.mode': 'Mittari näyttää',
+    'fuse.burnt': 'Sulake paloi, koska virta oli yli {i}. Selvitä syy, ennen kuin vaihdat sulakkeen.', 'fuse.replace': 'Vaihda uusi sulake', 'say.fuseBurnt': 'Sulake paloi ja katkaisi virran',
+    'led.burnt': 'LED paloi, koska virta oli yli {i}. Pienennä virtaa sarjavastuksella.', 'led.replace': 'Vaihda uusi LED', 'say.ledBurnt': 'LED paloi: liian suuri virta', 'field.mode': 'Mittari näyttää',
     'mode.auto': 'Automaattinen', 'mode.mean': 'Tasa-arvo (=)', 'mode.rms': 'Tehollisarvo (~)',
     'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
     'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
@@ -76,9 +77,9 @@ const texts = {
 
     'type.battery': 'Battery', 'type.supply': 'DC source', 'type.ac': 'AC source', 'type.resistor': 'Resistor', 'type.rheostat': 'Rheostat',
     'type.lamp': 'Lamp', 'type.switch': 'Switch', 'type.ammeter': 'Ammeter', 'type.voltmeter': 'Voltmeter',
-    'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe', 'type.npn': 'NPN transistor', 'type.relay': 'Relay', 'type.vcc': 'Supply voltage', 'type.gnd': 'GND',
+    'type.diode': 'Diode', 'type.led': 'LED', 'type.capacitor': 'Capacitor', 'type.inductor': 'Inductor', 'type.probe': 'Probe', 'type.npn': 'NPN transistor', 'type.fuse': 'Fuse', 'type.relay': 'Relay', 'type.vcc': 'Supply voltage', 'type.gnd': 'GND',
 
-    'palette': 'Components', 'advanced': 'More components',
+    'palette': 'Components',
     'tool.select': 'Select', 'tool.wire': 'Wire', 'tool.erase': 'Eraser', 'tool.pan': 'Move the view (H)',
     'edit': 'Editing',
     'undo': 'Undo (Ctrl+Z)', 'redo': 'Redo (Ctrl+Y)', 'fit': 'Fit to view',
@@ -111,7 +112,8 @@ const texts = {
     'field.resistance': 'Resistance', 'field.maximum': 'Maximum resistance', 'field.position': 'Setting',
     'ratings': 'Rated values', 'field.ratedVoltage': 'Rated voltage', 'field.ratedCurrent': 'Rated current', 'field.heats': 'The filament heats up',
     'field.beta': 'Current gain β', 'field.coil': 'Resistance of the coil', 'field.pull': 'Current that pulls the contact', 'field.capacitance': 'Capacitance', 'field.inductance': 'Inductance', 'field.color': 'Colour', 'field.maxCurrent': 'Largest allowed current', 'field.burns': 'Can burn out', 'threshold': 'threshold voltage about {u}',
-    'burnt': 'The LED burnt out because the current was over {i}. Use a series resistor to limit the current.', 'led.replace': 'Put in a new LED', 'say.burnt': 'The LED burnt out: too much current', 'field.mode': 'The meter shows',
+    'fuse.burnt': 'The fuse blew because the current was over {i}. Find the reason before you replace the fuse.', 'fuse.replace': 'Put in a new fuse', 'say.fuseBurnt': 'The fuse blew and cut the current',
+    'led.burnt': 'The LED burnt out because the current was over {i}. Use a series resistor to limit the current.', 'led.replace': 'Put in a new LED', 'say.ledBurnt': 'The LED burnt out: too much current', 'field.mode': 'The meter shows',
     'mode.auto': 'Automatic', 'mode.mean': 'Mean value (=)', 'mode.rms': 'Effective value (~)',
     'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
     'switch.open': 'Open the switch', 'switch.close': 'Close the switch',

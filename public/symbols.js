@@ -26,6 +26,7 @@ export function symbol(c, p, turn = 0) {
     case 'supply': return line('M-40 0H-5M5 0H40') + line('M-5 -16V16', 'stroke-linecap="butt"') + line('M5 -8.500V8.500', 'stroke-width="4.5" stroke-linecap="butt"') + plus(-15, turn % 180 ? 11 : -11) + adjust;
     case 'ac': return line('M-40 0H-16M16 0H40') + circle() + `<path transform="rotate(${-turn})" d="M-8.500 0c2.800-7.500 5.700-7.500 8.500 0s5.700 7.500 8.500 0"/>`;
     case 'resistor': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>`;
+    case 'fuse': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-7" width="40" height="14" fill="${p.paper}"/>` + (c.burnt ? line('M-20 0H-9M9 0H20') + line('M-8 -13L8 13M8 -13L-8 13', `stroke="${p.danger}" stroke-width="2.6"`) : line('M-20 0H20', 'stroke-linecap="butt"'));
     case 'rheostat': return line('M-40 0H-20M20 0H40') + `<rect x="-20" y="-8" width="40" height="16" fill="${p.paper}"/>` + adjust;
     case 'lamp': return line('M-40 0H-16M16 0H40') + `<circle class="bulb" r="16" fill="${p.paper}"/>` + line('M-11.300 -11.300L11.300 11.300M11.300 -11.300L-11.300 11.300');
     case 'switch': return line('M-40 0H-16M16 0H40') + line(c.closed ? 'M-16 0H16' : 'M-16 0L13 -15', 'stroke-width="2.4"') + [-16, 16].map((x) => `<circle cx="${x}" r="2.800" fill="${p.ink}" stroke="none"/>`).join('');
@@ -63,6 +64,7 @@ function valueText(c) {
     case 'resistor': case 'relay': return given(c.r, 'Ω');
     case 'rheostat': return given(Number((c.r * c.position).toPrecision(3)), 'Ω');
     case 'lamp': return `${given(c.u, 'V')}/${given(c.i, 'A')}`;
+    case 'fuse': return given(c.max, 'A');
     case 'capacitor': return given(c.c, 'F');
     case 'inductor': return given(c.l, 'H');
     case 'npn': return `β = ${given(c.beta, '')}`;

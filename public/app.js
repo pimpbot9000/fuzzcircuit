@@ -75,7 +75,7 @@ const app = {
     if (c && c[name] !== value) { if (!editing) keep(); editing = !last; c[name] = value; if (value && isProbe(c) && ['current', 'scopeI'].includes(name) && !(name === 'current' ? c.scopeI : c.current) && sim.results.get(id)?.i < 0) c.flip = !c.flip; changed(); if (value && (name === 'scopeU' || name === 'scopeI') && scope.traces.length) { showScope(true); save(); } }
     if (last) editing = false;
   },
-  /** Puts a new LED in the place of a burnt one. */
+  /** Puts a new LED or fuse in the place of a burnt one. */
   replace(id) { app.set(id, 'burnt', false, true); inspect(); },
   setAll(name, value) {
     keep();
@@ -210,15 +210,16 @@ function refresh(now) {
 }
 
 const clearSmoke = () => { live.clearSmoke(); $('status').textContent = ''; };
-/** The LEDs that have just burnt. This is no step in the history, so undoing what burnt a LED also mends it. */
+/** The LEDs and fuses that have just burnt. This is no step in the history, so undoing what burnt one also mends it. */
 function burn(ids) {
+  let type;
   for (const id of ids) {
     const c = app.doc.comps.find((x) => x.id === id);
     if (!c) continue;
-    c.burnt = true;
+    c.burnt = true; type = c.type;
     live.smoke(c);
   }
-  changed(); say('say.burnt');
+  changed(); if (type) say(`say.${type}Burnt`);
   if (ids.some((id) => app.selection.has(id))) inspect();
 }
 
@@ -346,7 +347,7 @@ const quick = createQuick($('board'), { set: (...change) => app.set(...change), 
 const editor = createEditor($('drawing'), app);
 
 const icons = { ink: 'currentColor', paper: 'none', muted: 'currentColor' };
-for (const [type, { values, advanced, rot = 0 }] of Object.entries(TYPES)) {
+for (const [type, { values, rot = 0 }] of Object.entries(TYPES)) {
   const button = document.createElement('button');
   button.dataset.type = type;
   button.innerHTML = `<svg viewBox="${type === 'probe' ? '-29 -37' : type === 'relay' ? '-10 -24' : type === 'gnd' ? '-42 -28' : '-42 -24'} 84 47" aria-hidden="true"><g transform="rotate(${rot * 90})">${symbol({ type, ...values }, icons)}</g>${type === 'vcc' ? '<text y="-8" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor" stroke="none">+V</text>' : ''}</svg><span data-i18n="type.${type}"></span>`;
@@ -358,7 +359,7 @@ for (const [type, { values, advanced, rot = 0 }] of Object.entries(TYPES)) {
   };
   // A click leaves the component waiting for a place, and another click lets it go.
   button.onclick = (event) => { if (event.detail === 0) editor.arm(type); else if (button.dataset.was === 'true') editor.arm(null); };
-  $(advanced ? 'advanced' : 'components').append(button);
+  $('components').append(button);
 }
 for (const button of document.querySelectorAll('[data-tool]')) button.onclick = () => editor.setTool(button.dataset.tool);
 // The hand is a switch: another click brings the pointer back
@@ -400,7 +401,7 @@ $('examples').onchange = () => { const name = $('examples').value; $('examples')
 function setState(next) { state = next; showParts(); editor.draw(); }
 $('play').onclick = () => setState(state === 'run' ? 'pause' : 'run');
 // Takes the power away: time returns to zero, capacitors lose their charge and lamps go out.
-/** Burnt LEDs are as new when the simulation is stopped. Like burning, this is no step in the history. */
+/** Burnt LEDs and fuses are as new when the simulation is stopped. Like burning, this is no step in the history. */
 function mend() {
   const burnt = app.doc.comps.filter((c) => c.burnt);
   if (!burnt.length) return;

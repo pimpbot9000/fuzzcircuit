@@ -252,3 +252,25 @@ test('both ways to draw the same circuit give the same current', () => {
   const { doc } = example('twoways'), s = railSim(doc), leds = doc.comps.filter((c) => c.type === 'led').map((c) => s.results.get(c.id).i);
   assert.ok(leds[0] > 0.02 && leds[0] < 0.025); isNear(leds[0], leds[1]); assert.deepEqual(s.shorted(), []);
 });
+
+// ---- Fuse ----
+const fuse = { id: 3, type: 'fuse', a: 2, b: 0, max: 1, burnt: false };
+const fused = (u, r, more = [], values = {}) => sim(battery(u), { id: 2, type: 'resistor', a: 1, b: 2, r }, { ...fuse, ...values }, ...more);
+test('a fuse has no resistance, and blows in either direction when its current is over the limit', () => {
+  const life = (s) => { for (let n = 0; n < 1200; n++) { s.age(1 / 60); if (s.burnt.length) return n / 60; } return Infinity; };
+  assert.equal(life(fused(10, 10)), Infinity, 'exactly the limit');
+  const s = fused(-9, 5); assert.ok(Math.abs(s.results.get(3).v) < 1e-5); assert.ok(life(s) < 1);
+  near(s.results.get(3).i, 0); near(s.results.get(3).v, -9, 1e-3); near(s.results.get(2).i, 0);
+  assert.ok(life(fused(11, 10)) > 0.3); assert.ok(life(fused(9, 0.1)) < 0.05);
+});
+test('a fuse saves a source from a short circuit', () => {
+  const s = sim(battery(9), { ...fuse, a: 1 });
+  assert.deepEqual(s.shorted(), [1]); s.age(1 / 60);
+  assert.deepEqual(s.burnt, [3]); assert.deepEqual(s.shorted(), []); near(s.results.get(1).i, 0);
+});
+test('a fuse blows during a simulation in time, also with a coil or alternating current', () => {
+  const s = fused(9, 3, [{ id: 4, type: 'inductor', a: 1, b: 2, l: 0.1, r: 1 }]); pass(s, 1);
+  assert.deepEqual(s.burnt, [3]); near(s.results.get(3).i, 0, 1e-6);
+  const ac = (u) => { const t = sim({ id: 1, type: 'ac', a: 1, b: 0, u, freq: 50 }, { id: 2, type: 'resistor', a: 1, b: 2, r: 10 }, fuse); pass(t, 4); return t.burnt.length; };
+  assert.equal(ac(9.5), 0, 'the peak is over the limit but not the effective value'); assert.equal(ac(11), 1);
+});
