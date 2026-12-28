@@ -506,6 +506,7 @@ function fillLists() {
   $('speed').replaceChildren(...SPEEDS.map((v) => option(v, v === 1 ? t('time.normal') : t('time.slow', { n: Math.round(1 / v) }))));
   $('window').replaceChildren(...WINDOWS.map((v) => option(v, v < 1 ? `${v * 1000} ms` : `${v} s`)));
   $('speed').value = String(speed); $('window').value = String(scope.window);
+  for (const button of document.querySelectorAll('.tools button')) button.title = t(`tip.${button.dataset.tool}`);
   for (const span of document.querySelectorAll('#palette [data-type] [data-i18n]')) span.textContent = t(span.dataset.i18n);
 }
 onLanguageChange(() => { fillLists(); showParts(); inspect(); editor.draw(); });
