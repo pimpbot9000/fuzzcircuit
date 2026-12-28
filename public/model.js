@@ -6,7 +6,8 @@
 // A transistor lies between its collector and its emitter in the same way, and its base is a third terminal beside it.
 // Two currents go through it: from the collector to the emitter with its own id, and from the base to the emitter with
 // the same id negated.
-// A relay is its coil, and beside it lies the contact with two terminals more. The current of the contact has the negated id.
+// A relay is its coil, and beside it lies the contact with three terminals more: the current comes in at the first, and goes
+// to the second when the coil pulls and to the third at rest. Those two currents have the ids that contactsOf gives.
 
 export const TYPES = {
   battery: { letter: 'E', values: { u: 1.5, r: 0 } },
@@ -24,7 +25,7 @@ export const TYPES = {
   capacitor: { letter: 'C', values: { c: 1e-3 } },
   inductor: { letter: 'L', values: { l: 0.1, r: 1 } },
   npn: { letter: 'Q', values: { beta: 100, flip: false }, advanced: true }, // flip: the base is on the other side
-  relay: { letter: 'K', values: { r: 100, pull: 0.03, flip: false }, advanced: true }, // pull: the current that closes the contact
+  relay: { letter: 'K', values: { r: 100, pull: 0.03, flip: false }, advanced: true }, // pull: the current that moves the contact
   // A measuring probe is no part of the circuit: its tip only touches the point (x, y).
   probe: { letter: 'P', values: { potential: true, current: false, flip: false } },
 };
@@ -50,26 +51,29 @@ export function terminals(c) {
   const [dx, dy] = along(c);
   const ends = [[c.x - 2 * dx, c.y - 2 * dy], [c.x + 2 * dx, c.y + 2 * dy]];
   if (c.type === 'npn') { const [bx, by] = DIRECTIONS[sideOf(c)]; ends.push([c.x + 2 * bx, c.y + 2 * by]); }
-  if (c.type === 'relay') { const [sx, sy] = DIRECTIONS[sideOf(c)]; ends.push(...ends.map(([x, y]) => [x + 2 * sx, y + 2 * sy])); }
+  if (c.type === 'relay') { const [sx, sy] = DIRECTIONS[sideOf(c)]; ends.push(...ends.map(([x, y]) => [x + 2 * sx, y + 2 * sy])); ends.push([ends[3][0] + sx, ends[3][1] + sy]); }
   return ends;
 }
 /** The direction (0 right, 1 down, 2 left, 3 up) in which the base of a transistor or the contact of a relay is. */
 export const sideOf = (c) => (c.rot + ((c.type === 'relay') !== Boolean(c.flip) ? 3 : 1)) % 4;
 export const isWide = (c) => c.type === 'npn' || c.type === 'relay'; // more than two terminals
 /** The direction in which a terminal looks away from its component. */
-const outwards = (c, end) => end === 2 && c.type === 'npn' ? sideOf(c) : end % 2 ? c.rot : (c.rot + 2) % 4;
+const isFar = (end) => end % 2 === 1 || end === 4; // in the direction to which the component points
+const outwards = (c, end) => end === 2 && c.type === 'npn' ? sideOf(c) : isFar(end) ? c.rot : (c.rot + 2) % 4;
 /** The ids of the currents that go through a component. */
-export const currentsOf = (c) => isProbe(c) ? [] : isWide(c) ? [c.id, -c.id] : [c.id];
+export const currentsOf = (c) => isProbe(c) ? [] : c.type === 'npn' ? [c.id, -c.id] : c.type === 'relay' ? [c.id, ...contactsOf(c.id)] : [c.id];
+/** The ids of the currents in the contact of a relay: when it is pulled, and at rest. */
+export const contactsOf = (id) => [-id, -id - 0.5];
 /** The current that comes out of a terminal, as a sum [[id, factor]] of the currents that go through components. */
-const outOf = (c, end) => c.type === 'relay' ? [[end > 1 ? -c.id : c.id, end % 2 ? 1 : -1]] : end === 2 ? [[-c.id, -1]] : currentsOf(c).slice(0, end ? 2 : 1).map((id) => [id, end ? 1 : -1]);
+const outOf = (c, end) => c.type === 'relay' ? (end < 2 ? [c.id] : end === 2 ? contactsOf(c.id) : [contactsOf(c.id)[end - 3]]).map((id) => [id, isFar(end) ? 1 : -1]) : end === 2 ? [[-c.id, -1]] : currentsOf(c).slice(0, end ? 2 : 1).map((id) => [id, end ? 1 : -1]);
 const total = (parts, currentOf) => parts.reduce((sum, [id, factor]) => sum + factor * currentOf(id), 0);
-const ENDS = ['a', 'b', 'base', 'from', 'to']; // the nodes of an element, of which most have only a and b
-const endsOf = (c) => c.type === 'relay' ? ['a', 'b', 'from', 'to'] : ENDS.slice(0, c.type === 'npn' ? 3 : 2);
+const ENDS = ['a', 'b', 'base', 'from', 'to', 'rest']; // the nodes of an element, of which most have only a and b
+const endsOf = (c) => c.type === 'relay' ? ['a', 'b', 'from', 'to', 'rest'] : ENDS.slice(0, c.type === 'npn' ? 3 : 2);
 function inside(c) {
   if (isProbe(c)) return [];
   const [dx, dy] = along(c), list = [-1, 0, 1].map((n) => [c.x + n * dx, c.y + n * dy]);
   if (c.type === 'npn') { const [bx, by] = DIRECTIONS[sideOf(c)]; list.push([c.x + bx, c.y + by]); }
-  if (c.type === 'relay') { const [sx, sy] = DIRECTIONS[sideOf(c)]; list.push(...[1, 2].flatMap((n) => list.slice(0, 3).map(([x, y]) => [x + n * sx, y + n * sy]))); }
+  if (c.type === 'relay') { const [sx, sy] = DIRECTIONS[sideOf(c)]; list.push(...[1, 2].flatMap((n) => list.slice(0, 3).map(([x, y]) => [x + n * sx, y + n * sy])), [c.x + 3 * sx, c.y + 3 * sy], terminals(c)[4]); }
   return list;
 }
 
@@ -312,10 +316,19 @@ export function transform(doc, ids, wires, change, [dx, dy] = [0, 0], joints = [
     return trial.wires;
   };
   jobs.sort((p, q) => length(p) - length(q));
-  // Around a joint the wires get easily in each other's way, so there the tidiest of many ways is chosen
-  next.wires = !joints.length ? lay(jobs, true) : orders(jobs).flatMap((list) => [lay(list, true, 12), lay(list, false, 12)])
-    .map((wires) => [untidiness(wires), wires]).reduce((best, one) => one[0] < best[0] ? one : best)[1];
-  const result = normalize(next);
+  let result;
+  if (!joints.length) result = normalize({ ...next, wires: lay(jobs, true) });
+  else {
+    // Around a joint the wires get easily in each other's way, so there the tidiest of many ways is chosen. Conductors
+    // that were apart stay apart, unless the joint is put on another one.
+    const ways = orders(jobs).flatMap((list) => [lay(list, true, 12), lay(list, false, 12)])
+      .map((wires) => [untidiness(wires), wires]).sort((p, q) => p[0] - q[0]);
+    const whole = (wires) => normalize({ ...next, wires });
+    const { nodeAt } = connections(doc);
+    result = joints.some(([x, y]) => nodeAt({ x: x + dx, y: y + dy }) !== null) ? whole(ways[0][1])
+      : ways.reduce((found, [, wires]) => { if (found) return found; const one = whole(wires); return keepsNodes(doc, one, true) ? one : null; }, null);
+    if (!result) return null;
+  }
   if ((joints.length || next.comps.some((c) => ids.has(c.id) && isWide(c))) && !keepsNodes(doc, result)) return null;
   return keepProbes(doc, result, ids, moved);
 }
@@ -471,7 +484,7 @@ export function probesOf(doc, flowOf) {
     const direction = probeDirection(doc, c, at), hit = touched(doc, at, c), sign = c.flip ? -1 : 1;
     let current = null, into = null;
     if (direction && hit.wire >= 0) current = inWire(hit.wire, sign);
-    else if (direction) current = hit.point.comps.length === 2 ? hit.point.comps[0].out.map(([id, f]) => [id, hit.point.comps[0].end % 2 ? sign * f : -sign * f]) : [];
+    else if (direction) current = hit.point.comps.length === 2 ? hit.point.comps[0].out.map(([id, f]) => [id, hit.point.comps[0].end && isFar(hit.point.comps[0].end) ? sign * f : -sign * f]) : [];
     else if (hit) into = [
       ...hit.point.wires.map((i) => inWire(i, doc.wires[i][2] === c.x && doc.wires[i][3] === c.y ? 1 : -1)),
       ...hit.point.comps.map(({ out }) => out),

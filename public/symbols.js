@@ -1,5 +1,5 @@
 // Draws the circuit as SVG. Colors are written into the elements, so the same picture works outside the page.
-import { terminals, points, isProbe, probeDirection, sideOf } from './model.js';
+import { terminals, points, contactsOf, isProbe, probeDirection, sideOf } from './model.js';
 import { given } from './format.js';
 
 export const GRID = 20;
@@ -39,9 +39,10 @@ export function symbol(c, p, turn = 0) {
     case 'npn': return line('M-40 0H-13M13 0H40') + `<g transform="scale(1 ${c.flip ? -1 : 1})"><circle cy="4" r="18" fill="${p.paper}"/>`
       + line('M0 40V10') + line('M-12 10H12', 'stroke-width="3" stroke-linecap="butt"') + line('M-40 0H-13L-5 10M5 10L13 0H40') + `<path d="M13.500 -0.600L12.200 7.400L6.700 3Z" fill="${p.ink}" stroke="none"/></g>`;
     case 'relay': { // the coil, and beside it the contact that it moves
-      const contact = line('M-40 0H-16M16 0H40') + line(c.closed ? 'M-16 0H16' : 'M-16 0L13 -15', 'stroke-width="2.4"') + [-16, 16].map((x) => `<circle cx="${x}" r="2.800" fill="${p.ink}" stroke="none"/>`).join('');
+      const contact = line('M-40 0H-16M16 0H40') + '<path data-link="" d="M16 -20H40"/>' + line(c.closed ? 'M-16 0H16' : 'M-16 0L14 -17.500', 'stroke-width="2.4"')
+        + [[-16, 0], [16, 0], [16, -20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.800" fill="${p.ink}" stroke="none"/>`).join('');
       return line('M-40 0H-8M8 0H40') + `<rect x="-8" y="-15" width="16" height="30" fill="${p.paper}"/><g transform="scale(1 ${c.flip ? -1 : 1})">`
-        + `<path data-link="" d="M0 -15V${c.closed ? -40 : -47}" stroke-width="1.500" stroke-dasharray="3 4" stroke-linecap="butt"/><g transform="translate(0 -40)">${contact}</g></g>`;
+        + `<path data-link="" d="M0 -15V${c.closed ? -40 : -49}" stroke-width="1.500" stroke-dasharray="3 4" stroke-linecap="butt"/><g transform="translate(0 -40)">${contact}</g></g>`;
     }
     case 'probe': return line('M0 0L11 -11', 'stroke-width="1.7"') + `<path d="M8.500 -12.500L12.500 -8.500L27 -23A2.830 2.830 0 0 0 23 -27Z" fill="${p.accent || p.ink}" stroke="${p.accent || p.ink}" stroke-width="1.500"/>`;
   }
@@ -49,7 +50,7 @@ export function symbol(c, p, turn = 0) {
 
 /** The lines of a symbol without their own colors and widths, for the halo that follows the shape of its body. */
 const outline = (c, p) => symbol(c, p, c.rot * 90).replace(/<text.*?<\/text>/g, '').replace(/<path d="[^"]*h8M[^>]*>/g, '') // no letters or plus signs
-  .replace(/<path data-link[^>]*>/, '').replace(/M-40 0H-\d+M\d+ 0H40/g, '').replace('M0 40V10', '').replace('M-40 0H-13L', 'M-13 0L').replace(/M-40 0H(-\d+)/, 'M$1 0').replace('H40', '') // no legs
+  .replace(/<path data-link[^>]*>/g, '').replace(/M-40 0H-\d+M\d+ 0H40/g, '').replace('M0 40V10', '').replace('M-40 0H-13L', 'M-13 0L').replace(/M-40 0H(-\d+)/, 'M$1 0').replace('H40', '') // no legs
   .replace(/ (?:fill|stroke|stroke-width|stroke-linecap|class)="[^"]*"/g, '');
 
 /** The value that is written next to a component. */
@@ -102,11 +103,11 @@ function labels(doc, c, p, reading) {
     const oneLine = equals && hasRoom(doc, c, (shownName.length + value.length + 3) * 7.5);
     const lines = [...(oneLine ? [[name, style]] : [...(title ? [[title, style]] : []), ...value.split(/, |\//).filter(Boolean).map((v) => [escape(v), style])]), ...(hasReading ? [[escape(reading), readingStyle]] : [])];
     const left = c.type === 'npn' && sideOf(c) === 0; // the base is on the right
-    const right = c.type === 'relay' && sideOf(c) === 0 ? 62 : 24; // or the contact
+    const right = c.type === 'relay' && sideOf(c) === 0 ? 74 : 24; // or the contact
     return lines.map(([content, extra], i) => text(x + (left ? -24 : right), y + 5 + (i - (lines.length - 1) / 2) * 17, left ? 'end' : 'start', content, extra)).join('');
   }
   if (c.type === 'npn') return text(x, y + (sideOf(c) === 3 ? 31 : -22), 'middle', name, style);
-  if (c.type === 'relay') return text(x, y - (sideOf(c) === 3 ? 63 : 22), 'middle', name, style);
+  if (c.type === 'relay') return text(x, y - (sideOf(c) === 3 ? 74 : 22), 'middle', name, style);
   return text(x, y - ((c.type === 'led' || (c.type === 'switch' && !c.closed)) && c.rot === 0 ? 26 : c.type === 'switch' ? 14 : 22), 'middle', name, style) + (hasReading ? text(x, y + 33, 'middle', escape(reading), readingStyle) : '');
 }
 
@@ -116,7 +117,7 @@ export function zeroMark(doc, zero) {
   if (!at) return null;
   const x = at.x * GRID, y = at.y * GRID;
   if (c) return c.rot % 2 ? { x, y, textX: x - 9, textY: y + 4, anchor: 'end' } : { x, y, textX: x, textY: y + 18, anchor: 'middle' };
-  const lines = [...doc.wires, ...doc.comps.filter((o) => !isProbe(o)).flatMap((o) => { const [a, b, base] = terminals(o); return [[...a, ...b], ...(o.type === 'relay' ? [terminals(o).slice(2).flat()] : base ? [[o.x, o.y, ...base]] : [])]; })];
+  const lines = [...doc.wires, ...doc.comps.filter((o) => !isProbe(o)).flatMap((o) => { const [a, b, base] = terminals(o); return [[...a, ...b], ...(o.type === 'relay' ? [terminals(o).slice(2, 4).flat(), terminals(o).slice(3).flat()] : base ? [[o.x, o.y, ...base]] : [])]; })];
   const goes = (dx, dy) => lines.some(([x1, y1, x2, y2]) => { const px = at.x + dx / 2, py = at.y + dy / 2; return px >= Math.min(x1, x2) && px <= Math.max(x1, x2) && py >= Math.min(y1, y2) && py <= Math.max(y1, y2); });
   return !goes(0, 1) ? { x, y, textX: x, textY: y + 18, anchor: 'middle' } : { x, y, textX: x - 9, textY: y + (goes(-1, 0) ? 17 : 4), anchor: 'end' };
 }
@@ -128,7 +129,7 @@ const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter' || isProbe
 
 /**
  * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow,
- * closed: ids of the relays whose contact is closed,
+ * closed: ids of the relays whose coil has pulled the contact,
  * colors: Map(id of a probe => the color of its curve), zeros: where the potential is zero, as the simulation gives them }
  */
 export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [], colors = new Map(), closed = [] } = {}) {
@@ -153,7 +154,7 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     const dots = `stroke="${p.flow}" stroke-width="6" stroke-dasharray="0 20" stroke-linecap="round" visibility="hidden"`;
     doc.wires.forEach(([x1, y1, x2, y2], i) => out.push(`<path data-flow-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" ${dots}/>`));
     for (const c of doc.comps) if (!isProbe(c)) {
-      const legs = c.type === 'npn' ? [[c.id, 'M-40 0H-20'], [`${c.id},${-c.id}`, 'M20 0H40'], [-c.id, c.flip ? 'M0 -40V-20' : 'M0 40V20']] : [[c.id, 'M-40 0H-20M20 0H40'], ...(c.type === 'relay' ? [[-c.id, c.flip ? 'M-40 40H-20M20 40H40' : 'M-40 -40H-20M20 -40H40']] : [])];
+      const legs = c.type === 'npn' ? [[c.id, 'M-40 0H-20'], [`${c.id},${-c.id}`, 'M20 0H40'], [-c.id, c.flip ? 'M0 -40V-20' : 'M0 40V20']] : [[c.id, 'M-40 0H-20M20 0H40'], ...(c.type === 'relay' ? [[contactsOf(c.id), 40, 'M-40 ', 'H-20'], [contactsOf(c.id)[0], 40, 'M20 ', 'H40'], [contactsOf(c.id)[1], 60, 'M20 ', 'H40']].map(([ids, y, from, to]) => [ids, from + (c.flip ? y : -y) + to]) : [])];
       for (const [ids, d] of legs) out.push(`<path data-flow-comp="${ids}" transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})" d="${d}" ${dots}/>`);
     }
   }

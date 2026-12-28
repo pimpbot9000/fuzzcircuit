@@ -53,6 +53,11 @@ const recipes = {
     comps: [['battery', 0, 4, 1, { u: 6 }], ['switch', 3, 0, 0], ['relay', 6, 4, 1], ['lamp', 11, 0, 0, { u: 3.5 }], ['battery', 14, 4, 1, { u: 4.5 }]],
     wires: [[0, 0, 0, 2], [0, 0, 1, 0], [5, 0, 6, 0], [6, 0, 6, 2], [0, 6, 0, 8], [0, 8, 6, 8], [6, 6, 6, 8], [8, 0, 8, 2], [8, 0, 9, 0], [13, 0, 14, 0], [14, 0, 14, 2], [8, 6, 8, 8], [8, 8, 14, 8], [14, 6, 14, 8]],
   },
+  blinker: { // at rest the contact charges the capacitor, until the coil pulls it over to the LED and the capacitor runs down
+    comps: [['capacitor', 8, 0, 0, { c: 1e-3, scopeU: true }], ['relay', 8, 4, 2, { r: 400, pull: 0.016 }], ['resistor', 0, 3, 1, { r: 100 }], ['resistor', 3, 10, 1, { r: 330 }], ['led', 3, 14, 1], ['battery', 13, 11, 1, { u: 9 }]],
+    wires: [[0, 0, 6, 0], [0, 0, 0, 1], [6, 0, 6, 4], [10, 0, 10, 4], [10, 0, 16, 0], [16, 0, 16, 16], [0, 5, 0, 7], [0, 7, 6, 7], [3, 6, 6, 6], [3, 6, 3, 8], [10, 6, 13, 6], [13, 6, 13, 9], [13, 13, 13, 16], [3, 16, 16, 16]],
+    window: 2, scope: false,
+  },
   amplifier: {
     window: 0.1, speed: 0.01,
     comps: [['ac', -1, 9, 1, { u: 0.1 }], ['resistor', 1, 7, 0, { r: 10000 }], ['capacitor', 5, 7, 0, { c: 1e-6 }], ['resistor', 7, 3, 1, { r: 180000 }], ['resistor', 10, 3, 1, { r: 1000 }], ['npn', 10, 7, 1], ['battery', 17, 6, 1, { u: 9 }],

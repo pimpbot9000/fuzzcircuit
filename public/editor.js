@@ -94,7 +94,7 @@ export function createEditor(svg, app) {
   function bodyAt(c, [x, y]) {
     const [u, v] = c.rot % 2 ? [y - c.y, x - c.x] : [x - c.x, y - c.y];
     if (c.type === 'npn') { const [bx, by] = terminals(c)[2]; if (Math.abs(x - (c.x + bx) / 2) < 1 && Math.abs(y - (c.y + by) / 2) < 1) return true; } // the leg of the base
-    if (c.type === 'relay') { const [cx, cy] = terminals(c)[2], [ax, ay] = terminals(c)[0], beside = ((x - c.x) * (cx - ax) + (y - c.y) * (cy - ay)) / 2; return Math.abs(u) < 1.9 && beside > -1 && beside < 2.8; }
+    if (c.type === 'relay') { const [cx, cy] = terminals(c)[2], [ax, ay] = terminals(c)[0], beside = ((x - c.x) * (cx - ax) + (y - c.y) * (cy - ay)) / 2; return Math.abs(u) < 1.9 && beside > -1 && beside < 3.4; }
     return Math.abs(u) < 1.9 && Math.abs(v) < 1;
   }
   const componentAt = (p) => probeAt(p) || app.doc.comps.findLast((c) => !isProbe(c) && bodyAt(c, p));

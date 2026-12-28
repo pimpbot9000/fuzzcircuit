@@ -1,7 +1,7 @@
 // The side panel: values and readings of the chosen component.
 import { t, localNumber } from './i18n.js';
 import { UNITS, unitFor, given, measured, parse } from './format.js';
-import { LIMITS, LED_COLORS, isWide } from './model.js';
+import { LIMITS, LED_COLORS, isWide, contactsOf } from './model.js';
 import { hasValue, LED } from './symbols.js';
 import { thresholdOf } from './solver.js';
 
@@ -172,7 +172,7 @@ export function createInspector(root, app) {
       }
       root.replaceChildren(...parts);
     },
-    /** closed: the ids of the relays whose contact is closed */
+    /** closed: the ids of the relays whose coil has pulled the contact */
     update(reading, alternating, closed) {
       if (!cells || !shown) return;
       const r = reading(shown);
@@ -190,7 +190,7 @@ export function createInspector(root, app) {
       if (shown.type === 'relay') {
         cells.ucoil.textContent = measured(r.v, 'V'); cells.icoil.textContent = measured(r.i, 'A');
         cells.contact.textContent = t(closed.includes(shown.id) ? 'contact.closed' : 'contact.open');
-        cells.icontact.textContent = measured(reading({ ...shown, id: -shown.id }).i, 'A');
+        cells.icontact.textContent = measured(contactsOf(shown.id).reduce((sum, id) => sum + reading({ ...shown, id }).i, 0), 'A');
       }
       cells.effective.hidden = !alternating || ['ammeter', 'voltmeter', 'probe'].includes(shown.type);
     },

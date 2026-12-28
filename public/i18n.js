@@ -28,7 +28,7 @@ const texts = {
     'area': 'Kytkentäkaavio',
 
     'example.lamp': 'Lampun virta ja jännitehäviö', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä',
-    'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä', 'example.transistor': 'Transistori kytkimenä', 'example.transistorLed': 'Transistori ja LED', 'example.relay': 'Rele ohjaa lamppua', 'example.amplifier': 'Transistorivahvistin', 'example.fuzz': 'Fuzz Face',
+    'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä', 'example.transistor': 'Transistori kytkimenä', 'example.transistorLed': 'Transistori ja LED', 'example.relay': 'Rele ohjaa lamppua', 'example.blinker': 'Rele vilkuttaa LEDiä', 'example.amplifier': 'Transistorivahvistin', 'example.fuzz': 'Fuzz Face',
 
     'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
     'time.normal': 'Normaali nopeus', 'time.slow': '1/{n} nopeus',
@@ -46,14 +46,14 @@ const texts = {
     'field.voltage': 'Jännite', 'field.effective': 'Tehollinen jännite', 'field.frequency': 'Taajuus', 'field.internal': 'Sisäinen resistanssi',
     'field.resistance': 'Resistanssi', 'field.maximum': 'Suurin resistanssi', 'field.position': 'Säätö',
     'ratings': 'Nimellisarvot', 'field.ratedVoltage': 'Nimellisjännite', 'field.ratedCurrent': 'Nimellisvirta', 'field.heats': 'Hehkulanka lämpenee',
-    'field.beta': 'Virtavahvistus β', 'field.coil': 'Käämin resistanssi', 'field.pull': 'Virta, joka vetää koskettimen kiinni', 'field.capacitance': 'Kapasitanssi', 'field.inductance': 'Induktanssi', 'field.color': 'Väri', 'field.maxCurrent': 'Suurin sallittu virta', 'field.burns': 'Voi palaa', 'threshold': 'kynnysjännite noin {u}',
+    'field.beta': 'Virtavahvistus β', 'field.coil': 'Käämin resistanssi', 'field.pull': 'Virta, joka vetää koskettimen', 'field.capacitance': 'Kapasitanssi', 'field.inductance': 'Induktanssi', 'field.color': 'Väri', 'field.maxCurrent': 'Suurin sallittu virta', 'field.burns': 'Voi palaa', 'threshold': 'kynnysjännite noin {u}',
     'burnt': 'LED paloi, koska virta oli yli {i}. Pienennä virtaa sarjavastuksella.', 'led.replace': 'Vaihda uusi LED', 'say.burnt': 'LED paloi: liian suuri virta', 'field.mode': 'Mittari näyttää',
     'mode.auto': 'Automaattinen', 'mode.mean': 'Tasa-arvo (=)', 'mode.rms': 'Tehollisarvo (~)',
     'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
     'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
     'invalid': 'Kirjoita luku väliltä {min} – {max}.',
     'probe.measures': 'Lukema kaaviossa', 'probe.graph': 'Kuvaaja alhaalla', 'probe.note': 'Potentiaali on 0 V jännitelähteen miinusnavassa. Voit raahata 0 V -merkin muualle piiriin. Haarautumispisteessä virta on pisteeseen tulevien virtojen summa.',
-    'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.ube': 'Jännite U_BE', 'reading.uce': 'Jännite U_CE', 'reading.ib': 'Kantavirta I_B', 'reading.ic': 'Kollektorivirta I_C', 'reading.mean': 'Keskiarvot', 'reading.ucoil': 'Käämin jännite', 'reading.icoil': 'Käämin virta', 'reading.contact': 'Kosketin', 'reading.icontact': 'Koskettimen virta', 'contact.open': 'auki', 'contact.closed': 'kiinni', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
+    'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.ube': 'Jännite U_BE', 'reading.uce': 'Jännite U_CE', 'reading.ib': 'Kantavirta I_B', 'reading.ic': 'Kollektorivirta I_C', 'reading.mean': 'Keskiarvot', 'reading.ucoil': 'Käämin jännite', 'reading.icoil': 'Käämin virta', 'reading.contact': 'Kosketin', 'reading.icontact': 'Koskettimen virta', 'contact.open': 'levossa', 'contact.closed': 'vetänyt', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.add': 'Oskilloskooppiin', 'scope.u': 'Jännite', 'scope.i': 'Virta',
 
     'scope': 'Oskilloskooppi', 'scope.window': 'Ajan pituus', 'scope.time': 'aika', 'scope.show': 'Näytä oskilloskooppi', 'scope.hide': 'Piilota oskilloskooppi',
@@ -90,7 +90,7 @@ const texts = {
     'area': 'Circuit diagram',
 
     'example.lamp': 'Current and voltage drop of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED',
-    'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC', 'example.transistor': 'Transistor as a switch', 'example.transistorLed': 'Transistor and LED', 'example.relay': 'A relay controls a lamp', 'example.amplifier': 'Transistor amplifier', 'example.fuzz': 'Fuzz Face',
+    'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC', 'example.transistor': 'Transistor as a switch', 'example.transistorLed': 'Transistor and LED', 'example.relay': 'A relay controls a lamp', 'example.blinker': 'A relay flashes an LED', 'example.amplifier': 'Transistor amplifier', 'example.fuzz': 'Fuzz Face',
 
     'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',
     'time.normal': 'Normal speed', 'time.slow': '1/{n} speed',
@@ -108,14 +108,14 @@ const texts = {
     'field.voltage': 'Voltage', 'field.effective': 'Effective voltage (RMS)', 'field.frequency': 'Frequency', 'field.internal': 'Internal resistance',
     'field.resistance': 'Resistance', 'field.maximum': 'Maximum resistance', 'field.position': 'Setting',
     'ratings': 'Rated values', 'field.ratedVoltage': 'Rated voltage', 'field.ratedCurrent': 'Rated current', 'field.heats': 'The filament heats up',
-    'field.beta': 'Current gain β', 'field.coil': 'Resistance of the coil', 'field.pull': 'Current that closes the contact', 'field.capacitance': 'Capacitance', 'field.inductance': 'Inductance', 'field.color': 'Colour', 'field.maxCurrent': 'Largest allowed current', 'field.burns': 'Can burn out', 'threshold': 'threshold voltage about {u}',
+    'field.beta': 'Current gain β', 'field.coil': 'Resistance of the coil', 'field.pull': 'Current that pulls the contact', 'field.capacitance': 'Capacitance', 'field.inductance': 'Inductance', 'field.color': 'Colour', 'field.maxCurrent': 'Largest allowed current', 'field.burns': 'Can burn out', 'threshold': 'threshold voltage about {u}',
     'burnt': 'The LED burnt out because the current was over {i}. Use a series resistor to limit the current.', 'led.replace': 'Put in a new LED', 'say.burnt': 'The LED burnt out: too much current', 'field.mode': 'The meter shows',
     'mode.auto': 'Automatic', 'mode.mean': 'Mean value (=)', 'mode.rms': 'Effective value (~)',
     'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
     'switch.open': 'Open the switch', 'switch.close': 'Close the switch',
     'invalid': 'Enter a number from {min} to {max}.',
     'probe.measures': 'Reading in the diagram', 'probe.graph': 'Graph below', 'probe.note': 'The potential is 0 V at the negative pole of the source. You can drag the 0 V mark elsewhere in the circuit. Where wires branch, the current is the sum of the currents that come to the point.',
-    'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.ube': 'Voltage U_BE', 'reading.uce': 'Voltage U_CE', 'reading.ib': 'Base current I_B', 'reading.ic': 'Collector current I_C', 'reading.mean': 'Mean values', 'reading.ucoil': 'Coil voltage', 'reading.icoil': 'Coil current', 'reading.contact': 'Contact', 'reading.icontact': 'Contact current', 'contact.open': 'open', 'contact.closed': 'closed', 'reading.effective': 'Effective values, mean power',
+    'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.ube': 'Voltage U_BE', 'reading.uce': 'Voltage U_CE', 'reading.ib': 'Base current I_B', 'reading.ic': 'Collector current I_C', 'reading.mean': 'Mean values', 'reading.ucoil': 'Coil voltage', 'reading.icoil': 'Coil current', 'reading.contact': 'Contact', 'reading.icontact': 'Contact current', 'contact.open': 'at rest', 'contact.closed': 'pulled', 'reading.effective': 'Effective values, mean power',
     'scope.add': 'Show on the oscilloscope', 'scope.u': 'Voltage', 'scope.i': 'Current',
 
     'scope': 'Oscilloscope', 'scope.window': 'Length of time', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',

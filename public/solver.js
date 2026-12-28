@@ -6,14 +6,15 @@
 // Voltage is V(a) - V(b), and current is positive from a to b through the element.
 // A transistor goes from its collector a to its emitter b and has a third node, base. The voltage and the current from
 // the base to the emitter are in the results with its id negated.
-// The coil of a relay goes from a to b, and its contact between the nodes from and to. The results of the contact have
-// the negated id.
+// The coil of a relay goes from a to b, and its contact from the node from to the node to, or to the
+// node rest when the coil does not pull. The results of the contact have the ids that contactsOf gives.
+
+import { contactsOf } from './model.js';
 
 const GAMMA = 2 - Math.SQRT2;
 const D = GAMMA / 2; // both stages weigh the new derivative with D * h
 const A = 1 / (GAMMA * (2 - GAMMA));
 const B = A - 1;
-
 const TINY_R = 1e-6;       // ammeters, closed switches and ideal sources
 const CAPACITOR_R = 1e-3;  // keeps the current finite when a capacitor is connected straight to a battery
 const COIL_LEAK = 1e-6;    // S, where the current of a coil goes when a switch opens
@@ -44,9 +45,10 @@ const conducts = (e) => !(e.type === 'switch' && !e.closed);
 export const isDynamic = (elements) => elements.some((e) => ['capacitor', 'inductor', 'ac', 'relay'].includes(e.type));
 const isCoil = (e) => e.type === 'inductor' || e.type === 'relay';
 
-const nodesOf = (e) => e.type === 'npn' ? [e.a, e.b, e.base] : e.type === 'relay' ? [e.a, e.b, e.from, e.to] : [e.a, e.b];
+const nodesOf = (e) => e.type === 'npn' ? [e.a, e.b, e.base] : e.type === 'relay' ? [e.a, e.b, e.from, e.to, e.rest] :
+   [e.a, e.b];
 /** The nodes that a component connects to each other, in groups. */
-const groupsOf = (e) => e.type === 'relay' ? [[e.a, e.b], ...(e.closed ? [[e.from, e.to]] : [])] : conducts(e) ? [nodesOf(e)] : [];
+const groupsOf = (e) => e.type === 'relay' ? [[e.a, e.b], [e.from, e.closed ? e.to : e.rest]] : conducts(e) ? [nodesOf(e)] : [];
 const fresh = { v: 0, i: 0, heat: 0, vd: 0, be: 0, bc: 0, arm: 0, on: false };
 
 /** SPICE's limit on how far the exponential of a junction may jump from one round to the next. */
@@ -114,7 +116,7 @@ export class Simulation {
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
       ? old.get(e.id) : { type: e.type, ...fresh }]));
-    this.ids = [...this.elements.flatMap((e) => e.type === 'npn' || e.type === 'relay' ? [e.id, -e.id] : [e.id]), ...probes.map((e) => e.id)];
+    this.ids = [...this.elements.flatMap((e) => e.type === 'npn' ? [e.id, -e.id] : e.type === 'relay' ? [e.id, ...contactsOf(e.id)] : [e.id]), ...probes.map((e) => e.id)];
     for (const e of this.elements) if (e.type === 'relay') Object.assign(e, { l: RELAY.l, closed: this.states.get(e.id).on });
     this.burnt = [];
     this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
@@ -159,7 +161,7 @@ export class Simulation {
       if (isStiff(e.type) && conducts(e)) e.row = n++;
       if (e.type === 'diode' || e.type === 'led') e.row = n++; // the node between the junction and its resistance
       if (e.type === 'npn') { e.nbase = this.unknown.get(e.base); e.row = n++; } // the same inside the base
-      if (e.type === 'relay') e.contact = e.closed && { na: this.unknown.get(e.from), nb: this.unknown.get(e.to), row: n++ };
+      if (e.type === 'relay') e.contact = { na: this.unknown.get(e.from), nb: this.unknown.get(e.closed ? e.to : e.rest), row: n++ };
     }
     this.n = n;
   }
@@ -202,7 +204,7 @@ export class Simulation {
           case 'capacitor':
             if (mode === 'dc') { m[e.row][e.row] = 1; break; }
             branch(e, CAPACITOR_R + k / e.c, history(s, 'v', k / e.c)); break;
-          case 'relay': if (e.contact) branch(e.contact, TINY_R, 0); // and the coil:
+          case 'relay': branch(e.contact, TINY_R, 0); // and the coil:
           case 'inductor': { // eslint-disable-line no-fallthrough
             if (mode === 'dc') { conductance(e.na, e.nb, 1 / Math.max(e.r, TINY_R)); break; }
             const q = k / e.l, d = 1 + q * e.r;
@@ -287,9 +289,11 @@ export class Simulation {
       case 'diode': case 'led': out.i = e.burnt ? 0 : (x[e.row] - this.#at(x, e.nb)) / diodeOf(e).rs; break;
       case 'capacitor': out.i = mode === 'dc' ? 0 : x[e.row]; out.inner = v - CAPACITOR_R * out.i; break;
       case 'relay': {
-        const contact = this.results.get(-e.id);
-        contact.v = this.#at(x, this.unknown.get(e.from)) - this.#at(x, this.unknown.get(e.to));
-        contact.i = e.contact ? x[e.contact.row] : 0;
+        contactsOf(e.id).forEach((id, resting) => {
+          const contact = this.results.get(id);
+          contact.v = this.#at(x, this.unknown.get(e.from)) - this.#at(x, this.unknown.get(resting ? e.rest : e.to));
+          contact.i = !resting === Boolean(e.closed) ? x[e.contact.row] : 0;
+        });
       } // and the coil:
       case 'inductor': {
         if (mode === 'dc') { out.i = v / Math.max(e.r, TINY_R); break; }
@@ -349,7 +353,7 @@ export class Simulation {
     }
     if (turned) { this.#index(); this.settle(); }
   }
-  /** The ids of the relays whose contact is closed. */
+  /** The ids of the relays whose coil has pulled the contact. */
   get closed() { return this.elements.filter((e) => e.type === 'relay' && e.closed).map((e) => e.id); }
 
   /** Real time goes by in a circuit where nothing else changes with time. */
@@ -452,7 +456,7 @@ export class Simulation {
   /** The ids of the sources whose poles are joined without any resistance. */
   shorted() {
     const joined = unionFind();
-    for (const e of this.elements) if (e.type === 'ammeter' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b); else if (e.type === 'relay' && e.closed) joined.join(e.from, e.to);
+    for (const e of this.elements) if (e.type === 'ammeter' || (e.type === 'switch' && e.closed)) joined.join(e.a, e.b); else if (e.type === 'relay') joined.join(e.from, e.closed ? e.to : e.rest);
     const ideal = this.elements.filter((e) => isSource(e.type) && !e.r);
     return ideal.filter((e) => (e.u && joined.find(e.a) === joined.find(e.b))
       || Math.abs(this.results.get(e.id).i) > 1e4).map((e) => e.id);

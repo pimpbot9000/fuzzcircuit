@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Simulation } from '../public/solver.js';
+import { example } from '../public/examples.js';
+import { connections } from '../public/model.js';
 
 const near = (value, expected, tolerance = 0.005) => assert.ok(Math.abs(value - expected) <= Math.abs(expected) * tolerance + 1e-8, `${value} should be ${expected}`);
 const battery = (u, r = 0) => ({ id: 1, type: 'battery', a: 1, b: 0, u, r });
@@ -163,7 +165,7 @@ test('currents add up in every node of random transistor circuits', () => {
 });
 
 // ---- Relay ----
-const relaySim = (u, more = {}, load = []) => { const s = new Simulation(); s.load([{ id: 1, type: 'battery', a: 1, b: 0, u, r: 0 }, { id: 2, type: 'switch', a: 1, b: 2, closed: true }, { id: 3, type: 'relay', a: 2, b: 0, from: 4, to: 5, r: 100, pull: 0.03, ...more },
+const relaySim = (u, more = {}, load = []) => { const s = new Simulation(); s.load([{ id: 1, type: 'battery', a: 1, b: 0, u, r: 0 }, { id: 2, type: 'switch', a: 1, b: 2, closed: true }, { id: 3, type: 'relay', a: 2, b: 0, from: 4, to: 5, rest: 7, r: 100, pull: 0.03, ...more },
   { id: 4, type: 'battery', a: 4, b: 6, u: 10, r: 0 }, { id: 5, type: 'resistor', a: 5, b: 6, r: 50 }, ...load]); return s; };
 const elapse = (s, seconds) => { for (let i = 0; i < seconds * 60; i++) s.run(1 / 60, 1 / 60); };
 test('a relay closes the other circuit when the current of its coil is large enough', () => {
@@ -184,7 +186,7 @@ test('the contact stays closed until the current has fallen to a half', () => {
   assert.deepEqual(s.closed, []); assert.ok(Math.abs(s.results.get(5).i) < 1e-9);
 });
 test('an alternating current holds a relay closed, and a diode takes the voltage peak of its coil away', () => {
-  const s = new Simulation(); s.load([{ id: 1, type: 'ac', a: 1, b: 0, u: 9, freq: 50 }, { id: 3, type: 'relay', a: 1, b: 0, from: 2, to: 3, r: 100, pull: 0.03 }]);
+  const s = new Simulation(); s.load([{ id: 1, type: 'ac', a: 1, b: 0, u: 9, freq: 50 }, { id: 3, type: 'relay', a: 1, b: 0, from: 2, to: 3, rest: 4, r: 100, pull: 0.03 }]);
   elapse(s, 0.1); let open = 0; for (let i = 0; i < 60; i++) s.run(1 / 60, 1 / 60, () => { if (!s.closed.length) open++; });
   assert.equal(open, 0);
   for (const diode of [false, true]) {
@@ -195,8 +197,17 @@ test('an alternating current holds a relay closed, and a diode takes the voltage
   }
 });
 test('a relay that cuts its own current buzzes', () => {
-  // The contact feeds the coil of the second relay, whose contact shorts the first coil through a resistor
-  const s = new Simulation(); s.load([{ id: 1, type: 'battery', a: 1, b: 0, u: 6, r: 0 }, { id: 2, type: 'resistor', a: 1, b: 2, r: 50 }, { id: 3, type: 'relay', a: 2, b: 0, from: 2, to: 0, r: 100, pull: 0.03 }]);
+  const s = new Simulation(); s.load([{ id: 1, type: 'battery', a: 1, b: 0, u: 6, r: 0 }, { id: 3, type: 'relay', a: 2, b: 0, from: 1, to: 3, rest: 2, r: 100, pull: 0.03 }]);
   let turns = 0, was = false; for (let i = 0; i < 60; i++) s.run(1 / 60, 1 / 60, () => { const now = s.closed.length > 0; if (now !== was) turns++; was = now; assert.ok(Number.isFinite(s.results.get(3).i)); });
   assert.ok(turns > 40 && turns < 250, String(turns));
+});
+test('the current of the contact goes to one side at a time, and the example flashes its LED about twice a second', () => {
+  const s = relaySim(6, {}, [{ id: 6, type: 'resistor', a: 7, b: 6, r: 100 }]);
+  assert.ok(Math.abs(s.results.get(-3.5).i - 0.1) < 1e-5 && s.results.get(-3).i === 0);
+  elapse(s, 0.2);
+  assert.ok(Math.abs(s.results.get(-3).i - 0.2) < 1e-5 && s.results.get(-3.5).i === 0);
+  const { doc } = example('blinker'), q = new Simulation(); q.load(connections(doc).elements);
+  const led = doc.comps.find((c) => c.type === 'led').id; let flashes = 0, on = false, most = 0;
+  for (let i = 0; i < 300; i++) q.run(1 / 60, 1 / 60, () => { const { i } = q.results.get(led); most = Math.max(most, i); if (i > 0.005 && !on) flashes++; on = i > 0.005; });
+  assert.ok(flashes >= 9 && flashes <= 14 && most > 0.018 && most < 0.025, `${flashes} ${most}`);
 });
