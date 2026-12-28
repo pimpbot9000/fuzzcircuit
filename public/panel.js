@@ -1,7 +1,7 @@
 // The side panel: values and readings of the chosen component.
 import { t, localNumber } from './i18n.js';
 import { UNITS, unitFor, given, measured, parse } from './format.js';
-import { LIMITS, LED_COLORS, isWide, contactsOf } from './model.js';
+import { LIMITS, LED_COLORS, isWide, currentId } from './model.js';
 import { hasValue, LED } from './symbols.js';
 import { thresholdOf } from './solver.js';
 
@@ -182,7 +182,7 @@ export function createInspector(root, app) {
       cells.i.textContent = measured(delivers && !alternating ? -r.i || 0 : r.i, 'A');
       cells.p.textContent = measured(delivers ? -r.p || 0 : r.p, 'W');
       if (shown.type === 'npn') {
-        const base = reading({ ...shown, id: -shown.id });
+        const base = reading({ ...shown, id: currentId(shown.id, 'base') });
         cells.ube.textContent = measured(base.v, 'V'); cells.uce.textContent = measured(r.v, 'V');
         cells.ib.textContent = measured(base.i, 'A'); cells.ic.textContent = measured(r.i, 'A');
         cells.p.textContent = measured(r.p + base.p, 'W');
@@ -190,7 +190,7 @@ export function createInspector(root, app) {
       if (shown.type === 'relay') {
         cells.ucoil.textContent = measured(r.v, 'V'); cells.icoil.textContent = measured(r.i, 'A');
         cells.contact.textContent = t(closed.includes(shown.id) ? 'contact.closed' : 'contact.open');
-        cells.icontact.textContent = measured(contactsOf(shown.id).reduce((sum, id) => sum + reading({ ...shown, id }).i, 0), 'A');
+        cells.icontact.textContent = measured(['pulled', 'rest'].reduce((sum, branch) => sum + reading({ ...shown, id: currentId(shown.id, branch) }).i, 0), 'A');
       }
       cells.effective.hidden = !alternating || ['ammeter', 'voltmeter', 'probe'].includes(shown.type);
     },

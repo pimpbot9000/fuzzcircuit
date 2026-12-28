@@ -1,5 +1,5 @@
 // Draws the circuit as SVG. Colors are written into the elements, so the same picture works outside the page.
-import { terminals, points, contactsOf, isProbe, probeDirection, sideOf } from './model.js';
+import { terminals, points, currentsOf, isProbe, probeDirection, sideOf } from './model.js';
 import { given } from './format.js';
 
 export const GRID = 20;
@@ -154,7 +154,10 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     const dots = `stroke="${p.flow}" stroke-width="6" stroke-dasharray="0 20" stroke-linecap="round" visibility="hidden"`;
     doc.wires.forEach(([x1, y1, x2, y2], i) => out.push(`<path data-flow-wire="${i}" d="M${px(x1)} ${px(y1)}L${px(x2)} ${px(y2)}" ${dots}/>`));
     for (const c of doc.comps) if (!isProbe(c)) {
-      const legs = c.type === 'npn' ? [[c.id, 'M-40 0H-20'], [`${c.id},${-c.id}`, 'M20 0H40'], [-c.id, c.flip ? 'M0 -40V-20' : 'M0 40V20']] : [[c.id, 'M-40 0H-20M20 0H40'], ...(c.type === 'relay' ? [[contactsOf(c.id), 40, 'M-40 ', 'H-20'], [contactsOf(c.id)[0], 40, 'M20 ', 'H40'], [contactsOf(c.id)[1], 60, 'M20 ', 'H40']].map(([ids, y, from, to]) => [ids, from + (c.flip ? y : -y) + to]) : [])];
+      // The legs of the component, and the currents in each of them
+      const [first, ...others] = currentsOf(c), side = (y) => c.flip ? y : -y;
+      const legs = c.type === 'npn' ? [[first, 'M-40 0H-20'], [[first, ...others], 'M20 0H40'], [others, `M0 ${side(-40)}V${side(-20)}`]]
+        : [[first, 'M-40 0H-20M20 0H40'], ...(c.type === 'relay' ? [[others, `M-40 ${side(40)}H-20`], [others[0], `M20 ${side(40)}H40`], [others[1], `M20 ${side(60)}H40`]] : [])];
       for (const [ids, d] of legs) out.push(`<path data-flow-comp="${ids}" transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})" d="${d}" ${dots}/>`);
     }
   }

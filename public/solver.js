@@ -5,11 +5,11 @@
 // An element is { id, type, a, b, ...values }, where a and b are node numbers.
 // Voltage is V(a) - V(b), and current is positive from a to b through the element.
 // A transistor goes from its collector a to its emitter b and has a third node, base. The voltage and the current from
-// the base to the emitter are in the results with its id negated.
+// the base to the emitter are in the results as its branch 'base'.
 // The coil of a relay goes from a to b, and its contact from the node from to the node to, or to the
-// node rest when the coil does not pull. The results of the contact have the ids that contactsOf gives.
+// node rest when the coil does not pull. The results of the contact are the branches 'pulled' and 'rest'.
 
-import { contactsOf } from './model.js';
+import { currentsOf, currentId } from './model.js';
 
 const GAMMA = 2 - Math.SQRT2;
 const D = GAMMA / 2; // both stages weigh the new derivative with D * h
@@ -116,7 +116,7 @@ export class Simulation {
     const old = this.states;
     this.states = new Map(this.elements.map((e) => [e.id, old.get(e.id)?.type === e.type
       ? old.get(e.id) : { type: e.type, ...fresh }]));
-    this.ids = [...this.elements.flatMap((e) => e.type === 'npn' ? [e.id, -e.id] : e.type === 'relay' ? [e.id, ...contactsOf(e.id)] : [e.id]), ...probes.map((e) => e.id)];
+    this.ids = [...this.elements.flatMap(currentsOf), ...probes.map((e) => e.id)];
     for (const e of this.elements) if (e.type === 'relay') Object.assign(e, { l: RELAY.l, closed: this.states.get(e.id).on });
     this.burnt = [];
     this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
@@ -289,11 +289,11 @@ export class Simulation {
       case 'diode': case 'led': out.i = e.burnt ? 0 : (x[e.row] - this.#at(x, e.nb)) / diodeOf(e).rs; break;
       case 'capacitor': out.i = mode === 'dc' ? 0 : x[e.row]; out.inner = v - CAPACITOR_R * out.i; break;
       case 'relay': {
-        contactsOf(e.id).forEach((id, resting) => {
-          const contact = this.results.get(id);
-          contact.v = this.#at(x, this.unknown.get(e.from)) - this.#at(x, this.unknown.get(resting ? e.rest : e.to));
-          contact.i = !resting === Boolean(e.closed) ? x[e.contact.row] : 0;
-        });
+        for (const [branch, node, on] of [['pulled', e.to, e.closed], ['rest', e.rest, !e.closed]]) {
+          const contact = this.results.get(currentId(e.id, branch));
+          contact.v = this.#at(x, this.unknown.get(e.from)) - this.#at(x, this.unknown.get(node));
+          contact.i = on ? x[e.contact.row] : 0;
+        }
       } // and the coil:
       case 'inductor': {
         if (mode === 'dc') { out.i = v / Math.max(e.r, TINY_R); break; }
@@ -303,7 +303,7 @@ export class Simulation {
         break;
       }
       case 'npn': {
-        const { line } = s, be = x[e.row] - this.#at(x, e.nb), bc = x[e.row] - this.#at(x, e.na), second = this.results.get(-e.id);
+        const { line } = s, be = x[e.row] - this.#at(x, e.nb), bc = x[e.row] - this.#at(x, e.na), second = this.results.get(currentId(e.id, 'base'));
         out.i = line.fixed + line.be * be - line.bc * bc - line.gBc * bc - line.iBc;
         second.v = this.#at(x, e.nbase) - this.#at(x, e.nb);
         second.i = (this.#at(x, e.nbase) - x[e.row]) / NPN.rb;

@@ -124,7 +124,7 @@ const drive = (rb, rc, beta = 100, u = 9) => npnSim([
   { id: 3, type: 'resistor', a: 1, b: 3, r: rc }, { id: 4, type: 'npn', a: 3, b: 0, base: 2, beta }]);
 test('a transistor multiplies the base current until it saturates', () => {
   for (const beta of [50, 100, 300]) {
-    const s = drive(1e6, 1000, beta), c = s.reading(4), b = s.reading(-4);
+    const s = drive(1e6, 1000, beta), c = s.reading(4), b = s.reading('4:base');
     assert.ok(Math.abs(c.i / b.i - beta) < beta * 1e-3, `${c.i / b.i}`);
     assert.ok(b.v > 0.55 && b.v < 0.75, String(b.v));
     assert.ok(Math.abs(b.i - (9 - b.v) / 1e6) < 1e-10 && Math.abs(c.i - (9 - c.v) / 1000) < 1e-9);
@@ -154,7 +154,7 @@ test('currents add up in every node of random transistor circuits', () => {
       const { i } = s.reading(e.id); most = Math.max(most, Math.abs(i));
       sum[e.a] -= i; sum[e.b] += i;
       if (e.type !== 'npn') continue;
-      const c = s.reading(e.id), b = s.reading(-e.id), state = s.states.get(e.id);
+      const c = s.reading(e.id), b = s.reading(`${e.id}:base`), state = s.states.get(e.id);
       sum[e.base] -= b.i; sum[e.b] += b.i; most = Math.max(most, Math.abs(b.i));
       // The junctions really have the currents that Ebers and Moll give
       const f = 1e-14 * (Math.exp(state.be / 0.02585) - 1), r = 1e-14 * (Math.exp(state.bc / 0.02585) - 1);
@@ -174,7 +174,7 @@ test('a relay closes the other circuit when the current of its coil is large eno
   elapse(s, 0.2);
   assert.deepEqual(s.closed, [3]);
   assert.ok(Math.abs(s.results.get(3).i - 0.06) < 1e-5 && Math.abs(s.results.get(5).i - 0.2) < 1e-5);
-  assert.ok(Math.abs(s.results.get(-3).i - 0.2) < 1e-5);
+  assert.ok(Math.abs(s.results.get('3:pulled').i - 0.2) < 1e-5);
   const weak = relaySim(2.5); elapse(weak, 0.2);
   assert.deepEqual(weak.closed, []);
 });
@@ -203,9 +203,9 @@ test('a relay that cuts its own current buzzes', () => {
 });
 test('the current of the contact goes to one side at a time, and the example flashes its LED about twice a second', () => {
   const s = relaySim(6, {}, [{ id: 6, type: 'resistor', a: 7, b: 6, r: 100 }]);
-  assert.ok(Math.abs(s.results.get(-3.5).i - 0.1) < 1e-5 && s.results.get(-3).i === 0);
+  assert.ok(Math.abs(s.results.get('3:rest').i - 0.1) < 1e-5 && s.results.get('3:pulled').i === 0);
   elapse(s, 0.2);
-  assert.ok(Math.abs(s.results.get(-3).i - 0.2) < 1e-5 && s.results.get(-3.5).i === 0);
+  assert.ok(Math.abs(s.results.get('3:pulled').i - 0.2) < 1e-5 && s.results.get('3:rest').i === 0);
   const { doc } = example('blinker'), q = new Simulation(); q.load(connections(doc).elements);
   const led = doc.comps.find((c) => c.type === 'led').id; let flashes = 0, on = false, most = 0;
   for (let i = 0; i < 300; i++) q.run(1 / 60, 1 / 60, () => { const { i } = q.results.get(led); most = Math.max(most, i); if (i > 0.005 && !on) flashes++; on = i > 0.005; });

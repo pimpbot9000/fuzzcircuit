@@ -103,7 +103,7 @@ test('the wires follow all the terminals of a transistor and a relay', () => {
 });
 test('the current of an emitter is that of the collector and the base together', () => {
   const start = example('transistor').doc, q = start.comps.find((c) => c.type === 'npn');
-  const flow = wireCurrents(start)((id) => ({ [q.id]: 5, [-q.id]: 1 })[id] || 0);
+  const flow = wireCurrents(start)((id) => ({ [q.id]: 5, [`${q.id}:base`]: 1 })[id] || 0);
   const at = start.wires.findIndex((w) => w.join() === '0,9,10,9' || w.join() === '10,9,0,9');
   assert.ok(at >= 0);
   const probe = { ...newComponent(start, 'probe', 10, 9), current: true };

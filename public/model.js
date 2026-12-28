@@ -5,9 +5,9 @@
 // and turns clockwise. The first terminal is the positive one, or the anode.
 // A transistor lies between its collector and its emitter in the same way, and its base is a third terminal beside it.
 // Two currents go through it: from the collector to the emitter with its own id, and from the base to the emitter with
-// the same id negated.
+// a name of its own, which currentId gives.
 // A relay is its coil, and beside it lies the contact with three terminals more: the current comes in at the first, and goes
-// to the second when the coil pulls and to the third at rest. Those two currents have the ids that contactsOf gives.
+// to the second when the coil pulls and to the third at rest. Those two currents are 'pulled' and 'rest'.
 
 export const TYPES = {
   battery: { letter: 'E', values: { u: 1.5, r: 0 } },
@@ -61,11 +61,18 @@ export const isWide = (c) => c.type === 'npn' || c.type === 'relay'; // more tha
 const isFar = (end) => end % 2 === 1 || end === 4; // in the direction to which the component points
 const outwards = (c, end) => end === 2 && c.type === 'npn' ? sideOf(c) : isFar(end) ? c.rot : (c.rot + 2) % 4;
 /** The ids of the currents that go through a component. */
-export const currentsOf = (c) => isProbe(c) ? [] : c.type === 'npn' ? [c.id, -c.id] : c.type === 'relay' ? [c.id, ...contactsOf(c.id)] : [c.id];
-/** The ids of the currents in the contact of a relay: when it is pulled, and at rest. */
-export const contactsOf = (id) => [-id, -id - 0.5];
+export const currentsOf = (c) => isProbe(c) ? [] : [c.id, ...(BRANCHES[c.type] || []).map((branch) => currentId(c.id, branch))];
+/** The other currents of a component than the one from its first terminal to the second, which has the id of the component. */
+const BRANCHES = { npn: ['base'], relay: ['pulled', 'rest'] };
+/** What such a current is called among the results, for example "3:base". */
+export const currentId = (id, branch) => `${id}:${branch}`;
 /** The current that comes out of a terminal, as a sum [[id, factor]] of the currents that go through components. */
-const outOf = (c, end) => c.type === 'relay' ? (end < 2 ? [c.id] : end === 2 ? contactsOf(c.id) : [contactsOf(c.id)[end - 3]]).map((id) => [id, isFar(end) ? 1 : -1]) : end === 2 ? [[-c.id, -1]] : currentsOf(c).slice(0, end ? 2 : 1).map((id) => [id, end ? 1 : -1]);
+const outOf = (c, end) => {
+  const [first, ...others] = currentsOf(c), signed = (ids) => ids.map((id) => [id, isFar(end) ? 1 : -1]);
+  if (c.type === 'relay') return signed(end < 2 ? [first] : end === 2 ? others : [others[end - 3]]);
+  if (c.type === 'npn') return signed([[first], [first, ...others], others][end]); // both go out of the emitter
+  return signed(first === undefined ? [] : [first]);
+};
 const total = (parts, currentOf) => parts.reduce((sum, [id, factor]) => sum + factor * currentOf(id), 0);
 const ENDS = ['a', 'b', 'base', 'from', 'to', 'rest']; // the nodes of an element, of which most have only a and b
 const endsOf = (c) => c.type === 'relay' ? ['a', 'b', 'from', 'to', 'rest'] : ENDS.slice(0, c.type === 'npn' ? 3 : 2);

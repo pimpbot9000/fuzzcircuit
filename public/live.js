@@ -17,7 +17,7 @@ export function createLive(drawing) {
       parts = {
         readings: all('data-label').map((g) => [Number(g.dataset.label), g.querySelector('.reading')]).filter(([, text]) => text),
         glows: all('data-glow').map((g) => [Number(g.dataset.glow), g, drawing.querySelector(`#circuit [data-comp="${g.dataset.glow}"] .bulb`)]),
-        wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [g.dataset.flowComp.split(',').map(Number), g]),
+        wires: all('data-flow-wire'), comps: all('data-flow-comp').map((g) => [g.dataset.flowComp.split(',').map((id) => Number(id) || id), g]),
       };
       wireDots.length = parts.wires.length;
     },
