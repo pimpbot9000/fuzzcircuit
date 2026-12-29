@@ -149,7 +149,7 @@ function showParts() {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
   $('clear').disabled = $('copy').disabled = $('copy-more').disabled = $('share').disabled = $('download').disabled = !app.doc.comps.length && !app.doc.wires.length;
   $('warning').hidden = !warned().size; $('warning').textContent = t('warn.short');
-  $('speed').hidden = $('scope-time').hidden = $('clock').hidden = !sim.dynamic;
+  $('speed').hidden = $('clock').hidden = !sim.dynamic;
   $('stop').disabled = state === 'stop';
   showOptions();
   $('grid-style').toggleAttribute('data-lines', gridLines);
@@ -321,7 +321,7 @@ const ACTIONS = {
 
 function setSpeed(value) { speed = SPEEDS.includes(value) ? value : 1; showSpeed(); }
 /** The same choice is beside the play button and in the oscilloscope, which is alone in the demo mode. */
-function showSpeed() { for (const id of ['speed', 'scope-speed']) $(id).value = String(speed); }
+function showSpeed() { $('speed').value = String(speed); }
 function setWindow(value) { scope.window = WINDOWS.includes(value) ? value : 5; $('window').value = String(scope.window); scope.clear(); }
 
 /** Replaces the whole circuit. */
@@ -462,7 +462,7 @@ function mend() {
 }
 $('stop').onclick = () => { mend(); sim.reset(); scope.clear(); live.restart(); setState('stop'); };
 $('trigger').onclick = () => { scope.chosen = !scope.held(sim.period, speed); showTrigger(); };
-for (const id of ['speed', 'scope-speed']) $(id).onchange = () => { setSpeed(Number($(id).value)); save(); refresh(true); };
+$('speed').onchange = () => { setSpeed(Number($('speed').value)); save(); refresh(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
 $('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('.controls')) { showScope(!scopeOpen); save(); } };
 
@@ -569,7 +569,7 @@ addEventListener('hashchange', openLink);
 function fillLists() {
   const option = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
   $('examples').replaceChildren(Object.assign(option('', t('examples')), { hidden: true }), ...EXAMPLES.map((name) => option(name, t(`example.${name}`))));
-  for (const id of ['speed', 'scope-speed']) $(id).replaceChildren(...SPEEDS.map((v) => option(v, v === 1 ? t('time.normal') : t('time.slow', { n: Math.round(1 / v) }))));
+  $('speed').replaceChildren(...SPEEDS.map((v) => option(v, v === 1 ? t('time.normal') : t('time.slow', { n: Math.round(1 / v) }))));
   $('window').replaceChildren(...WINDOWS.map((v) => option(v, v < 1 ? `${v * 1000} ms` : `${v} s`)));
   showSpeed(); $('window').value = String(scope.window);
   for (const button of document.querySelectorAll('.tools button')) button.title = t(`tip.${button.dataset.tool}`);
