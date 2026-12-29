@@ -80,9 +80,21 @@ const subscript = (name) => name.replace(/\d+$/, (n) => [...n].map((d) => '₀�
 /** The name of these is also the symbol of a quantity, so R₁ = 20 Ω. A lamp or an AC source has two values and no equals sign. */
 const EQUALS = ['battery', 'supply', 'resistor', 'resistorUS', 'rheostat', 'capacitor', 'inductor'];
 
+/** How far a symbol reaches from the line between its terminals (px): on the side that is up when rot is 0, and on the other side. */
+const REACH = { battery: [16, 16], supply: [17, 17], ac: [17, 17], resistor: [9, 9], resistorUS: [9, 9], fuse: [8, 8], rheostat: [17, 17], lamp: [17, 17], ammeter: [17, 17], voltmeter: [17, 17],
+  diode: [11, 11], led: [22, 11], capacitor: [15, 15], inductor: [7, 4], npn: [15, 23], relay: [63, 4] };
+const GAP = 7; // from the edge of a symbol to its text
+
+/** The distance of the text of a component from its middle, on a side of it: 0 right, 1 down, 2 left, 3 up. */
+export function textAt(c, side) {
+  const [near, far] = c.type === 'switch' ? [c.closed ? 4 : 16, 4] : REACH[c.type];
+  const turned = c.flip && ['npn', 'relay'].includes(c.type) ? 2 : 0;
+  return GAP + (side === (c.rot + 3 + turned) % 4 ? near : far);
+}
+
 /** Is there nothing on the right side of an upright component, for a text of this width (px)? */
 function hasRoom(doc, c, width) {
-  const left = c.x + 1, right = c.x + (24 + width) / GRID;
+  const left = c.x + 1, right = c.x + (textAt(c, 0) + width) / GRID;
   const hits = (x1, y1, x2, y2) => x2 > left && x1 < right && y2 > c.y - 0.5 && y1 < c.y + 0.5;
   return !doc.wires.some(([x1, y1, x2, y2]) => hits(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)))
     && !doc.comps.some((o) => { const [w, h] = isSingle(o) ? [1, 1] : o.rot % 2 ? [1, 2] : [2, 1]; return o !== c && !isProbe(o) && hits(o.x - w, o.y - h, o.x + w, o.y + h); });
@@ -113,12 +125,11 @@ function labels(doc, c, p, reading) {
     const oneLine = equals && hasRoom(doc, c, (shownName.length + value.length + 3) * 7.5);
     const lines = [...(oneLine ? [[name, style]] : [...(title ? [[title, style]] : []), ...value.split(/, |\//).filter(Boolean).map((v) => [escape(v), style])]), ...(hasReading ? [[escape(reading), readingStyle]] : [])];
     const left = c.type === 'npn' && sideOf(c) === 0; // the base is on the right
-    const right = c.type === 'relay' && sideOf(c) === 0 ? 74 : 24; // or the contact
-    return lines.map(([content, extra], i) => text(x + (left ? -24 : right), y + 5 + (i - (lines.length - 1) / 2) * 17, left ? 'end' : 'start', content, extra)).join('');
+const at = left ? -textAt(c, 2) : textAt(c, 0);
+    return lines.map(([content, extra], i) => text(x + at, y + 5 + (i - (lines.length - 1) / 2) * 17, left ? 'end' : 'start', content, extra)).join('');
   }
-  if (c.type === 'npn') return text(x, y + (sideOf(c) === 3 ? 31 : -22), 'middle', name, style);
-  if (c.type === 'relay') return text(x, y - (sideOf(c) === 3 ? 74 : 22), 'middle', name, style);
-  return text(x, y - ((c.type === 'led' || (c.type === 'switch' && !c.closed)) && c.rot === 0 ? 26 : c.type === 'switch' ? 14 : 22), 'middle', name, style) + (hasReading ? text(x, y + 33, 'middle', escape(reading), readingStyle) : '');
+  const above = y - textAt(c, 3), below = y + textAt(c, 1) + 10; // the letters are 10 px high
+  return text(x, c.type === 'npn' && sideOf(c) === 3 ? below : above, 'middle', name, style) + (hasReading ? text(x, below, 'middle', escape(reading), readingStyle) : '');
 }
 
 /** Where the mark of zero potential is: its point and its text, in pixels. zero is as the simulation gives it. Null if the drawing has no such place. */
