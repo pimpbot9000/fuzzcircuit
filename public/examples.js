@@ -68,9 +68,9 @@ const recipes = {
   },
   amplifier: {
     window: 0.1, speed: 0.01,
-    comps: [['ac', -1, 9, 1, { u: 0.1 }], ['resistor', 1, 7, 0, { r: 10000 }], ['capacitor', 5, 7, 0, { c: 1e-6 }], ['resistor', 7, 3, 1, { r: 180000 }], ['resistor', 10, 3, 1, { r: 1000 }], ['npn', 10, 7, 1], ['battery', 17, 6, 1, { u: 9 }],
-      ['probe', -1, 7, 3, { name: 'Vin', potential: false, scopeU: true }], ['probe', 13, 5, 0, { name: 'Vout', potential: false, scopeU: true }]],
-    wires: [[7, 1, 17, 1], [7, 5, 7, 7], [7, 7, 8, 7], [10, 5, 13, 5], [17, 1, 17, 4], [17, 8, 17, 11], [-1, 11, 17, 11], [10, 9, 10, 11]],
+    comps: [['vcc', 12, 0, 3, { u: 9 }], ['ac', -1, 9, 1, { u: 0.1 }], ['resistor', 1, 7, 0, { r: 10000 }], ['capacitor', 5, 7, 0, { c: 1e-6 }], ['resistor', 7, 3, 1, { r: 180000 }], ['resistor', 12, 3, 1, { r: 1000 }], ['npn', 12, 7, 1], ['gnd', 12, 12, 1],
+      ['probe', -1, 7, 3, { name: 'Vin', potential: false, scopeU: true }], ['probe', 16, 5, 0, { name: 'Vout', potential: false, scopeU: true }]],
+    wires: [[7, 1, 12, 1], [7, 5, 7, 7], [7, 7, 10, 7], [12, 5, 16, 5], [-1, 11, 12, 11], [12, 9, 12, 11]],
   },
   fuzz: { // the classic pedal with two transistors. A rheostat does the work of the fuzz knob, and a resistor that of the volume.
     window: 0.02, speed: 0.1, view: { values: true },
