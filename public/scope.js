@@ -5,6 +5,7 @@ import { Axis, niceStep } from './axis.js';
 export const COLORS = ['#2563eb', '#ff0000', '#059669', '#9333ea', '#0891b2', '#b45309'];
 export const WINDOWS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60];
 const SAMPLES = 1500; // in one window
+const TRIGGER = false; // true holds the picture of a fast alternating current still. Off for a trial.
 
 export class Scope {
   window = 5;
@@ -46,10 +47,10 @@ export class Scope {
     }
   }
 
-  /** The visible time. With a fast alternating current it moves a whole period at a time, so the picture stands still. */
+  /** The visible time. With the trigger and a fast alternating current it moves a whole period at a time, so the picture stands still. */
   visible(now, period, speed) {
     let end = Math.max(now, this.window);
-    if (period && period / speed < 0.5 && now > this.window) end = Math.floor(now / period + 1e-6) * period;
+    if (TRIGGER && period && period / speed < 0.5 && now > this.window) end = Math.floor(now / period + 1e-6) * period;
     return [end - this.window, end];
   }
 
