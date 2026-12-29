@@ -3,11 +3,12 @@
 import { LED } from './symbols.js';
 import { boost, currentsOf } from './model.js';
 
+const LASTING = 0.12; // seconds. A shorter burst of current says nothing about the size of the current after it
 const DOT_GAP = 20; // pixels from dot to dot, as in the dashes of the drawing
 
 export function createLive(drawing) {
   let parts = { readings: [], glows: [], wires: [], comps: [] };
-  let wireDots = [], compDots = new Map(); // of each wire and component: { at: how far its dots have moved, high: its largest current lately, seenAt, seen }
+  let wireDots = [], compDots = new Map(); // of each wire and component: { at: how far its dots have moved, high: its largest current lately, recent: [[seconds ago, current]], seenAt, seen }
   let peak = 0, last = null;
 
   return {
@@ -39,7 +40,7 @@ export function createLive(drawing) {
     /** Puts the dots of all wires in step. */
     restart() { wireDots = []; compDots.clear(); },
     /** Forgets the currents of the earlier circuit. */
-    forget() { peak = 0; last = null; for (const dots of [...wireDots, ...compDots.values()]) if (dots) Object.assign(dots, { high: 0, seenAt: undefined, seen: false }); },
+    forget() { peak = 0; last = null; for (const dots of [...wireDots, ...compDots.values()]) if (dots) Object.assign(dots, { high: 0, recent: [], seenAt: undefined, seen: false }); },
     /** The [currentOf, moments] that the dots showed last. They stay on view when time stops. */
     get last() { return last; },
 
@@ -49,18 +50,22 @@ export function createLive(drawing) {
      * currentOf gives the mean current since the last picture, which moves the dots. moments are functions like it for
      * single moments, and tell where there is current at all: the mean of a fast alternating current is zero.
      * flowOf: from the currents of the components to those of the wires. patience: how long (ms) dots stay without current.
+     * alternating: whether a source makes the current alternate, so that it is small now and then in any case.
      * pace: speeds up or slows down all the dots alike, up to 400 px/s, where the eye can still follow them.
      */
-    flow(seconds, [currentOf, moments], { comps, flowOf, shorted, patience, pace = 1 }) {
+    flow(seconds, [currentOf, moments], { comps, flowOf, shorted, patience, alternating, pace = 1 }) {
       if (!(parts.wires.length + parts.comps.length)) return;
       const time = performance.now(), ids = comps.flatMap(currentsOf);
       peak = Math.max(peak * Math.exp(-seconds / 3), 1e-12, ...moments.flatMap((of) => ids.map((id) => Math.abs(of(id)))));
       // The largest current: 23 px/s at 1 mA, 33 at 20 mA and 85 at 0.5 A
       const scale = peak > 1e-7 && !shorted ? Math.min(140, 20 + 65 * Math.sqrt(peak / 0.5)) / peak : 0;
       const fade = Math.exp(-seconds / 3);
-      const move = (element, i, most, dots = { at: 0, high: 0 }) => {
-        dots.high = Math.max(dots.high * fade, most); // not the current of the moment, or an alternating one would jerk
-        const more = boost(dots.high / peak);
+      const move = (element, i, most, dots = { at: 0, high: 0, recent: [] }) => {
+        // When a transistor switches, a capacitor can send a burst through a branch that has little current otherwise
+        if (seconds) dots.recent = [[0, most], ...dots.recent.map(([ago, i]) => [ago + seconds, i]).filter(([ago]) => ago < LASTING)];
+        const lasting = alternating ? most : Math.min(...dots.recent.map(([, i]) => i), most);
+        dots.high = Math.max(dots.high * fade, lasting); // not the current of the moment, or an alternating one would jerk
+        const more = boost(Math.max(dots.high, most) / peak);
         dots.at = (dots.at - i * more * Math.min(scale * pace, 400 / peak) * seconds) % DOT_GAP;
         if (most * more * scale > 0.4) dots.seenAt = time;
         dots.seen = time - dots.seenAt <= patience || !seconds && Boolean(dots.seen); // on pause also in a new drawing

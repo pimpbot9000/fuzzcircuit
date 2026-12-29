@@ -260,7 +260,7 @@ function frame(time) {
     // An alternating or oscillating current is zero for a moment twice in a period, and the dots must not blink then.
     // Without a source of alternating current the moment is short, and the dots soon leave a branch that is switched off.
     const patience = sim.period ? Math.min(1500, 250 + 250 * sim.period / speed) : sim.dynamic ? 80 : 0;
-    live.flow(state === 'run' ? seconds : 0, [currentOf, moments], { comps: app.doc.comps, flowOf, shorted: shorted.size > 0, patience, pace: 2 ** pace.value }); // on pause the dots stand still
+    live.flow(state === 'run' ? seconds : 0, [currentOf, moments], { comps: app.doc.comps, flowOf, shorted: shorted.size > 0, patience, alternating: sim.period > 0, pace: 2 ** pace.value }); // on pause the dots stand still
   }
   if (moving) refresh(false);
   if (scopeOpen) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
