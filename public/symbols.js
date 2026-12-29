@@ -1,5 +1,5 @@
 // Draws the circuit as SVG. Colors are written into the elements, so the same picture works outside the page.
-import { terminals, points, currentsOf, isProbe, isSingle, probeDirection, sideOf } from './model.js';
+import { terminals, points, currentsOf, isProbe, isSingle, probeDirection, sideOf, textAt } from './model.js';
 import { given } from './format.js';
 
 export const GRID = 20;
@@ -79,18 +79,6 @@ const subscript = (name) => name.replace(/\d+$/, (n) => [...n].map((d) => '₀�
 
 /** The name of these is also the symbol of a quantity, so R₁ = 20 Ω. A lamp or an AC source has two values and no equals sign. */
 const EQUALS = ['battery', 'supply', 'resistor', 'resistorUS', 'rheostat', 'capacitor', 'inductor'];
-
-/** How far a symbol reaches from the line between its terminals (px): on the side that is up when rot is 0, and on the other side. */
-const REACH = { battery: [16, 16], supply: [17, 17], ac: [17, 17], resistor: [9, 9], resistorUS: [9, 9], fuse: [8, 8], rheostat: [17, 17], lamp: [17, 17], ammeter: [17, 17], voltmeter: [17, 17],
-  diode: [11, 11], led: [22, 11], capacitor: [15, 15], inductor: [7, 4], npn: [15, 23], relay: [63, 4] };
-const GAP = 7; // from the edge of a symbol to its text
-
-/** The distance of the text of a component from its middle, on a side of it: 0 right, 1 down, 2 left, 3 up. */
-export function textAt(c, side) {
-  const [near, far] = c.type === 'switch' ? [c.closed ? 4 : 16, 4] : REACH[c.type];
-  const turned = c.flip && ['npn', 'relay'].includes(c.type) ? 2 : 0;
-  return GAP + (side === (c.rot + 3 + turned) % 4 ? near : far);
-}
 
 /** Is there nothing on the right side of an upright component, for a text of this width (px)? */
 function hasRoom(doc, c, width) {

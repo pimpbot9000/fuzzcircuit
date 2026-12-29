@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { textAt } from '../public/symbols.js';
+import { textAt } from '../public/model.js';
 
 test('the text of a component is as far from its edge whatever its width', () => {
   const at = (type, side, more) => textAt({ type, rot: 1, ...more }, side);
