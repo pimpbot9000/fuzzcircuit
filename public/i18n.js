@@ -122,7 +122,7 @@ const texts = {
     'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.ube': 'Voltage U_BE', 'reading.uce': 'Voltage U_CE', 'reading.ib': 'Base current I_B', 'reading.ic': 'Collector current I_C', 'reading.mean': 'Mean values', 'reading.ucoil': 'Coil voltage', 'reading.icoil': 'Coil current', 'reading.contact': 'Contact', 'reading.icontact': 'Contact current', 'contact.open': 'at rest', 'contact.closed': 'pulled', 'reading.effective': 'Effective values, mean power',
     'scope.u': 'Voltage', 'scope.i': 'Current',
 
-    'scope': 'Oscilloscope', 'scope.window': 'Time span', 'scope.trigger': 'Trigger', 'scope.triggerInfo': 'Trigger: holds a repeating curve still', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',
+    'scope': 'Oscilloscope', 'scope.window': 'Window', 'scope.trigger': 'Trigger', 'scope.triggerInfo': 'Trigger: holds a repeating curve still', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',
     'scope.empty': 'Add a probe to a wire, and its graph appears here.', 'scope.emptyToo': 'You can also click a component and choose a graph on the right.',
     'scope.resize': 'Drag to change the height',
 
