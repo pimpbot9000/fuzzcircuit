@@ -167,18 +167,18 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 /* Voltage and current below each other */
 [data-beside] .graphs { flex-direction: column; }
 [data-beside] #scope:has(#graph-u:not([hidden]) + #graph-i:not([hidden])) { aspect-ratio: 1; }
-.scope-head label { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
-.scope-head label + label { margin-left: 0; }
+.controls { display: flex; align-items: center; gap: 12px; margin-left: auto; cursor: default; }
+.scope-head label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+#trigger { min-height: 32px; padding: 0 11px; font-size: 13px; }
+#trigger[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 .scope-head label[hidden] { display: none; }
-.scope-head label[hidden] + label { margin-left: auto; }
 .scope-head select { width: auto; height: 32px; }
 #scope-toggle { padding: 0 8px; }
 .scope-head { cursor: pointer; }
-.scope-head label { cursor: default; }
 /* Shut, only the heading is left, and the arrow points up. */
 #scope.shut { flex: none; height: auto; padding-block: 0; }
 #scope.shut:hover { background: var(--hover); }
-.shut :is(.scope-head label, .graphs) { display: none; }
+.shut :is(.controls, .graphs) { display: none; }
 .shut #scope-toggle { margin-left: auto; }
 .shut #scope-toggle svg { transform: scaleY(-1); }
 /* On the right a cross in the corner of the screen shuts it into a button in the corner of the drawing. */
@@ -188,7 +188,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 178px minma
 #scope:not(.shut) { container-type: inline-size; }
 @container (max-width: 520px) {
   .scope-head { flex-wrap: wrap; row-gap: 6px; }
-  .scope-head label { order: 2; }
+  .controls { order: 2; gap: 8px; }
+  .scope-head select { padding-inline: 5px 2px; }
   #scope-toggle { order: 1; margin-left: auto; }
   .scope-head label span { position: absolute; clip-path: inset(50%); }
 }

@@ -5,10 +5,11 @@ import { Axis, niceStep } from './axis.js';
 export const COLORS = ['#2563eb', '#ff0000', '#059669', '#9333ea', '#0891b2', '#b45309'];
 export const WINDOWS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60];
 const SAMPLES = 1500; // in one window
-const TRIGGER = false; // true holds the picture of a fast alternating current still. Off for a trial.
 
 export class Scope {
   window = 5;
+  period = 0;        // of the alternating voltage, or 0
+  chosen = null;     // whether the user has switched the trigger on or off
   traces = [];       // { id, kind: 'u' | 'i', name, color, t: [], y: [] }
   axes = { u: new Axis([0, 1], 1e-3), i: new Axis([0, 0.1], 1e-6) };
 
@@ -37,28 +38,38 @@ export class Scope {
   sample(time, results) {
     for (const trace of this.traces) {
       const r = results.get(trace.id), last = trace.t.at(-1);
-      if (!r || !Number.isFinite(trace.kind === 'u' ? r.v : r.i) || (last !== undefined && time - last < this.window / SAMPLES)) continue;
+      if (!r || !Number.isFinite(trace.kind === 'u' ? r.v : r.i) || (last !== undefined && time - last < Math.max(this.window, this.period / 4) / SAMPLES)) continue;
       trace.t.push(time); trace.y.push(trace.kind === 'u' ? r.v : r.i);
       if (trace.t.length > 6000) {
-        const old = trace.t.findIndex((x) => x > time - 2.5 * this.window);
+        const old = trace.t.findIndex((x) => x > time - 2.5 * this.window - this.period);
         const drop = Math.max(old, trace.t.length > 20000 ? 5000 : 0);
         trace.t.splice(0, drop); trace.y.splice(0, drop);
       }
     }
   }
 
-  /** The visible time. With the trigger and a fast alternating current it moves a whole period at a time, so the picture stands still. */
+  /**
+   * Whether the trigger holds a repeating curve still. It goes on by itself when the curve would be too fast to follow.
+   * The choice of the user holds until the curve turns from slow to fast or back.
+   */
+  held(period, speed) {
+    const fast = period > 0 && period / speed < 0.5;
+    if (fast !== this.fast) { this.fast = fast; this.chosen = null; }
+    return period > 0 && (this.chosen ?? fast);
+  }
+
+  /** The visible time. With the trigger it moves a whole period at a time, so a repeating curve stands still. */
   visible(now, period, speed) {
     let end = Math.max(now, this.window);
-    if (TRIGGER && period && period / speed < 0.5 && now > this.window) end = Math.floor(now / period + 1e-6) * period;
+    if (this.held(period, speed) && now > this.window) end = Math.max(this.window, Math.floor(now / period + 1e-6) * period);
     return [end - this.window, end];
   }
 
   /**
-   * The time that the axis calls zero. When the window passes in a moment, nobody could read the running numbers,
+   * The time that the axis calls zero. With the trigger, or when the window passes in a moment, nobody could read the running numbers,
    * and the axis stands still and starts from zero, as in a real oscilloscope. Otherwise it shows the time of the simulation.
    */
-  zero([from], speed) { return this.window / speed < 1.5 ? from : 0; }
+  zero([from], period, speed) { return this.held(period, speed) || this.window / speed < 1.5 ? from : 0; }
 
   /** The points of the traces of one graph inside the visible time. */
   points(kind, [from, to]) {
@@ -76,7 +87,8 @@ export class Scope {
   }
 
   draw(now, period, speed, p) {
-    const time = this.visible(now, period, speed), zero = this.zero(time, speed), clock = performance.now(), moving = now !== this.drawn;
+    this.period = period;
+    const time = this.visible(now, period, speed), zero = this.zero(time, period, speed), clock = performance.now(), moving = now !== this.drawn;
     this.drawn = now;
     for (const kind of ['u', 'i']) {
       const canvas = this.canvases[kind], w = canvas.clientWidth, h = canvas.clientHeight;

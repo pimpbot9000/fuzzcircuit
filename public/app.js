@@ -226,6 +226,12 @@ function burn(ids) {
   if (ids.some((id) => app.selection.has(id))) inspect();
 }
 
+function showTrigger() {
+  const button = $('trigger'), on = String(scope.held(sim.period, speed));
+  if (button.hidden === sim.period > 0) button.hidden = !sim.period; // without an alternating voltage there is nothing to hold
+  if (button.getAttribute('aria-pressed') !== on) button.setAttribute('aria-pressed', on);
+}
+
 let lastFrame = 0, steps = 0;
 function frame(time) {
   const seconds = Math.min(0.1, (time - lastFrame) / 1000);
@@ -258,6 +264,7 @@ function frame(time) {
   }
   if (moving) refresh(false);
   if (scopeOpen) scope.draw(sim.t, sim.period, speed, { ...PALETTES[tone], traces: TRACES[tone] });
+  showTrigger();
   requestAnimationFrame(frame);
 }
 
@@ -323,7 +330,7 @@ function open(doc, settings = {}) {
   sim.load([]); sim.t = 0; sim.carry = 0;
   clearSmoke();
   setView(settings.view);
-  scope.clear(); scope.traces = []; scopeOpen = settings.scope === true; live.restart();
+  scope.clear(); scope.chosen = null; scope.traces = []; scopeOpen = settings.scope === true; live.restart();
   setSpeed(settings.speed || 1); setWindow(settings.window || 5);
   const wanted = speed;
   state = 'run';
@@ -454,9 +461,10 @@ function mend() {
   clearSmoke(); changed(); inspect();
 }
 $('stop').onclick = () => { mend(); sim.reset(); scope.clear(); live.restart(); setState('stop'); };
+$('trigger').onclick = () => { scope.chosen = !scope.held(sim.period, speed); showTrigger(); };
 for (const id of ['speed', 'scope-speed']) $(id).onchange = () => { setSpeed(Number($(id).value)); save(); refresh(true); };
 $('window').onchange = () => { setWindow(Number($('window').value)); save(); };
-$('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('label')) { showScope(!scopeOpen); save(); } };
+$('scope').querySelector('.scope-head').onclick = (event) => { if (!event.target.closest('.controls')) { showScope(!scopeOpen); save(); } };
 
 // The handle between the drawing and the oscilloscope
 const setScopeSize = (size, side = beside) => { const name = side ? '--scope-width' : '--scope-height'; if (size) $('middle').style.setProperty(name, `${size}px`); else $('middle').style.removeProperty(name); };

@@ -58,7 +58,7 @@ const texts = {
     'reading.potential': 'Potentiaali', 'reading.u': 'Jännite', 'reading.i': 'Virta', 'reading.p': 'Teho', 'reading.ube': 'Jännite U_BE', 'reading.uce': 'Jännite U_CE', 'reading.ib': 'Kantavirta I_B', 'reading.ic': 'Kollektorivirta I_C', 'reading.mean': 'Keskiarvot', 'reading.ucoil': 'Käämin jännite', 'reading.icoil': 'Käämin virta', 'reading.contact': 'Kosketin', 'reading.icontact': 'Koskettimen virta', 'contact.open': 'levossa', 'contact.closed': 'vetänyt', 'reading.effective': 'Teholliset arvot, keskimääräinen teho',
     'scope.u': 'Jännite', 'scope.i': 'Virta',
 
-    'scope': 'Oskilloskooppi', 'scope.window': 'Aikaväli', 'scope.time': 'aika', 'scope.show': 'Näytä oskilloskooppi', 'scope.hide': 'Piilota oskilloskooppi',
+    'scope': 'Oskilloskooppi', 'scope.window': 'Aikaväli', 'scope.trigger': 'Trigger', 'scope.triggerInfo': 'Trigger eli liipaisu: pitää toistuvan käyrän paikallaan', 'scope.time': 'aika', 'scope.show': 'Näytä oskilloskooppi', 'scope.hide': 'Piilota oskilloskooppi',
     'scope.empty': 'Lisää johtimelle mittapää, niin sen kuvaaja tulee tähän.', 'scope.emptyToo': 'Voit myös klikata komponenttia ja valita kuvaajan oikealta.',
     'scope.resize': 'Säädä korkeutta vetämällä',
 
@@ -122,7 +122,7 @@ const texts = {
     'reading.potential': 'Potential', 'reading.u': 'Voltage', 'reading.i': 'Current', 'reading.p': 'Power', 'reading.ube': 'Voltage U_BE', 'reading.uce': 'Voltage U_CE', 'reading.ib': 'Base current I_B', 'reading.ic': 'Collector current I_C', 'reading.mean': 'Mean values', 'reading.ucoil': 'Coil voltage', 'reading.icoil': 'Coil current', 'reading.contact': 'Contact', 'reading.icontact': 'Contact current', 'contact.open': 'at rest', 'contact.closed': 'pulled', 'reading.effective': 'Effective values, mean power',
     'scope.u': 'Voltage', 'scope.i': 'Current',
 
-    'scope': 'Oscilloscope', 'scope.window': 'Time span', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',
+    'scope': 'Oscilloscope', 'scope.window': 'Time span', 'scope.trigger': 'Trigger', 'scope.triggerInfo': 'Trigger: holds a repeating curve still', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',
     'scope.empty': 'Add a probe to a wire, and its graph appears here.', 'scope.emptyToo': 'You can also click a component and choose a graph on the right.',
     'scope.resize': 'Drag to change the height',
 
