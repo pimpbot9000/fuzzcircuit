@@ -320,7 +320,6 @@ const ACTIONS = {
 };
 
 function setSpeed(value) { speed = SPEEDS.includes(value) ? value : 1; showSpeed(); }
-/** The same choice is beside the play button and in the oscilloscope, which is alone in the demo mode. */
 function showSpeed() { $('speed').value = String(speed); }
 function setWindow(value) { scope.window = WINDOWS.includes(value) ? value : 5; $('window').value = String(scope.window); scope.clear(); }
 
@@ -417,6 +416,7 @@ wide.onchange = () => { const fitted = editor.fitted(); arrange(); if (fitted) e
 function setDemo(on) {
   demo = on;
   document.documentElement.toggleAttribute('data-demo', on); arrange();
+  $(on ? 'time' : 'show-options').append($('flow-speed')); // the panel is hidden in the demo
   editor.setTool('select'); app.select([], []);
   editor.fit();
 }
