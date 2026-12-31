@@ -295,3 +295,9 @@ test('two similar resistors halve the current in series and double it in paralle
   const [one, series, parallel] = doc.comps.filter((c) => c.type === 'ammeter').map((c) => s.reading(c.id, c.mode).i);
   near(one, 0.1); near(series, 0.05); near(parallel, 0.2);
 });
+test('the resistor of the example follows the law of Ohm when its switch is closed', () => {
+  const { doc } = example('resistor'), of = (type) => doc.comps.find((c) => c.type === type);
+  const read = (closed) => { of('switch').closed = closed; const s = new Simulation(); s.load(connections(doc).elements); return [s.reading(of('ammeter').id).i, s.reading(of('voltmeter').id).v]; };
+  const [i, u] = read(true); near(i, 0.3); near(u, 4.5);
+  near(read(false)[0], 0);
+});

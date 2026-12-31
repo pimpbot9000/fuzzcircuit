@@ -7,6 +7,11 @@ const recipes = {
     comps: [['supply', 0, 4, 1, { u: 4.5 }], ['ammeter', 3, 0, 0], ['switch', 3, 8, 0], ['lamp', 6, 4, 1, { u: 3.5 }], ['voltmeter', 10, 4, 1]],
     wires: [[0, 0, 0, 2], [0, 0, 1, 0], [5, 0, 10, 0], [6, 0, 6, 2], [10, 0, 10, 2], [0, 6, 0, 8], [0, 8, 1, 8], [5, 8, 10, 8], [6, 6, 6, 8], [10, 6, 10, 8]],
   },
+  resistor: { // the same circuit as with the lamp
+    view: { readings: true, names: false, values: false },
+    comps: [['supply', 0, 4, 1, { u: 4.5 }], ['ammeter', 3, 0, 0], ['switch', 3, 8, 0], ['resistor', 6, 4, 1, { r: 15 }], ['voltmeter', 10, 4, 1]],
+    wires: [[0, 0, 0, 2], [0, 0, 1, 0], [5, 0, 10, 0], [6, 0, 6, 2], [10, 0, 10, 2], [0, 6, 0, 8], [0, 8, 1, 8], [5, 8, 10, 8], [6, 6, 6, 8], [10, 6, 10, 8]],
+  },
   series: { // one lamp, two in series and two in parallel, each circuit with a similar battery
     view: { names: false, values: false, flow: true },
     comps: [['lamp', 4, 0, 0], ['battery', 4, 6, 0, { showValue: true }], ['lamp', 15, 0, 0], ['lamp', 19, 0, 0], ['battery', 17, 6, 0, { showValue: true }],
