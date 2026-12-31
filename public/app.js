@@ -25,7 +25,7 @@ const scope = new Scope({ u: $('graph-u').querySelector('canvas'), i: $('graph-i
 let tone = recall(THEME) === 'light' ? 'light' : 'dark';
 // What the drawing shows. Names and values belong to the components; here is what a new component gets,
 // and only the buttons change it.
-const show = { readings: true, names: true, values: false, flow: true };
+const show = { readings: true, names: true, values: false, poles: true, flow: true };
 try { const old = JSON.parse(recall(SHOW)); for (const name in show) if (typeof old?.[name] === 'boolean') show[name] = old[name]; } catch { /* Use these. */ }
 const chosenShow = { ...show }; // the user's own choices. An example can show less without changing them.
 function setView(view) { for (const name in show) show[name] = typeof view?.[name] === 'boolean' ? view[name] : chosenShow[name]; }
@@ -45,7 +45,7 @@ const app = {
   doc: { comps: [], wires: [] }, selection: new Set(), wires: new Set(),
   labels: () => ({ showName: show.names, showValue: show.values }),
   tone: () => tone, gridLines: () => gridLines,
-  drawOptions: () => ({ readings: visibleReadings(), flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros, closed: contacts(), colors: curveColors(tone) }),
+  drawOptions: () => ({ readings: visibleReadings(), poles: show.poles, flow: show.flow && state !== 'stop', shorted: warned(), zeros: sim.zeros, closed: contacts(), colors: curveColors(tone) }),
   select(ids, wires) { app.selection = new Set(ids); app.wires = new Set(wires); inspect(); editor.draw(); },
   commit(doc) {
     keep();
@@ -340,7 +340,7 @@ function open(doc, settings = {}) {
 }
 
 // ---- Pictures and links ----
-const picture = (name = 'light') => toSvg(app.doc, { tone: name, readings: visibleReadings(), zeros: sim.zeros, closed: contacts(), colors: curveColors(name) });
+const picture = (name = 'light') => toSvg(app.doc, { tone: name, readings: visibleReadings(), poles: show.poles, zeros: sim.zeros, closed: contacts(), colors: curveColors(name) });
 async function openLink() {
   try {
     const value = await fromLink(location.hash);

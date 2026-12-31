@@ -140,7 +140,7 @@ export function createEditor(svg, app) {
     }
     const comp = { ...newComponent(app.doc, armed.type, x, y, rot), ...app.labels(), scopeU: armed.type === 'probe' };
     const bad = overlaps(app.doc, comp);
-    overlay.innerHTML = `<g opacity="0.6">${drawCircuit({ comps: [{ ...comp, showName: false }], wires: [] }, palette(), { shorted: new Set(bad ? [comp.id] : []) })}</g>`;
+    overlay.innerHTML = `<g opacity="0.6">${drawCircuit({ comps: [{ ...comp, showName: false }], wires: [] }, palette(), { poles: app.drawOptions().poles, shorted: new Set(bad ? [comp.id] : []) })}</g>`;
     return bad ? null : comp;
   }
 

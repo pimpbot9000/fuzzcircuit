@@ -16,7 +16,7 @@ const FONT = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sa
 export function symbol(c, p, turn = 0) {
   const line = (d, extra = '') => `<path d="${d}" ${extra}/>`;
   const letter = (text, size = 17) => `<text ${FONT} font-size="${size}" font-weight="600" text-anchor="middle" y="${size * 0.355}" fill="${p.ink}" stroke="none" transform="rotate(${-turn})">${text}</text>`;
-  const plus = (x, y = -11) => line(`M${x - 4} ${y}h8M${x} ${y - 4}v8`, `stroke-width="1.5" stroke-linecap="butt" stroke="${p.muted}"`);
+  const plus = (x, y = -11) => p.poles === false ? '' : line(`M${x - 4} ${y}h8M${x} ${y - 4}v8`, `stroke-width="1.5" stroke-linecap="butt" stroke="${p.muted}"`);
   const circle = (r = 16) => `<circle r="${r}" fill="${p.paper}"/>`;
   const triangle = `<path d="M-9 -10V10L9 0Z" fill="${p.paper}"/>${line('M9 -11V11', 'stroke-linecap="butt"')}`;
   // The arrow over what can be adjusted goes up to the right, whichever way the component lies
@@ -137,11 +137,11 @@ export const showsZero = (doc) => doc.comps.some((c) => isProbe(c) && (c.potenti
 const isMeter = (c) => c.type === 'ammeter' || c.type === 'voltmeter' || isProbe(c);
 
 /**
- * The whole circuit. options: { readings: Map(id => text), selection: Set of ids, wires: Set, shorted: Set, flow,
+ * The whole circuit. options: { readings: Map(id => text), poles: the plus signs of the components show, selection: Set of ids, wires: Set, shorted: Set, flow,
  * closed: ids of the relays whose coil has pulled the contact,
  * colors: Map(id of a probe => the color of its curve), zeros: where the potential is zero, as the simulation gives them }
  */
-export function drawCircuit(doc, p, { readings, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [], colors = new Map(), closed = [] } = {}) {
+export function drawCircuit(doc, p, { readings, poles = true, selection = new Set(), wires = new Set(), shorted = new Set(), flow = false, live = true, zeros = [], colors = new Map(), closed = [] } = {}) {
   const px = (n) => n * GRID;
   const out = [];
   const halo = `stroke="${p.accent}" stroke-width="11" opacity="0.4"`; // around what is chosen
@@ -156,7 +156,7 @@ export function drawCircuit(doc, p, { readings, selection = new Set(), wires = n
     const color = shorted.has(c.id) ? p.danger : p.ink;
     const place = `transform="translate(${px(c.x)} ${px(c.y)}) rotate(${c.rot * 90})"`;
     if (selection.has(c.id)) out.push(`<g ${place} ${halo}>${outline(state(c), p)}</g>`);
-    out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(state(c), { ...p, ink: color, accent }, c.rot * 90)}</g>`);
+    out.push(`<g data-comp="${c.id}" ${place} stroke="${color}">${symbol(state(c), { ...p, ink: color, accent, poles }, c.rot * 90)}</g>`);
   };
   doc.comps.filter((c) => !isProbe(c)).forEach(component);
   if (flow) {
