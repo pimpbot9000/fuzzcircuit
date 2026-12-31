@@ -122,14 +122,14 @@ function changed() {
   const wasAlternating = sim.period > 0;
   flowOf = wireCurrents(app.doc);
   const { elements, nodeAt } = connections(app.doc);
-  sim.load(elements, probesOf(app.doc, flowOf), (app.doc.zeros || []).map(nodeAt));
+  sim.load(elements, probesOf(app.doc, flowOf), (app.doc.zeros || []).map(nodeAt), app.doc.comps.some((c) => c.scopeU || c.scopeI));
   shorted = new Set(sim.shorted());
   if (sim.period && !wasAlternating && speed === 1) { // slow enough to see
     setSpeed(0.01);
     if (scope.window > 1) setWindow(0.1);
   }
   const before = scope.traces.length;
-  scope.setTraces(sim.dynamic ? app.doc.comps : []);
+  scope.setTraces(app.doc.comps);
   // The first curve opens the oscilloscope, and it shuts with the last one
   showScope(!before === !scope.traces.length ? scopeOpen : !before);
   save();
@@ -158,7 +158,7 @@ function showParts() {
   $('scope-toggle').ariaExpanded = String(scopeOpen);
   $('scope-toggle').ariaLabel = $('scope-toggle').title = t(scopeOpen ? 'scope.hide' : 'scope.show');
   $('scope-empty').hidden = scope.traces.length > 0;
-  $('scope-empty').textContent = t('scope.empty') + (sim.dynamic ? ` ${t('scope.emptyToo')}` : '');
+  $('scope-empty').textContent = t('scope.empty');
   $('graph-u').hidden = !scope.traces.some((x) => x.kind === 'u'); $('graph-i').hidden = !scope.traces.some((x) => x.kind === 'i');
   $('play').toggleAttribute('data-running', state === 'run');
   $('play').ariaLabel = $('play').title = t(state === 'run' ? 'time.pause' : 'time.play');
@@ -185,7 +185,7 @@ function showOptions() {
 }
 
 function inspect() {
-  inspector.show(app.doc.comps.filter((c) => app.selection.has(c.id)), app.wires.size, sim.dynamic);
+  inspector.show(app.doc.comps.filter((c) => app.selection.has(c.id)), app.wires.size);
   refresh(true);
 }
 

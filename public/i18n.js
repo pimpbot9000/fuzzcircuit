@@ -59,7 +59,7 @@ const texts = {
     'scope.u': 'Jännite', 'scope.i': 'Virta',
 
     'scope': 'Oskilloskooppi', 'scope.window': 'Aikaväli', 'scope.trigger': 'Trigger', 'scope.triggerInfo': 'Trigger eli liipaisu: pitää toistuvan käyrän paikallaan', 'scope.time': 'aika', 'scope.show': 'Näytä oskilloskooppi', 'scope.hide': 'Piilota oskilloskooppi',
-    'scope.empty': 'Lisää johtimelle mittapää, niin sen kuvaaja tulee tähän.', 'scope.emptyToo': 'Voit myös klikata komponenttia ja valita kuvaajan oikealta.',
+    'scope.empty': 'Lisää johtimelle mittapää, niin sen kuvaaja tulee tähän. Voit myös klikata komponenttia ja valita kuvaajan oikealta.',
     'scope.resize': 'Säädä korkeutta vetämällä',
 
 
@@ -123,7 +123,7 @@ const texts = {
     'scope.u': 'Voltage', 'scope.i': 'Current',
 
     'scope': 'Oscilloscope', 'scope.window': 'Window', 'scope.trigger': 'Trigger', 'scope.triggerInfo': 'Trigger: holds a repeating curve still', 'scope.time': 'time', 'scope.show': 'Show the oscilloscope', 'scope.hide': 'Hide the oscilloscope',
-    'scope.empty': 'Add a probe to a wire, and its graph appears here.', 'scope.emptyToo': 'You can also click a component and choose a graph on the right.',
+    'scope.empty': 'Add a probe to a wire, and its graph appears here. You can also click a component and choose a graph on the right.',
     'scope.resize': 'Drag to change the height',
 
 

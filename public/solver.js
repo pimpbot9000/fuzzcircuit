@@ -110,8 +110,9 @@ export class Simulation {
    * Takes a new circuit into use. Components with a familiar id keep their charge and current.
    * probes: [{ id, node, current: [[element id, factor]] or null, into: the same for every branch, graph }]. In their results v is the potential.
    * zeros: the nodes that the user wants at zero potential. The first one in each part of the circuit counts.
+   * graphs: whether a component has a graph. Time also passes for a graph, even if nothing in the circuit changes by itself.
    */
-  load(elements, probes = [], zeros = []) {
+  load(elements, probes = [], zeros = [], graphs = false) {
     this.probes = probes; this.wantedZeros = zeros;
     this.elements = elements.map((e) => ({ ...e }));
     const old = this.states;
@@ -120,7 +121,7 @@ export class Simulation {
     this.ids = [...this.elements.flatMap(currentsOf), ...probes.map((e) => e.id)];
     for (const e of this.elements) if (e.type === 'relay') Object.assign(e, { l: RELAY.l, closed: this.states.get(e.id).on });
     this.burnt = [];
-    this.dynamic = isDynamic(this.elements) || probes.some((probe) => probe.graph); // time also passes for a graph
+    this.dynamic = isDynamic(this.elements) || graphs || probes.some((probe) => probe.graph);
     this.results = new Map(this.ids.map((id) => [id, { v: 0, i: 0 }]));
     for (const e of probes) this.results.set(e.id, { v: NaN, i: NaN });
     this.relays = this.elements.some((e) => e.type === 'relay');

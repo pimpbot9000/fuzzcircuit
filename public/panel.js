@@ -139,7 +139,7 @@ export function createInspector(root, app) {
 
   return {
     /** comps: the chosen components, wires: how many wires are chosen */
-    show(comps, wires, dynamic) {
+    show(comps, wires) {
       cells = null;
       shown = comps.length === 1 && !wires ? comps[0] : null;
       if (!comps.length && !wires) {
@@ -172,7 +172,7 @@ export function createInspector(root, app) {
       parts.push(make('dl', { className: 'readings' }, ...wanted.flatMap((k) => [make('dt', {}, ...quantity(t(c.type === 'probe' && k === 'u' ? 'reading.potential' : `reading.${k}`))), cells[k]]), effective));
       if (c.type === 'probe') parts.push(make('p', { className: 'note', textContent: t('probe.note') }));
       if (isSingle(c)) parts.push(make('p', { className: 'note', textContent: t(`${c.type}.note`) }));
-      if ((dynamic && !isSingle(c)) || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('scope') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : c.type === 'npn' ? 'reading.uce' : c.type === 'relay' ? 'reading.ucoil' : 'scope.u'), checkbox(c, 'scopeI', c.type === 'npn' ? 'reading.ic' : c.type === 'relay' ? 'reading.icoil' : 'scope.i'))));
+      if (!isSingle(c) || c.type === 'probe') parts.push(make('div', {}, make('span', { className: 'caption', textContent: t('scope') }), make('div', { className: 'choices' }, checkbox(c, 'scopeU', c.type === 'probe' ? 'reading.potential' : c.type === 'npn' ? 'reading.uce' : c.type === 'relay' ? 'reading.ucoil' : 'scope.u'), checkbox(c, 'scopeI', c.type === 'npn' ? 'reading.ic' : c.type === 'relay' ? 'reading.icoil' : 'scope.i'))));
       if (RATINGS[c.type]) {
         const fold = make('details', { open: unfolded }, make('summary', { textContent: t('ratings') }), ...RATINGS[c.type].map((spec) => field(c, spec)));
         fold.ontoggle = () => { if (fold.isConnected) unfolded = fold.open; };

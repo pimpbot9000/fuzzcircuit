@@ -96,3 +96,10 @@ test('a saved zero comes back, and a bad one is left out', () => {
   assert.equal(validate({ ...d, zeros: [{ x: 'a', y: 0 }, null] }).zeros, undefined);
   assert.equal('zeros' in validate(loop()), false);
 });
+
+test('time passes in a circuit of direct current when a component has a graph', () => {
+  const d = { comps: [], wires: [] }; for (const at of [['battery', 0, 0, 1], ['resistor', 4, 0, 1]]) d.comps.push(newComponent(d, ...at));
+  const sim = new Simulation(); let samples = 0;
+  sim.load(connections(d).elements); sim.run(0.1, 0.01, () => samples++); assert.equal(samples, 0);
+  sim.load(connections(d).elements, [], [], true); sim.run(0.1, 0.01, () => samples++); assert.ok(samples > 0); assert.ok(sim.t > 0.09);
+});
