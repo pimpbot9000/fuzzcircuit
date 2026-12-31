@@ -290,3 +290,8 @@ test('a resistor with the American symbol works as any other, also with a capaci
     const us = run('resistorUS'); assert.ok(us.i > 0.1); assert.deepEqual(us, run('resistor'));
   }
 });
+test('two similar resistors halve the current in series and double it in parallel', () => {
+  const { doc } = example('resistors'), s = new Simulation(); s.load(connections(doc).elements);
+  const [one, series, parallel] = doc.comps.filter((c) => c.type === 'ammeter').map((c) => s.reading(c.id, c.mode).i);
+  near(one, 0.1); near(series, 0.05); near(parallel, 0.2);
+});

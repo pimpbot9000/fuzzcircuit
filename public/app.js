@@ -97,7 +97,7 @@ const app = {
   /** The text that a meter or a probe shows. */
   read(meter) {
     const r = sim.reading(meter.id, meter.mode), [u, i] = isProbe(meter) ? [meter.potential, meter.current] : [meter.type === 'voltmeter', meter.type === 'ammeter'];
-    return [u && measured(r.v, 'V'), i && measured(r.i, 'A')].filter(Boolean).join('  ');
+    return [u && measured(r.v, 'V'), i && measured(r.i, 'A', meter.unit)].filter(Boolean).join('  ');
   },
 };
 

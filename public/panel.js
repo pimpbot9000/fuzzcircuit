@@ -17,7 +17,7 @@ const FIELDS = {
   lamp: [['heats', 'field.heats', 'check']],
   led: [['color', 'field.color', 'color']],
   fuse: [['max', 'field.ratedCurrent', 'A']],
-  ammeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
+  ammeter: [['unit', 'field.unit', ['auto', 'mA', 'A'].map((u) => [u, `unit.${u}`])], ['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   voltmeter: [['mode', 'field.mode', ['auto', 'mean', 'rms'].map((m) => [m, `mode.${m}`])]],
   capacitor: [['c', 'field.capacitance', 'F']],
   npn: [['beta', 'field.beta', '']],
@@ -187,7 +187,7 @@ export function createInspector(root, app) {
       const delivers = ['battery', 'supply', 'ac', 'vcc'].includes(shown.type); // a source shows what it gives
       if (Math.abs(r.p) < 1e-3 * Math.abs(r.v * r.i)) r.p = 0; // an ideal capacitor uses no power
       cells.u.textContent = measured(r.v, 'V');
-      cells.i.textContent = measured(delivers && !alternating ? -r.i || 0 : r.i, 'A');
+      cells.i.textContent = measured(delivers && !alternating ? -r.i || 0 : r.i, 'A', shown.unit);
       cells.p.textContent = measured(delivers ? -r.p || 0 : r.p, 'W');
       if (shown.type === 'npn') {
         const base = reading({ ...shown, id: currentId(shown.id, 'base') });

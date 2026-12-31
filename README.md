@@ -21,6 +21,7 @@ Virtapiirien piirto- ja simulointityökalu fysiikan opetukseen: piirrä kytkent�
 - **Rele:** käämissä on 100 Ω ja 0,1 H, ja vaihtokosketin vaihtaa asentoa säädettävällä vetovirralla noin 5 ms:n viiveellä. Se palaa lepoasentoon vasta, kun virta on alle puolet vetovirrasta.
 - **Sulake:** palaa, kun virta on yli nimellisvirran (1 A), ja katkaisee piirin. Suuri ylivirta polttaa sen heti, pieni vasta hetken päästä. Uuden saa samoin kuin LEDin.
 - **LED:** värin mukaan eri kynnysjännite. Liian suuri virta polttaa LEDin, ja sen voi vaihtaa uuteen. Pysäytä-nappi korjaa kaikki palaneet. Suurin virta (30 mA) ja palaminen ovat nimellisarvoissa.
+- **Virtamittarin yksikkö:** automaattinen, mA tai A. Valitse mittari ja sitten yksikkö paneelista.
 - **Vaihtovirta:** mittarit näyttävät tehollisarvoja. Nopeassa vaihtovirrassa virran pallerot värähtelevät paikallaan. Aikaa voi hidastaa, jolloin virran suunnan vaihtelun näkee.
 - **Jakaminen:** kuva leikepöydälle, PNG tai SVG. Linkki sisältää koko piirin #-osassaan, joten se ei mene palvelimelle.
 

@@ -29,7 +29,7 @@ const texts = {
     'off.readings': 'Piilota lukemat', 'off.names': 'Piilota nimet', 'off.values': 'Piilota arvot', 'off.flow': 'Piilota virta',
     'area': 'Kytkentäkaavio',
 
-    'example.lamp': 'Lampun virta ja jännitehäviö', 'example.series': 'Lamput sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä', 'example.twoways': 'Ekvivalentit LED-piirit',
+    'example.lamp': 'Lampun virta ja jännitehäviö', 'example.series': 'Lamput sarjassa ja rinnan', 'example.resistors': 'Vastukset sarjassa ja rinnan', 'example.led': 'LEDin ominaiskäyrä', 'example.twoways': 'Ekvivalentit LED-piirit',
     'example.rc': 'Kondensaattorin lataus ja purku', 'example.lc': 'Värähtelypiiri', 'example.dcac': 'Tasavirta ja vaihtovirta', 'example.rectifier': 'Tasasuuntaus', 'example.rlc': 'RLC-piiri vaihtojännitteellä', 'example.transistor': 'Transistori kytkimenä', 'example.multivibrator': 'Astabiili multivibraattori', 'example.relay': 'Rele ohjaa lamppua', 'example.blinker': 'Rele vilkuttaa LEDiä', 'example.amplifier': 'Transistorivahvistin', 'example.fuzz': 'Fuzz Face', 'example.electra': 'Electra Distortion',
 
     'time.play': 'Käynnistä (välilyönti)', 'time.pause': 'Tauko (välilyönti)', 'time.stop': 'Pysäytä', 'time': 'Simulaatio', 'time.speed': 'Ajan nopeus',
@@ -48,7 +48,7 @@ const texts = {
     'field.beta': 'Virtavahvistus β', 'field.coil': 'Käämin resistanssi', 'field.pull': 'Virta, joka vetää koskettimen', 'field.capacitance': 'Kapasitanssi', 'field.inductance': 'Induktanssi', 'field.color': 'Väri', 'field.maxCurrent': 'Suurin sallittu virta', 'field.burns': 'Voi palaa', 'threshold': 'kynnysjännite noin {u}',
     'fuse.burnt': 'Sulake paloi, koska virta oli yli {i}. Selvitä syy, ennen kuin vaihdat sulakkeen.', 'fuse.replace': 'Vaihda uusi sulake', 'say.fuseBurnt': 'Sulake paloi ja katkaisi virran',
     'led.burnt': 'LED paloi, koska virta oli yli {i}. Pienennä virtaa sarjavastuksella.', 'led.replace': 'Vaihda uusi LED', 'say.ledBurnt': 'LED paloi: liian suuri virta', 'field.mode': 'Mittari näyttää',
-    'mode.auto': 'Automaattinen', 'mode.mean': 'Tasa-arvo (=)', 'mode.rms': 'Tehollisarvo (~)',
+    'field.unit': 'Yksikkö', 'unit.auto': 'Automaattinen', 'unit.mA': 'mA', 'unit.A': 'A', 'mode.auto': 'Automaattinen', 'mode.mean': 'Tasa-arvo (=)', 'mode.rms': 'Tehollisarvo (~)',
     'color.red': 'Punainen', 'color.yellow': 'Keltainen', 'color.green': 'Vihreä', 'color.blue': 'Sininen', 'color.white': 'Valkoinen',
     'switch.open': 'Avaa kytkin', 'switch.close': 'Sulje kytkin',
     'invalid': 'Kirjoita luku väliltä {min} – {max}.',
@@ -93,7 +93,7 @@ const texts = {
     'off.readings': 'Hide readings', 'off.names': 'Hide names', 'off.values': 'Hide values', 'off.flow': 'Hide current',
     'area': 'Circuit diagram',
 
-    'example.lamp': 'Current and voltage drop of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.led': 'Characteristic curve of a LED', 'example.twoways': 'Equivalent LED Circuits',
+    'example.lamp': 'Current and voltage drop of a lamp', 'example.series': 'Lamps in series and in parallel', 'example.resistors': 'Resistors in series and in parallel', 'example.led': 'Characteristic curve of a LED', 'example.twoways': 'Equivalent LED Circuits',
     'example.rc': 'Charging and discharging a capacitor', 'example.lc': 'Oscillating circuit', 'example.dcac': 'Direct and alternating current', 'example.rectifier': 'Rectifier', 'example.rlc': 'RLC circuit with AC', 'example.transistor': 'Transistor as a switch', 'example.multivibrator': 'Astable multivibrator', 'example.relay': 'A relay controls a lamp', 'example.blinker': 'A relay flashes an LED', 'example.amplifier': 'Transistor amplifier', 'example.fuzz': 'Fuzz Face', 'example.electra': 'Electra Distortion',
 
     'time.play': 'Run (space)', 'time.pause': 'Pause (space)', 'time.stop': 'Stop', 'time': 'Simulation', 'time.speed': 'Speed of time',
@@ -112,7 +112,7 @@ const texts = {
     'field.beta': 'Current gain β', 'field.coil': 'Resistance of the coil', 'field.pull': 'Current that pulls the contact', 'field.capacitance': 'Capacitance', 'field.inductance': 'Inductance', 'field.color': 'Colour', 'field.maxCurrent': 'Largest allowed current', 'field.burns': 'Can burn out', 'threshold': 'threshold voltage about {u}',
     'fuse.burnt': 'The fuse blew because the current was over {i}. Find the reason before you replace the fuse.', 'fuse.replace': 'Put in a new fuse', 'say.fuseBurnt': 'The fuse blew and cut the current',
     'led.burnt': 'The LED burnt out because the current was over {i}. Use a series resistor to limit the current.', 'led.replace': 'Put in a new LED', 'say.ledBurnt': 'The LED burnt out: too much current', 'field.mode': 'The meter shows',
-    'mode.auto': 'Automatic', 'mode.mean': 'Mean value (=)', 'mode.rms': 'Effective value (~)',
+    'field.unit': 'Unit', 'unit.auto': 'Automatic', 'unit.mA': 'mA', 'unit.A': 'A', 'mode.auto': 'Automatic', 'mode.mean': 'Mean value (=)', 'mode.rms': 'Effective value (~)',
     'color.red': 'Red', 'color.yellow': 'Yellow', 'color.green': 'Green', 'color.blue': 'Blue', 'color.white': 'White',
     'switch.open': 'Open the switch', 'switch.close': 'Close the switch',
     'invalid': 'Enter a number from {min} to {max}.',

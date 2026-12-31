@@ -21,7 +21,7 @@ export const TYPES = {
   lamp: { letter: 'L', values: { u: 3.5, i: 0.2, heats: true } },
   switch: { letter: 'S', values: { closed: false } },
   fuse: { letter: 'F', values: { max: 1, burnt: false } },
-  ammeter: { letter: 'A', values: { mode: 'auto' } },
+  ammeter: { letter: 'A', values: { mode: 'auto', unit: 'auto' } },
   voltmeter: { letter: 'V', values: { mode: 'auto' } },
   diode: { letter: 'D', values: {} },
   // max: the largest current that it stands, burnt: it has had too much
@@ -532,6 +532,7 @@ export function validate(value) {
       clean[name] = typeof given !== typeof normal ? normal
         : limits ? (Number.isFinite(given) ? Math.min(limits[1], Math.max(limits[0], given)) : normal)
         : name === 'color' && !LED_COLORS.includes(given) ? normal
+        : name === 'unit' && !['auto', 'mA', 'A'].includes(given) ? normal
         : name === 'mode' && !['auto', 'mean', 'rms'].includes(given) ? normal : given;
     }
     return clean;

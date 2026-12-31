@@ -124,3 +124,7 @@ test('a supply voltage and a ground have one terminal, and wires follow it', () 
   assert.equal(vcc.a, gnd.a); assert.equal(vcc.b, gnd.b);
   assert.deepEqual(validate(JSON.parse(JSON.stringify(start))), start);
 });
+test('an ammeter keeps its unit, and one from an older link chooses it by itself', () => {
+  const unit = (value) => { const d = doc([], ['ammeter', 0, 0, 0]); if (value === undefined) delete d.comps[0].unit; else d.comps[0].unit = value; return validate(d).comps[0].unit; };
+  assert.deepEqual([undefined, 'mA', 'A', 'kA'].map(unit), ['auto', 'mA', 'A', 'auto']);
+});

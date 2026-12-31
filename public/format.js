@@ -33,12 +33,17 @@ const digits = (value) => {
   return value.toFixed(size >= 99.95 ? 0 : size >= 9.995 ? 1 : size >= 0.9995 ? 2 : 3);
 };
 
-/** A measured value with three digits: 0,450 A. Very small ones are zero and impossible ones a dash. */
-export function measured(value, unit) {
-  if (!Number.isFinite(value) || Math.abs(value) > 1e5) return `– ${unit}`;
-  if (Math.abs(value) < 1e-7) return `${localNumber('0.00')} ${unit}`;
-  const [name, factor] = unitFor(value, unit), text = digits(value / factor);
-  if (!Number(text)) return `${localNumber('0.00')} ${unit}`; // not -0.000 mV
+/**
+ * A measured value with three digits: 0,450 A. Very small ones are zero and impossible ones a dash.
+ * fixed: the prefixed unit to use whatever the size, for example "mA". Then a small value has at most four decimals.
+ */
+export function measured(value, unit, fixed) {
+  const chosen = UNITS[unit].find(([name]) => name === fixed), plain = chosen ? fixed : unit;
+  if (!Number.isFinite(value) || Math.abs(value) > 1e5) return `– ${plain}`;
+  if (Math.abs(value) < 1e-7) return `${localNumber('0.00')} ${plain}`;
+  const [name, factor] = chosen || unitFor(value, unit), scaled = value / factor;
+  const text = chosen && Math.abs(scaled) < 0.09995 ? scaled.toFixed(4) : digits(scaled);
+  if (!Number(text)) return `${localNumber('0.00')} ${plain}`; // not -0.000 mV
   return `${localNumber(text).replace('-', '−')} ${name}`;
 }
 
